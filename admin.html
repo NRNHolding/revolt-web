@@ -791,6 +791,27 @@
     .ais-sku i{font-size:11.5px;color:#6b6b5e}
     .ais-sku-ubah{max-width:210px;margin-left:auto}
     @media (max-width:620px){ .ais-isian{flex:1 1 100%} .ais-sku-ubah{margin-left:0;max-width:none} }
+    .lc.jual{background:#152427;color:#86bfc0}
+      /* Jual stok: hitungan harganya ditaruh terbuka, karena yang masuk AIS
+         bukan angka yang diketik tapi selisihnya dengan harga master. */
+    .ais-hitung{display:flex;gap:16px;flex-wrap:wrap;align-items:baseline;margin:10px 0 0;
+      padding:8px 11px;border:1px solid #2a2a22;border-radius:7px;background:#17170f;font-size:11.5px}
+    .ais-hitung span{color:#8a8a7c}
+    .ais-hitung b{color:#cfc89f;font-weight:600}
+    .ais-hitung .pokok b{color:#8fc08f}
+    .ais-hitung i{color:#6b6b5e;font-style:normal}
+    .ais-ingat{margin:8px 0 0;padding:7px 11px;border-radius:7px;font-size:11.5px;line-height:1.55;
+      background:#241c10;border:1px solid #4a3a1d;color:#d9b36a}
+    .ais-ingat b{color:#f0d19a}
+    .ais-lagi{display:flex;align-items:center;gap:9px;flex-wrap:wrap;margin:9px 0 0;
+      padding:8px 0 0;border-top:1px solid #22221a}
+    .mpais{margin:14px 0 0;padding:11px 0 0;border-top:1px solid #2a2a22}
+    .mpais > summary{cursor:pointer;font-size:12.5px;color:#c9c9b4;list-style:none;
+      display:flex;align-items:center;gap:7px}
+    .mpais > summary::-webkit-details-marker{display:none}
+    .mpais > summary::before{content:'\u25b8';color:#6f6f62;font-size:10px}
+    .mpais[open] > summary::before{content:'\u25be'}
+    .mpais > summary:hover{color:#eee}
       /* Siapa mengerjakan apa - hub dibuka dari dua laptop */
     .ais-peran{background:#17170f;border:1px solid #2a2a22;border-left:3px solid #4a4332;
       border-radius:7px;padding:9px 12px;margin:0 0 11px;font-size:11.5px;line-height:1.6;color:#9a9a88}
@@ -1031,14 +1052,14 @@
         '<div id="adm6" style="display:none">' +
           '<div class="section-title">Penjualan marketplace ' +
             '<span class="po-hint">impor laporan pesanan dari Shopee, Tokopedia, atau kanal lain ' +
-            '· simpan sebagai CSV dulu</span></div>' +
+            '· xlsx atau CSV</span></div>' +
           '<div class="mpbox">' +
             '<div class="ukbaris" style="margin-top:0">' +
               '<label>Kanal <select id="mpKanal">' +
                 '<option>Shopee</option><option>Tokopedia</option>' +
                 '<option>TikTok Shop</option><option>Lazada</option><option>Lainnya</option>' +
               '</select></label>' +
-              '<input type="file" id="mpFile" accept=".csv,text/csv,text/plain" onchange="mpBaca(this)">' +
+              '<input type="file" id="mpFile" accept=".xlsx,.xls,.csv,text/csv,text/plain" onchange="mpBaca(this)">' +
               '<span id="mpInfo" style="font-size:11.5px;color:#8a8a80"></span>' +
             '</div>' +
             '<div id="mpPeta"></div>' +
@@ -1631,12 +1652,21 @@
      hasil impor rekening. Yang kurang cuma tandanya - akun mana dan order
      mana. Itu yang didaftar di tab CB. */
   var AIS = { baris: [], muat: false, galat: '', lihat: 'isi', saring: 'belum', cari: '', bulan: '',
-              warnaOpsi: [] };
+              warnaOpsi: [], stokOpsi: [] };
 
   /* Empat yang pertama nilai AIS; "Stok sendiri" tidak pernah sampai ke sana -
      penandanya di sini saja, dan barisnya berhenti di PO + RR. */
   var AIS_JENIS_CO = ['Custom Order', 'Wholesale', 'Pre Order', 'Other Sales', 'Stok sendiri'];
   var AIS_PIC = ['Timo', 'Ephen', 'Reza', 'Gary'];
+  /* Kolom Sales Source di AIS punya daftar pilihannya sendiri di sheet m
+     (mSalesSourceType), dan sampai sekarang isinya cuma dua - "Walk in" dan
+     "Whatsapp", ditulis persis begitu; "Walk-in" berstrip ditolak.
+
+     Shopee dan Tokopedia ikut di sini karena penjualannya memang dari sana,
+     tapi dua nilai itu belum ada di daftar AIS-nya. Selama belum ditambahkan
+     satu baris di sheet m, Excel akan menandai selnya sebagai di luar daftar -
+     isinya tetap masuk dan laporannya tetap benar, cuma diberi tanda. */
+  var AIS_SUMBER = ['Walk in', 'Whatsapp', 'Shopee', 'Tokopedia'];
   var AIS_VENDOR_AIS = ['Radja Leather Custom & PO', 'Radja Leather Massal', 'CV. Harmonis', 'Others'];
 
   /* t: txt isian biasa · sel pilihan · ro ikut order, tidak diketik
@@ -1713,6 +1743,9 @@
   }
 
   function aisSiap_(b){
+    // Jual stok: SKU-nya dipilih, bukan disusun. Tanpa itu tidak ada harga
+    // master, dan tanpa harga master potongannya tidak bisa dihitung.
+    if(b.jenis === 'stok') return !!String(b.sku || '').trim() && Number(b.hargaSatuan) > 0;
     if(b.sku) return true;
     return !!String(b.warna || '').trim();
   }
@@ -1725,6 +1758,14 @@
       'lalu ukuran, nomor invoice, PIC, serta ongkir dan potongan kalau ada. '+
       'SKU-nya terbentuk sendiri begitu warnanya masuk; nomor urutnya dipasang belakangan, '+
       'waktu barisnya betul-betul ditulis ke AIS.</div>'+
+      '<div class="osub ais-ket">Tombol <b>+ Jual stok</b> untuk barang yang sudah ada di gudang dan '+
+      'akhirnya terjual — walk-in atau pesan lewat WA. Itu bukan order custom: barangnya sudah dibuat dan '+
+      'dibayar ke vendor dulu, jadi yang tercatat cuma penjualannya, dan stoknya berkurang. '+
+      'Barangnya <b>dipilih</b>, tidak diketik — harga di AIS ditarik rumus dari SKU-nya, jadi SKU yang '+
+      'tidak ada di sana akan membuat barisnya rusak. '+
+      'Harga jual yang kamu ketik juga tidak masuk AIS apa adanya: kolom harganya rumus, jadi yang ditulis '+
+      '<b>selisihnya</b> dengan harga master, sebagai potongan per satuan. Uang yang masuk tetap persis. '+
+      'Satu barang satu kartu — nota yang berisi dua barang jadi dua kartu dengan nama dan tanggal yang sama.</div>'+
       '<div class="ais-peran">Berkas AIS-nya ada di laptop Timo, bukan di sini. '+
       'Tugas dari layar ini cuma <b>mengisi</b>; yang memindahkannya ke Excel dikerjakan dari sana. '+
       'Kotak centang di kiri kartu dan tombol <b>Tandai semua tampil</b> juga bagian laptop itu — '+
@@ -1756,6 +1797,108 @@
             '<option value=""></option>'+
             opsi.map(function(o){ return '<option'+(o===nilai?' selected':'')+'>'+esc(o)+'</option>'; }).join('')+
           '</select></label>';
+      }
+
+      /* -- kartu jual stok ------------------------------------------------
+
+         Barang yang sudah ada di gudang dan akhirnya terjual. Satu baris saja
+         di CO PO, atas SKU stok itu sendiri - itu yang menarik Stock Qty turun.
+
+         Harga jualnya tidak pernah sampai ke AIS: kolom Price per Unit di sana
+         rumus, VLOOKUP ke Selling Price di sheet S. Yang ditulis cuma
+         selisihnya, sebagai Discount per Unit - jadi hitungannya ditaruh
+         terbuka di kartu, supaya tidak ada yang mengira angka yang diketik
+         itulah yang masuk. */
+      if(b.jenis === 'stok'){
+        var opsi = AIS.stokOpsi || [];
+        var master = Number(b.hargaMaster) || 0;
+        var jual = Number(b.hargaSatuan) || 0;
+        var netto = Number(b.netto) || 0;
+        var pot = (b.disc === '' || b.disc === undefined || b.disc === null) ? null : Number(b.disc);
+        var sisa = (b.stokSisa === '' || b.stokSisa === undefined || b.stokSisa === null)
+                   ? null : Number(b.stokSisa);
+        var ada = opsi.some(function(o){ return o.sku === b.sku; });
+
+        var pilihSku =
+          '<label class="ais-isian wajib" style="flex:1 1 320px">'+
+            '<span>Barang dari stok <b class="ais-wajib">*</b></span>'+
+            '<select class="ais-in" data-id="'+esc(b.id)+'" data-k="sku" onchange="aisUbah(this)">'+
+              '<option value="">\u2014 pilih barangnya \u2014</option>'+
+              (b.sku && !ada ? '<option selected>'+esc(b.sku)+'</option>' : '')+
+              opsi.map(function(o){
+                return '<option value="'+esc(o.sku)+'"'+(o.sku===b.sku?' selected':'')+'>'+
+                  esc(o.produk)+' \u00b7 '+esc(o.warna||'-')+(o.ukuran?' \u00b7 '+esc(o.ukuran):'')+
+                  '  \u2014  sisa '+o.stok+' \u00b7 '+rp(o.harga)+'</option>';
+              }).join('')+
+            '</select></label>';
+
+        return '<div class="ais-kartu'+(sudah?' sudah':'')+(siap?'':' kurang')+'">'+
+          '<div class="ais-kepala">'+
+            '<label class="ais-centang" title="'+(b.tglMasuk?'ditandai '+esc(b.tglMasuk):'sudah masuk AIS \u2014 dicentang dari laptop yang punya berkas AIS')+'">'+
+              '<input type="checkbox" data-id="'+esc(b.id)+'"'+(sudah?' checked':'')+' onchange="aisTandai(this)">'+
+            '</label>'+
+            '<div class="ais-nama"><b>'+esc(b.id)+'</b> \u00b7 '+esc(b.customer||'tanpa nama')+'</div>'+
+            '<div class="ais-lencana">'+
+              '<span class="lc jual">jual stok</span>'+
+              (sudah ? '<span class="lc masuk">sudah di AIS</span>'
+                     : (siap ? '<span class="lc siap">siap ke AIS</span>'
+                             : '<span class="lc kurang">barangnya belum dipilih</span>'))+
+              (sudah || !siap ? '' : aisKurang_(b))+
+            '</div>'+
+            '<button class="cbtn mini-x" data-id="'+esc(b.id)+'" onclick="aisHapus(this)" title="hapus baris jual stok">\u00d7</button>'+
+          '</div>'+
+
+          '<div class="ais-ringkas">'+
+            '<span>'+esc(b.produk||'-')+'</span>'+
+            '<span>'+esc(b.warna||'-')+(b.ukuran?' \u00b7 '+esc(b.ukuran):'')+'</span>'+
+            '<span>'+(sisa === null ? '<i>sisa stok belum diketahui</i>' : 'sisa stok '+sisa)+'</span>'+
+            '<span>'+(master ? 'harga master '+rp(master) : '<i>harga master belum ada</i>')+'</span>'+
+          '</div>'+
+
+          '<div class="ais-isian-baris">'+
+            pilihSku+
+            isian('customer', 'Nama pembeli', b.customer)+
+            pilih('sumber', 'Sales Source', b.sumber, AIS_SUMBER)+
+            isian('qty', 'Qty', b.qty)+
+            isian('hargaJual', 'Harga jual /pcs', b.hargaJual)+
+            isian('diskonPersen', 'Diskon %', b.diskonPersen)+
+            isian('tglTransaksi', 'Tgl transaksi', b.tglTransaksi)+
+            isian('tglKirim', 'Tgl pengiriman', b.tglKirim)+
+            isian('invoice', 'No. invoice', b.invoice)+
+            pilih('pic', 'PIC', b.pic, AIS_PIC)+
+          '</div>'+
+
+          '<div class="ais-hitung">'+
+            '<span>netto <b>'+rp(netto)+'</b> /pcs</span>'+
+            '<span class="pokok">dibayar <b>'+rp(b.bayar)+'</b></span>'+
+            '<span>ke AIS sebagai Discount per Unit: '+
+              (pot === null ? '<i>belum bisa dihitung</i>' : '<b>'+rp(pot)+'</b>')+'</span>'+
+            '<span><i>SKU</i> '+(b.sku ? '<b>'+esc(b.sku)+'</b>' : '<i>belum dipilih</i>')+'</span>'+
+          '</div>'+
+
+          (master && jual && jual !== master
+            ? '<div class="ais-ingat">Harga jual '+rp(jual)+', harga master '+rp(master)+'. '+
+              'Uang masuknya tetap betul lewat potongan '+rp(pot)+', tapi <b>Gross Sales</b> tercatat memakai '+
+              'harga master. Kalau '+rp(jual)+' memang harga sekarang, yang perlu diperbarui harga masternya '+
+              'di sheet S \u2014 dan itu menggeser baris-baris lama SKU ini juga.</div>'
+            : '')+
+
+          (sisa !== null && Number(b.qty) > sisa
+            ? '<div class="ais-ingat">Qty '+esc(b.qty)+' lebih banyak dari sisa stok '+sisa+'. '+
+              'Kalau diteruskan, Stock Qty SKU ini jadi minus di AIS.</div>'
+            : '')+
+
+          /* Satu nota bisa berisi dua barang, dan di AIS itu memang dua baris
+             dengan No. Order sendiri-sendiri - bukan satu order berisi dua.
+             Jadi kartunya tetap satu barang satu kartu, dan yang dipotong
+             cuma pekerjaan mengetiknya: nama, tanggal, invoice, PIC dan
+             diskonnya disalin, tinggal barang dan harganya. */
+          '<div class="ais-lagi">'+
+            '<button class="cbtn" data-id="'+esc(b.id)+'" onclick="aisBarangLagi(this)">'+
+              '+ barang lagi untuk '+esc(b.customer || 'pembeli ini')+'</button>'+
+            '<span class="ksub">nota dua barang = dua kartu, dan di AIS dua baris</span>'+
+          '</div>'+
+        '</div>';
       }
 
       return '<div class="ais-kartu'+(sudah?' sudah':'')+(siap?'':' kurang')+'">'+
@@ -1839,6 +1982,7 @@
         if(!res || !res.ok){ AIS.galat=(res&&res.error)||'Server tidak menjawab.'; AIS.baris=[]; gambarAis(); return; }
         AIS.baris = res.baris || [];
         if(res.warnaOpsi && res.warnaOpsi.length) AIS.warnaOpsi = res.warnaOpsi;
+        AIS.stokOpsi = res.stokOpsi || [];
         gambarAis();
       });
   }
@@ -1867,6 +2011,20 @@
     });
   }
 
+  /* Tiga tab salin itu gambar sheet yang sebenarnya, jadi baris yang memang
+     tidak punya tempat di sheet itu tidak boleh ikut tampil - yang menyalin
+     per blok kolom akan menempelkan baris yang justru harus tidak ada.
+
+     Jual stok cuma punya satu baris, di CO PO: SKU-nya sudah ada di sheet S,
+     dan ongkos vendornya sudah dibukukan waktu barangnya diproduksi dulu.
+     Stok sendiri kebalikannya - berhenti di S, PO, RR, dan tidak pernah
+     masuk CO PO, karena produksi untuk stok bukan penjualan. */
+  function aisPunyaLembar_(b, lembar){
+    if(b.jenis === 'stok') return lembar === 'copo';
+    if(b.jenisCo === 'Stok sendiri') return lembar !== 'copo';
+    return true;
+  }
+
   // Yang dipakai kalau kolomnya belum diketik: usul SKU, atau penanda order di Keterangan.
   function aisNilai_(b, kol){
     var v = b[kol.k];
@@ -1877,7 +2035,10 @@
 
   function gambarAis(){
     var el = document.getElementById('aisBody'); if(!el) return;
-    var baris = aisTampil_();
+    var baris = aisTampil_().filter(function(b){
+      if(AIS.lihat === 'isi' || AIS.lihat === 'cb') return true;
+      return aisPunyaLembar_(b, AIS.lihat);
+    });
     var jum = { belum:0, masuk:0 };
     AIS.baris.forEach(function(b){ jum[b.status==='masuk'?'masuk':'belum']++; });
 
@@ -1898,6 +2059,8 @@
         (AIS.saring==='masuk' ? '☐ Batal tandai tampil' : '✓ Tandai semua tampil')+'</button>'+
       '<button class="cbtn" onclick="muatAis()" title="Tarik ulang dari sheet">↻</button>'+
       '<button class="cbtn" onclick="aisManualBaru(this)">+ Penjualan manual</button>'+
+      '<button class="cbtn" onclick="aisJualStokBaru(this)" '+
+        'title="Barang stok yang terjual - satu baris CO PO, stoknya berkurang">+ Jual stok</button>'+
       '<span class="kt-info">'+(AIS.muat ? 'memuat…' : (AIS.galat
         ? '<span style="color:#d97a7a">'+esc(AIS.galat)+'</span>'
         : baris.length+' baris'))+'</span>'+
@@ -2006,11 +2169,14 @@
     if(AIS.lihat === 'copo') return 'Sheet <b>CO PO</b>. Kolom E–F, N–R, AA dan AC ke kanan rumus — dilewati. '+
       'Keterangan dan SKU yang masih redup itu usulan, belum diketik: tempel juga ikut. '+
       'Baris <b>Stok sendiri</b> tidak masuk sheet ini sama sekali — itu bukan penjualan, '+
-      'berhenti di PO dan RR.';
+      'berhenti di PO dan RR, jadi tidak ditampilkan di sini. Baris <b>jual stok</b> justru cuma '+
+      'punya baris ini, dan SKU-nya SKU stok yang sudah ada — itu yang menarik Stock Qty turun.';
     if(AIS.lihat === 's') return 'Sheet <b>S</b>. Tiap SKU baru harus ada barisnya di sini dulu, '+
-      'kalau tidak Category, Product, Color, Size dan harga di CO PO ikut kosong. Selling Price sudah per satuan.';
+      'kalau tidak Category, Product, Color, Size dan harga di CO PO ikut kosong. Selling Price sudah per satuan. '+
+      'Baris <b>jual stok</b> tidak ada di sini: SKU-nya sudah lama terdaftar.';
     return 'Sheet <b>PO</b>. Ini yang memberi COGS ke CO PO — tanpa baris PO, COGS order itu nol. '+
-      'Order Price/Unit sudah per satuan. Kolom F–I, M–N dan P rumus.';
+      'Order Price/Unit sudah per satuan. Kolom F–I, M–N dan P rumus. Baris <b>jual stok</b> tidak ada di sini: '+
+      'ongkos vendornya sudah dibukukan waktu barangnya diproduksi — kalau diulang, HPP kehitung dua kali.';
   }
 
   /* CB tidak dibuatkan baris: mutasi banknya sudah ada di sana hasil impor
@@ -2059,7 +2225,10 @@
     postJson('aisSimpan', kirim, function(res){
       el.style.borderColor = (res && res.ok) ? '#16a34a' : '#d97a7a';
       setTimeout(function(){ el.style.borderColor = '#2a2a22'; }, 1200);
-      if(res && res.ok && (k === 'qty' || k === 'jenisCo' || k === 'warna' || k === 'ukuran')) muatAis();
+      // Medan yang mengubah hitungan di server - SKU membawa harga master,
+      // harga dan diskon menentukan potongan yang ditulis ke AIS.
+      if(res && res.ok && ['qty','jenisCo','warna','ukuran','sku','hargaJual','diskonPersen']
+           .indexOf(k) >= 0) muatAis();
     });
   }
 
@@ -2085,9 +2254,59 @@
               ('0'+n.getDate()).slice(-2) + '-' + ('0'+n.getHours()).slice(-2) + ('0'+n.getMinutes()).slice(-2);
     btn.disabled = true;
     postJson('aisSimpan', {
-      id: cap, jenis: 'manual', jenisCo: 'Custom Order', sumber: 'Walk-in', qty: '1',
+      id: cap, jenis: 'manual', jenisCo: 'Custom Order', sumber: 'Walk in', qty: '1',
       tglTransaksi: ('0'+n.getDate()).slice(-2)+'/'+('0'+(n.getMonth()+1)).slice(-2)+'/'+n.getFullYear(),
       pic: 'Timo'
+    }, function(res){
+      btn.disabled = false;
+      if(!res || !res.ok){ alert((res&&res.error)||'Gagal membuat baris.'); return; }
+      AIS.saring = 'belum'; muatAis();
+    });
+  }
+
+  /* Barang stok yang terjual. Bedanya dari penjualan manual: SKU-nya tidak
+     dikarang, dipilih dari cermin sheet S - dan barisnya cuma satu, di CO PO.
+     Tidak ada S (SKU-nya sudah ada), tidak ada PO (ongkos vendornya sudah
+     dibukukan waktu barangnya diproduksi), tidak ada RR (barang masuk +1
+     akan membatalkan penjualan -1, dan stoknya tidak berkurang). */
+  function aisJualStokBaru(btn){
+    if(!(AIS.stokOpsi || []).length){
+      alert('Daftar stok belum ada di hub.' + String.fromCharCode(10,10) +
+            'Jalankan "Cocokkan AIS.cmd" sekali di laptop yang memegang berkas AIS - '+
+            'daftar SKU dan sisa stoknya ikut terkirim dari sana.');
+      return;
+    }
+    aisBuatJualStok_(btn, null);
+  }
+
+  /* Barang kedua dari nota yang sama. Yang disalin cuma yang memang milik
+     notanya - pembeli, tanggal, invoice, PIC, saluran, dan diskonnya. Harga
+     sengaja dikosongkan: itu milik barangnya, dan harga yang terbawa diam-diam
+     lebih repot daripada mengetiknya lagi. */
+  function aisBarangLagi(btn){
+    var id = btn.getAttribute('data-id');
+    var dari = null; AIS.baris.forEach(function(x){ if(x.id === id) dari = x; });
+    aisBuatJualStok_(btn, dari);
+  }
+
+  function aisBuatJualStok_(btn, dari){
+    var n = new Date();
+    // Detiknya ikut: dua kartu dalam satu menit tidak boleh bertabrakan id.
+    var cap = 'J' + String(n.getFullYear()).slice(2) + ('0'+(n.getMonth()+1)).slice(-2) +
+              ('0'+n.getDate()).slice(-2) + '-' + ('0'+n.getHours()).slice(-2) +
+              ('0'+n.getMinutes()).slice(-2) + ('0'+n.getSeconds()).slice(-2);
+    var tgl = ('0'+n.getDate()).slice(-2)+'/'+('0'+(n.getMonth()+1)).slice(-2)+'/'+n.getFullYear();
+    btn.disabled = true;
+    postJson('aisSimpan', {
+      id: cap, jenis: 'stok', jenisCo: 'Other Sales', qty: '1',
+      sumber:       (dari && dari.sumber) || 'Walk in',
+      customer:     (dari && dari.customer) || '',
+      invoice:      (dari && dari.invoice) || '',
+      pic:          (dari && dari.pic) || 'Timo',
+      diskonPersen: (dari && dari.diskonPersen !== '' && dari.diskonPersen !== undefined)
+                    ? String(dari.diskonPersen) : '0',
+      tglTransaksi: (dari && dari.tglTransaksi) || tgl,
+      tglKirim:     (dari && dari.tglKirim) || tgl
     }, function(res){
       btn.disabled = false;
       if(!res || !res.ok){ alert((res&&res.error)||'Gagal membuat baris.'); return; }
@@ -2114,7 +2333,9 @@
     var n = Number(btn.getAttribute('data-b'));
     var kol = AIS_KOL[AIS.lihat].filter(function(k){ return k.b === n; });
     var tab = String.fromCharCode(9), enter = String.fromCharCode(10);
-    var isi = aisTampil_().map(function(b){
+    var isi = aisTampil_().filter(function(b){
+      return aisPunyaLembar_(b, AIS.lihat);
+    }).map(function(b){
       return kol.map(function(k){
         return String(aisNilai_(b, k)).replace(/[\r\n\t]+/g, ' ');
       }).join(tab);
@@ -3391,6 +3612,27 @@
   var MP_LABEL = { tanggal:'Tanggal', pesanan:'No Pesanan', produk:'Produk',
                    varian:'Varian', qty:'Qty', total:'Total', status:'Status' };
 
+  /* Medan yang cuma dibutuhkan jalur AIS, ditebak terpisah dengan daftar
+     kolom-terpakai sendiri. Kalau digabung ke MP_TEBAK, "Total" sudah
+     mengambil kolom "Total Pembayaran" duluan dan payout tidak kebagian.
+
+     Bedanya nilai dan payout: nilai itu harga barangnya sesudah diskon, payout
+     itu uang yang benar-benar diterima sesudah potongan marketplace. Selisih
+     keduanya yang jadi Service Fee e-Commerce di CO PO. Tokopedia tidak
+     memberi payout di laporan pesanannya - kolom "Order Amount" itu yang
+     dibayar pembeli, bukan yang kita terima - jadi sengaja tidak ditebak, dan
+     fee-nya dibiarkan kosong daripada salah. */
+  var MP_TEBAK_AIS = {
+    sku:    ['nomor referensi sku','seller sku','reference sku','sku referensi','nomor sku'],
+    nilai:  ['subtotal pesanan','sku subtotal after discount','subtotal after discount',
+             'total harga produk','subtotal produk'],
+    payout: ['total pembayaran','total diterima','penghasilan'],
+    ongkir: ['ongkos kirim dibayar oleh pembeli','shipping fee after discount',
+             'ongkos kirim dibayar pembeli']
+  };
+  var MP_AIS_WAJIB = ['sku','nilai'];
+  var MP_AIS_LABEL = { sku:'SKU (ke AIS)', nilai:'Nilai barang', payout:'Uang diterima', ongkir:'Ongkir pembeli' };
+
   /* Pembaca CSV yang menghormati tanda kutip - nama produk sering mengandung
      koma ("Belt II, Black"), dan memecah asal koma memecah barisnya juga. */
   function mpPecah(teks, pemisah){
@@ -3459,10 +3701,11 @@
     return '';
   }
 
-  function mpTebakKolom(kolom){
+  function mpTebakKolom(kolom, daftar){
+    daftar = daftar || MP_TEBAK;
     var peta={}, kepakai={};
-    Object.keys(MP_TEBAK).forEach(function(medan){
-      var kandidat=MP_TEBAK[medan];
+    Object.keys(daftar).forEach(function(medan){
+      var kandidat=daftar[medan];
       for(var c=0;c<kandidat.length;c++){
         for(var i=0;i<kolom.length;i++){
           if(kepakai[i]) continue;
@@ -3481,6 +3724,51 @@
     return peta;
   }
 
+  /* SheetJS dimuat waktu dibutuhkan saja - halaman ini sudah besar, dan yang
+     membuka tab marketplace jauh lebih sedikit daripada yang membukanya. */
+  var LIB_XLSX = null;
+  function muatLibXlsx_(){
+    if (window.XLSX) return Promise.resolve();
+    if (LIB_XLSX) return LIB_XLSX;
+    LIB_XLSX = new Promise(function(ok, gagal){
+      var el = document.createElement('script');
+      el.src = 'https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js';
+      el.onload = ok;
+      el.onerror = function(){ gagal(new Error('Pembaca xlsx gagal dimuat \u2014 cek koneksi.')); };
+      document.head.appendChild(el);
+    }).catch(function(e){ LIB_XLSX = null; throw e; });
+    return LIB_XLSX;
+  }
+
+  /* Laporan Tokopedia menyelipkan satu baris keterangan di bawah judulnya -
+     "Platform unique order ID.", "Order status." dan seterusnya. Kalau ikut
+     terbaca, dia jadi satu pesanan hantu. Dikenali dari bentuknya: banyak sel
+     berupa kalimat berakhir titik, bukan angka atau kode. */
+  function mpBarisKeterangan_(baris){
+    if(!baris) return false;
+    var n = 0;
+    for(var i=0;i<baris.length;i++){
+      var t = String(baris[i]==null?'':baris[i]).trim();
+      if(t.length > 8 && /[a-z]\.$/.test(t) && /\s/.test(t)) n++;
+    }
+    return n >= 3;
+  }
+
+  function mpPakaiTabel_(tabel, nama, info){
+    if(tabel.length<2){
+      info.innerHTML='<span style="color:#d97a7a">Isinya kurang dari 2 baris.</span>';
+      return;
+    }
+    MP.kolom=tabel[0].map(function(x){ return String(x==null?'':x).trim(); });
+    MP.baris=tabel.slice(1);
+    var buang=0;
+    while(MP.baris.length && mpBarisKeterangan_(MP.baris[0])){ MP.baris.shift(); buang++; }
+    MP.nama=nama;
+    info.textContent=MP.kolom.length+' kolom, '+MP.baris.length+' baris'+
+      (buang?' ('+buang+' baris keterangan dilewati)':'');
+    mpRenderPeta(mpTebakKolom(MP.kolom), mpTebakKolom(MP.kolom, MP_TEBAK_AIS));
+  }
+
   function mpBaca(inp){
     var f=inp.files && inp.files[0];
     var info=document.getElementById('mpInfo');
@@ -3489,25 +3777,48 @@
       info.innerHTML='<span style="color:#d97a7a">Berkas terlalu besar (maks 12 MB).</span>'; return;
     }
     info.textContent='Membaca'+'\u2026';
+
+    // Laporan Shopee dan Tokopedia turun sebagai .xlsx. Dulu harus disimpan
+    // ulang jadi CSV dulu; sekarang dibaca langsung.
+    if(/\.xlsx?$/i.test(f.name)){
+      muatLibXlsx_().then(function(){
+        var fr=new FileReader();
+        fr.onload=function(){
+          var tabel;
+          try{
+            var wb=XLSX.read(new Uint8Array(fr.result), { type:'array' });
+            // Sheet pertama yang benar-benar ada isinya.
+            var pakai=null;
+            for(var i=0;i<wb.SheetNames.length;i++){
+              var t=XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[i]],
+                      { header:1, raw:false, defval:'', blankrows:false });
+              if(t.length>=2){ pakai=t; break; }
+            }
+            tabel=pakai||[];
+          }catch(e){
+            info.innerHTML='<span style="color:#d97a7a">Gagal membaca xlsx: '+esc(e.message)+'</span>';
+            return;
+          }
+          mpPakaiTabel_(tabel, f.name, info);
+        };
+        fr.readAsArrayBuffer(f);
+      }, function(e){
+        info.innerHTML='<span style="color:#d97a7a">'+esc(e.message)+'</span>';
+      });
+      return;
+    }
+
     var fr=new FileReader();
     fr.onload=function(){
       var teks=String(fr.result||'').replace(/^\uFEFF/,'');
-      var tabel=mpPecah(teks, mpPemisah(teks));
-      if(tabel.length<2){
-        info.innerHTML='<span style="color:#d97a7a">Isinya kurang dari 2 baris \u2014 pastikan CSV, bukan xlsx.</span>';
-        return;
-      }
-      MP.kolom=tabel[0].map(function(x){ return String(x).trim(); });
-      MP.baris=tabel.slice(1);
-      MP.nama=f.name;
-      info.textContent=MP.kolom.length+' kolom, '+MP.baris.length+' baris';
-      mpRenderPeta(mpTebakKolom(MP.kolom));
+      mpPakaiTabel_(mpPecah(teks, mpPemisah(teks)), f.name, info);
     };
     fr.readAsText(f, 'UTF-8');
   }
 
-  function mpRenderPeta(tebakan){
+  function mpRenderPeta(tebakan, tebakanAis){
     var el=document.getElementById('mpPeta');
+    tebakanAis = tebakanAis || {};
     var opsi=function(pilih){
       return '<option value="">\u2014 tidak ada \u2014</option>' + MP.kolom.map(function(k,i){
         return '<option value="'+i+'"'+(pilih===i?' selected':'')+'>'+esc(k||('kolom '+(i+1)))+'</option>';
@@ -3525,8 +3836,151 @@
         '<span id="mpMsg" style="font-size:11.5px"></span>'+
       '</div>'+
       '<div class="osub" style="margin-top:7px">Kolom bertanda <b style="color:#e0912f">*</b> wajib. '+
-        'Tanggal bentuk 08/09/2025 dibaca sebagai 8 September \u2014 periksa di pratinjau.</div>';
+        'Tanggal bentuk 08/09/2025 dibaca sebagai 8 September \u2014 periksa di pratinjau.</div>'+
+
+      /* Jalur kedua, terpisah dari buku penjualan. Buku penjualan itu laporan;
+         ini yang membuat stok betul-betul berkurang di AIS. */
+      '<details class="mpais"'+(tebakanAis.sku!==undefined?' open':'')+'>'+
+        '<summary>Kirim juga ke antrean AIS'+
+          (tebakanAis.sku!==undefined
+            ? ' <span class="ais-ada">kolom SKU ketemu</span>'
+            : ' <span class="ksub">\u2014 laporan ini tidak punya kolom SKU</span>')+'</summary>'+
+        '<div class="osub" style="margin:8px 0">Tiap pesanan jadi satu baris <b>jual stok</b> di antrean: '+
+          'satu baris CO PO atas SKU stok itu sendiri, tanpa PO dan tanpa RR \u2014 jadi stoknya berkurang. '+
+          'Tidak ada yang langsung masuk Excel; barisnya muncul di tab <b>AIS</b> dulu untuk diperiksa. '+
+          'SKU yang tidak ada di sheet S ditolak dan dilaporkan, karena harga di CO PO itu rumus dari SKU-nya.</div>'+
+        '<div class="mpgrid">'+Object.keys(MP_AIS_LABEL).map(function(m){
+            var wajib=MP_AIS_WAJIB.indexOf(m)>-1;
+            return '<label class="mpmap"><span>'+MP_AIS_LABEL[m]+(wajib?' <b style="color:#e0912f">*</b>':'')+'</span>'+
+              '<select id="mpa_'+m+'" onchange="mpPratinjauAis()">'+opsi(tebakanAis[m])+'</select></label>';
+          }).join('')+'</div>'+
+        '<div id="mpPrevAis"></div>'+
+        '<div class="ukbaris">'+
+          '<button class="cbtn" style="border-color:#86bfc0;color:#86bfc0" onclick="mpKeAis(this)">Kirim ke antrean AIS</button>'+
+          '<span id="mpMsgAis" style="font-size:11.5px"></span>'+
+        '</div>'+
+      '</details>';
     mpPratinjau();
+    mpPratinjauAis();
+  }
+
+  function mpAmbilPetaAis(){
+    var p={};
+    Object.keys(MP_AIS_LABEL).forEach(function(m){
+      var el=document.getElementById('mpa_'+m);
+      var v=el?el.value:'';
+      p[m] = (v==='') ? -1 : parseInt(v,10);
+    });
+    return p;
+  }
+
+  /* Pesanan yang belum selesai sengaja tidak ikut. Yang batal jelas; yang
+     masih "Dikirim" atau masih dalam masa retur belum tentu jadi penjualan,
+     dan menariknya kembali dari AIS jauh lebih repot daripada menunggu. */
+  function mpStatusSiap_(t){
+    var x=String(t||'').toLowerCase();
+    if(!x) return true;
+    if(/batal|cancel|refund|return|pengembalian/.test(x)) return false;
+    if(/selesai|completed|complete|done/.test(x)) return true;
+    return false;
+  }
+
+  function mpOlahAis(){
+    var p=mpAmbilPeta(), a=mpAmbilPetaAis();
+    return MP.baris.map(function(r){
+      function g(i){ return (i>=0 && i<r.length) ? r[i] : ''; }
+      var qty = mpAngka(g(p.qty)) || 1;
+      var nilai = mpAngka(g(a.nilai)) || 0;
+      var payout = a.payout>=0 ? mpAngka(g(a.payout)) : null;
+      var ongkir = a.ongkir>=0 ? mpAngka(g(a.ongkir)) : null;
+      // Fee marketplace = nilai barang + ongkir yang dibayar pembeli - uang
+      // yang kita terima. Cuma dihitung kalau payout-nya memang dipetakan,
+      // dan cuma kalau hasilnya masuk akal (bukan minus).
+      var fee = '';
+      if(payout !== null && nilai > 0){
+        var f = nilai + (ongkir||0) - payout;
+        if(f > 0 && f < nilai) fee = Math.round(f);
+      }
+      var status = String(g(p.status)||'').trim();
+      return {
+        sku: String(g(a.sku)||'').trim(),
+        pesanan: String(g(p.pesanan)||'').trim(),
+        produk: String(g(p.produk)||'').trim(),
+        qty: qty,
+        harga: nilai,
+        tgl: mpTanggal(g(p.tanggal)),
+        tglKirim: mpTanggal(g(p.tanggal)),
+        fee: fee,
+        ongkir: ongkir === null ? '' : ongkir,
+        status: status,
+        siap: mpStatusSiap_(status)
+      };
+    });
+  }
+
+  function mpPratinjauAis(){
+    var el=document.getElementById('mpPrevAis'); if(!el) return;
+    var p=mpAmbilPeta(), a=mpAmbilPetaAis();
+    var kurang=MP_AIS_WAJIB.filter(function(m){ return a[m]<0; });
+    if(p.pesanan<0 || p.tanggal<0) kurang.push('No Pesanan/Tanggal di atas');
+    if(kurang.length){
+      el.innerHTML='<div class="loading">Belum dipetakan: '+
+        kurang.map(function(m){ return MP_AIS_LABEL[m]||m; }).join(', ')+'</div>';
+      return;
+    }
+    var d=mpOlahAis();
+    var siap=d.filter(function(x){ return x.siap && x.sku; });
+    var tanpaSku=d.filter(function(x){ return x.siap && !x.sku; });
+    var belum=d.filter(function(x){ return !x.siap; });
+    el.innerHTML=
+      '<div class="mphit">'+siap.length+' pesanan siap dikirim'+
+        (tanpaSku.length?' <span style="color:#d97a7a">\u00b7 '+tanpaSku.length+' tanpa SKU</span>':'')+
+        (belum.length?' <span style="color:#d9b36a">\u00b7 '+belum.length+' belum selesai / batal, tidak ikut</span>':'')+'</div>'+
+      '<div class="table-scroll"><table class="mini"><thead><tr>'+
+        '<th>Tanggal</th><th>No Pesanan</th><th>SKU</th><th class="num">Qty</th>'+
+        '<th class="num">Nilai</th><th class="num">Fee</th><th>Status</th></tr></thead><tbody>'+
+      d.slice(0,8).map(function(x){
+        return '<tr'+(x.siap?'':' style="opacity:.45"')+'><td>'+esc(x.tgl||'\u2014')+'</td>'+
+          '<td>'+esc(x.pesanan)+'</td>'+
+          '<td>'+(x.sku?'<code>'+esc(x.sku)+'</code>':'<span style="color:#d97a7a">kosong</span>')+'</td>'+
+          '<td class="num">'+x.qty+'</td><td class="num">'+rp(x.harga)+'</td>'+
+          '<td class="num">'+(x.fee===''?'\u2014':rp(x.fee))+'</td>'+
+          '<td>'+esc(x.status||'\u2014')+'</td></tr>';
+      }).join('')+'</tbody></table></div>';
+  }
+
+  function mpKeAis(btn){
+    var msg=document.getElementById('mpMsgAis');
+    var a=mpAmbilPetaAis();
+    var kurang=MP_AIS_WAJIB.filter(function(m){ return a[m]<0; });
+    if(kurang.length){
+      msg.innerHTML='<span style="color:#d97a7a">Petakan dulu: '+
+        kurang.map(function(m){ return MP_AIS_LABEL[m]; }).join(', ')+'</span>';
+      return;
+    }
+    var d=mpOlahAis().filter(function(x){ return x.siap && x.sku; });
+    if(!d.length){ msg.innerHTML='<span style="color:#d97a7a">Tidak ada pesanan selesai yang punya SKU.</span>'; return; }
+    var kanal=(document.getElementById('mpKanal')||{}).value||'';
+    if(!confirm('Kirim '+d.length+' pesanan '+kanal+' ke antrean AIS?'+String.fromCharCode(10,10)+
+                'Barisnya masuk sebagai jual stok dan belum menyentuh Excel. '+
+                'Pesanan yang sudah pernah dikirim akan dilewati.')) return;
+    var t=btn.textContent; btn.disabled=true; btn.textContent='Mengirim'+'\u2026';
+    msg.innerHTML='';
+    postJson('aisImporStok', { kanal: kanal, rows: d }, function(res){
+      btn.disabled=false; btn.textContent=t;
+      if(!res || !res.ok){
+        msg.innerHTML='<span style="color:#d97a7a">'+esc((res&&res.error)||'Gagal.')+'</span>';
+        return;
+      }
+      var h='<span style="color:#16a34a">\u2713 '+res.masuk+' baris masuk antrean AIS</span>';
+      if(res.dobel) h+=' <span style="color:#8a8a80">\u00b7 '+res.dobel+' dilewati (sudah pernah)</span>';
+      if(res.asing && res.asing.length){
+        h+='<div style="color:#d97a7a;margin-top:6px">'+res.asing.length+
+           ' SKU tidak ada di sheet S, jadi tidak dikirim \u2014 betulkan dulu di toko: '+
+           esc(res.asing.join(', '))+'</div>';
+      }
+      msg.innerHTML=h;
+    });
   }
 
   function mpAmbilPeta(){
