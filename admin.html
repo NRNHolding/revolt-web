@@ -2211,7 +2211,7 @@
      Daftar akunnya juga tidak dikarang di layar: diambil dari sheet CB
      sendiri, jadi yang muncul persis yang sudah dipakai di sana. */
   var CB = { bulan:'', muat:false, pernah:false, galat:'',
-             judul:[], baris:[], opsi:[], pilih:{}, no:{} };
+             judul:[], baris:[], opsi:[], kategori:[], asing:[], pilih:{}, no:{} };
 
   var CB_ATURAN = [
     [/BIAYA ADM/i,        'Bank Administration Expense'],
@@ -2255,22 +2255,39 @@
       CB.judul = res.judul || [];
       CB.baris = res.baris || [];
       CB.opsi  = res.opsiAkun || [];
+      CB.kategori = res.akunKategori || [];
+      CB.asing = res.akunAsing || [];
       CB.pilih = {}; CB.no = {};
       gambarAis();
     }, 80);
   }
 
-  /* Transfer masuk hampir selalu penjualan, transfer keluar hampir selalu
-     biaya. Daftarnya tidak disaring - cuma diurutkan, supaya yang dicari ada
-     di atas dan yang tidak biasa tetap bisa dipilih. */
+  /* Dikelompokkan per kategori, persis kategori di sheet m kolom C - itu yang
+     menentukan akun mendarat di baris mana di laba rugi, jadi melihatnya waktu
+     memilih lebih berguna daripada 56 nama berderet.
+
+     Satu-satunya pengurutan: untuk transfer masuk, kelompok Cashflow (tempat
+     semua Sales) ditaruh di atas; untuk transfer keluar, di bawah. Tidak ada
+     yang disaring - akun yang tidak biasa tetap bisa dipilih. */
   function cbOpsi_(arah, terpilih){
-    var masuk = [], keluar = [];
-    CB.opsi.forEach(function(a){
-      (/^(Sales|Other Income|AR |AP Inflow)/.test(a) ? masuk : keluar).push(a);
+    var grup = {}, urut = [];
+    (CB.kategori.length
+      ? CB.kategori
+      : CB.opsi.map(function(a){ return { akun:a, kategori:'' }; })
+    ).forEach(function(x){
+      var k = x.kategori || 'Lainnya';
+      if(!grup[k]){ grup[k] = []; urut.push(k); }
+      grup[k].push(x.akun);
     });
-    var urut = (String(arah).toUpperCase() === 'CR') ? masuk.concat(keluar) : keluar.concat(masuk);
-    return '<option value=""></option>' + urut.map(function(a){
-      return '<option value="'+esc(a)+'"'+(a===terpilih?' selected':'')+'>'+esc(a)+'</option>';
+    if(String(arah).toUpperCase() === 'CR'){
+      urut.sort(function(a,b){ return (b === 'Cashflow') - (a === 'Cashflow'); });
+    } else {
+      urut.sort(function(a,b){ return (a === 'Cashflow') - (b === 'Cashflow'); });
+    }
+    return '<option value=""></option>' + urut.map(function(k){
+      return '<optgroup label="'+esc(k)+'">' + grup[k].map(function(a){
+        return '<option value="'+esc(a)+'"'+(a===terpilih?' selected':'')+'>'+esc(a)+'</option>';
+      }).join('') + '</optgroup>';
     }).join('');
   }
 
@@ -2280,7 +2297,14 @@
       'laba rugi — itu sebabnya satu bulan bisa punya puluhan mutasi dan laba rugi nol. '+
       'Pilih akunnya di sini, lalu <b>Tulis Akun ke AIS</b>; kolomnya diisi langsung di spreadsheet. '+
       '<b>No. CO PO</b> boleh diisi juga — itu yang menyambung pembayaran ke ordernya. '+
-      'Baris yang sudah berakun tidak ditimpa.</div>';
+      'Baris yang sudah berakun tidak ditimpa. '+
+      'Pilihan akunnya dari <b>bagan akun di sheet m kolom B</b>, dikelompokkan per kategori — '+
+      'kategori itulah yang menentukan akun mendarat di baris mana di laba rugi.</div>'+
+      (CB.asing.length
+        ? '<div class="ais-peran">'+CB.asing.length+' akun terpakai di CB tapi tidak ada di bagan akun: '+
+          esc(CB.asing.slice(0,6).join(', '))+'. Itu salah ketik lama — rumus laba rugi mencocokkan '+
+          'namanya persis, jadi barisnya hilang dari laporan tanpa bunyi.</div>'
+        : '');
 
     h += '<div class="ais-salin">'+
       '<button class="cbtn" onclick="muatCb()" title="Baca ulang sheet CB untuk bulan yang dipilih di atas">'+
