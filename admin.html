@@ -1766,10 +1766,11 @@
       'Harga jual yang kamu ketik juga tidak masuk AIS apa adanya: kolom harganya rumus, jadi yang ditulis '+
       '<b>selisihnya</b> dengan harga master, sebagai potongan per satuan. Uang yang masuk tetap persis. '+
       'Satu barang satu kartu — nota yang berisi dua barang jadi dua kartu dengan nama dan tanggal yang sama.</div>'+
-      '<div class="ais-peran">Berkas AIS-nya ada di laptop Timo, bukan di sini. '+
-      'Tugas dari layar ini cuma <b>mengisi</b>; yang memindahkannya ke Excel dikerjakan dari sana. '+
-      'Kotak centang di kiri kartu dan tombol <b>Tandai semua tampil</b> juga bagian laptop itu — '+
-      'biarkan saja.</div>';
+      '<div class="ais-peran">AIS sekarang spreadsheet, dan hub menulis sendiri ke sana. '+
+      'Isi yang kurang di kartu, pilih bulannya di atas, lalu tekan <b>→ Tulis ke AIS</b>: '+
+      'barisnya diperlihatkan dulu, baru ditulis kalau kamu setuju. '+
+      'Kotak centang di kiri kartu untuk baris yang sudah lama ada di AIS sebelum hub bisa menulis — '+
+      'yang ditandai tidak akan ditulis lagi.</div>';
 
     if(!AIS.muat && !baris.length){
       return h + '<div class="kt-kosong">Tidak ada order di saringan ini.</div>';
@@ -1903,7 +1904,7 @@
 
       return '<div class="ais-kartu'+(sudah?' sudah':'')+(siap?'':' kurang')+'">'+
         '<div class="ais-kepala">'+
-          '<label class="ais-centang" title="'+(b.tglMasuk?'ditandai '+esc(b.tglMasuk):'sudah masuk AIS — dicentang dari laptop yang punya berkas AIS')+'">'+
+          '<label class="ais-centang" title="'+(b.tglMasuk?'ditandai '+esc(b.tglMasuk):'sudah ada di AIS — tidak akan ditulis lagi')+'">'+
             '<input type="checkbox" data-id="'+esc(b.id)+'"'+(sudah?' checked':'')+' onchange="aisTandai(this)">'+
           '</label>'+
           '<div class="ais-nama"><b>'+esc(b.id)+'</b> · '+esc(b.customer||'tanpa nama')+
@@ -1913,7 +1914,7 @@
                    : (siap ? '<span class="lc siap">siap ke AIS</span>'
                            : '<span class="lc kurang">warna belum diisi</span>'))+
             // Yang hijau pun masih bisa kurang lengkap. Itu tidak menahan, tapi
-            // tetap disebut - daripada ketahuan kosong sesudah masuk Excel.
+            // tetap disebut - daripada ketahuan kosong sesudah masuk AIS.
             (sudah || !siap ? '' : aisKurang_(b))+
             (stok ? '<span class="lc stok">stok sendiri</span>' : '')+
           '</div>'+
@@ -2061,13 +2062,20 @@
       '<button class="cbtn" onclick="aisManualBaru(this)">+ Penjualan manual</button>'+
       '<button class="cbtn" onclick="aisJualStokBaru(this)" '+
         'title="Barang stok yang terjual - satu baris CO PO, stoknya berkurang">+ Jual stok</button>'+
+      '<button class="cbtn" onclick="aisKeAisTulis(this)" '+
+        'title="Tulis baris yang tampil ke spreadsheet AIS - dilihat dulu, baru ditulis">'+
+        '→ Tulis ke AIS</button>'+
       '<span class="kt-info">'+(AIS.muat ? 'memuat…' : (AIS.galat
         ? '<span style="color:#d97a7a">'+esc(AIS.galat)+'</span>'
         : baris.length+' baris'))+'</span>'+
     '</div>';
 
     if(AIS.lihat === 'isi'){ el.innerHTML = h + aisGambarIsi_(baris); return; }
-    if(AIS.lihat === 'cb'){ el.innerHTML = h + aisGambarCb_(baris); return; }
+    if(AIS.lihat === 'cb'){
+      el.innerHTML = h + aisGambarCb_();
+      if(!CB.pernah && !CB.muat) muatCb();
+      return;
+    }
 
     var kol = AIS_KOL[AIS.lihat];
     var blok = [];
@@ -2081,9 +2089,9 @@
           return '<button class="cbtn" data-b="'+n+'" onclick="aisSalin(this)">⧉ '+ttl+'</button>';
         }).join('')+
       '</div>'+
-      '<div class="ais-peran">Tiga tab ini untuk yang memegang berkas AIS — dari laptop itu '+
-        'barisnya disalin per blok kolom ke spreadsheet AIS. '+
-        'Kalau kamu yang mengisi hub, cukup tab <b>Isi</b>.</div>';
+      '<div class="ais-peran">Tiga tab ini cadangan: hub sudah menulis sendiri lewat '+
+        '<b>→ Tulis ke AIS</b> di tab <b>Isi</b>. Blok salin di sini dipakai kalau penulisannya '+
+        'gagal dan barisnya mau ditempel tangan. Untuk mengisi, cukup tab <b>Isi</b>.</div>';
 
     if(!AIS.muat && !baris.length){
       el.innerHTML = h + '<div class="kt-kosong">Tidak ada baris di saringan ini.</div>';
@@ -2153,7 +2161,7 @@
     var masuk = AIS.saring !== 'masuk';
     var pesan = masuk
       ? 'Tandai '+baris.length+' baris ini sudah masuk AIS?' + String.fromCharCode(10,10) +
-        'Pakai ini hanya kalau kamu sudah melihat sendiri barisnya ada di berkas AIS. ' +
+        'Pakai ini hanya kalau kamu sudah melihat sendiri barisnya ada di spreadsheet AIS. ' +
         'Yang ditandai tidak akan ditawarkan lagi ke pengisi.'
       : 'Batalkan tanda pada '+baris.length+' baris yang sedang tampil?';
     if(!confirm(pesan)) return;
@@ -2182,35 +2190,255 @@
   /* CB tidak dibuatkan baris: mutasi banknya sudah ada di sana hasil impor
      rekening. Yang didaftar di sini cuma pembayaran yang hub tahu, supaya
      tahu baris tanggal berapa yang perlu diberi akun dan nomor order. */
-  function aisGambarCb_(baris){
-    var isi = [];
-    baris.forEach(function(b){
-      // Stok sendiri tidak punya pembayaran customer - uangnya mengalir ke
-      // vendor, bukan masuk. Tidak ada yang perlu ditandai di buku kas.
-      if(b.jenisCo === 'Stok sendiri') return;
-      (b.cicil || []).forEach(function(c){
-        isi.push({ id:b.id, tgl:c.tgl, jenis:c.jenis, jumlah:c.jumlah, akun:b.akun,
-                   noOrder:b.noOrder, customer:b.customer, status:b.status });
-      });
+  /* ── CB · akun mutasi bank ──
+
+     Dulu tab ini cuma daftar petunjuk: "cari baris tanggal dan jumlah ini di
+     berkas AIS, lalu isi kolom Q". Hub belum bisa menulis ke sana waktu itu,
+     jadi yang ditampilkan pembayaran dari antrean - bukan mutasi banknya
+     sendiri.
+
+     Sekarang barisnya betulan: dibaca dari sheet CB untuk bulan yang dipilih,
+     dan kolom Akun diisi dari sini. Selama kolom itu kosong, uangnya tetap
+     terhitung di arus kas tapi tidak pernah sampai ke laba rugi - satu bulan
+     bisa punya 31 mutasi dan laba rugi nol.
+
+     Usulan akunnya hanya dari keterangan bank yang memang khas: BIAYA ADM,
+     GOPAY TOPUP, nama vendor, nama pencairan marketplace. Transfer masuk dari
+     nama orang tidak diusulkan - yang menentukan akunnya ordernya, bukan
+     keterangannya, dan menebak di sini berarti omset mendarat di baris yang
+     salah tanpa tanda apa pun.
+
+     Daftar akunnya juga tidak dikarang di layar: diambil dari sheet CB
+     sendiri, jadi yang muncul persis yang sudah dipakai di sana. */
+  var CB = { bulan:'', muat:false, pernah:false, galat:'',
+             judul:[], baris:[], opsi:[], pilih:{}, no:{} };
+
+  var CB_ATURAN = [
+    [/BIAYA ADM/i,        'Bank Administration Expense'],
+    [/GOPAY ?TOP ?UP/i,   'Operational Delivery Expense'],
+    [/IRIS TOP ?UP/i,     'AP Payment'],
+    [/NANDHI RADJA/i,     'Vendor Payment'],
+    [/TOKOPEDIA/i,        'Sales Tokopedia'],
+    [/AIRPAY|SHOPEE/i,    'Sales Shopee'],
+    [/CAKRAWALA UTAMA/i,  'Website Maintenance Expense'],
+    [/DARMABOX/i,         'Packaging Expense']
+  ];
+  function cbUsul_(ket){
+    for(var i=0;i<CB_ATURAN.length;i++){ if(CB_ATURAN[i][0].test(ket)) return CB_ATURAN[i][1]; }
+    return '';
+  }
+
+  // Kolomnya dicari dari judulnya, bukan dipatok nomor - CB pernah digeser.
+  function cbKol_(nama){
+    for(var i=0;i<CB.judul.length;i++){
+      if(String(CB.judul[i]||'').toLowerCase() === nama) return i;
+    }
+    return -1;
+  }
+
+  function cbBulanIni_(){
+    var n = new Date();
+    return ('0'+(n.getMonth()+1)).slice(-2)+'/'+n.getFullYear();
+  }
+
+  function muatCb(){
+    CB.bulan = AIS.bulan || CB.bulan || cbBulanIni_();
+    CB.muat = true; CB.pernah = true; CB.galat = '';
+    gambarAis();
+    postJson('aisLihatCb', { bulan: CB.bulan }, function(res){
+      CB.muat = false;
+      if(!res || !res.ok){ CB.galat = (res&&res.error)||'Gagal membaca sheet CB.'; gambarAis(); return; }
+      CB.judul = res.judul || [];
+      CB.baris = res.baris || [];
+      CB.opsi  = res.opsiAkun || [];
+      CB.pilih = {}; CB.no = {};
+      gambarAis();
+    }, 80);
+  }
+
+  /* Transfer masuk hampir selalu penjualan, transfer keluar hampir selalu
+     biaya. Daftarnya tidak disaring - cuma diurutkan, supaya yang dicari ada
+     di atas dan yang tidak biasa tetap bisa dipilih. */
+  function cbOpsi_(arah, terpilih){
+    var masuk = [], keluar = [];
+    CB.opsi.forEach(function(a){
+      (/^(Sales|Other Income|AR |AP Inflow)/.test(a) ? masuk : keluar).push(a);
     });
-    var h = '<div class="osub ais-ket">Sheet <b>CB</b>. Baris mutasinya sudah ada dari impor rekening — '+
-      'yang kurang cuma tandanya. Cari baris tanggal dan jumlah ini, lalu isi <b>Akun</b> (kolom Q) dan '+
-      '<b>No. CO PO</b> (kolom U). Nomor order diambil dari yang kamu ketik di tab CO PO.</div>';
-    if(!isi.length) return h + '<div class="kt-kosong">Belum ada pembayaran tercatat di saringan ini.</div>';
-    return h + '<div class="table-scroll"><table class="mini ais-tab"><thead><tr>'+
-        '<th>Order</th><th>Client</th><th>Jenis</th><th>Tanggal <span class="ais-x">C</span></th>'+
-        '<th class="num">Jumlah <span class="ais-x">I bank · J tunai</span></th>'+
-        '<th>Akun <span class="ais-x">Q</span></th>'+
-        '<th>No. CO PO <span class="ais-x">U</span></th>'+
+    var urut = (String(arah).toUpperCase() === 'CR') ? masuk.concat(keluar) : keluar.concat(masuk);
+    return '<option value=""></option>' + urut.map(function(a){
+      return '<option value="'+esc(a)+'"'+(a===terpilih?' selected':'')+'>'+esc(a)+'</option>';
+    }).join('');
+  }
+
+  function aisGambarCb_(){
+    var h = '<div class="osub ais-ket">Sheet <b>CB</b>. Baris mutasinya sudah ada dari impor rekening; '+
+      'yang kurang kolom <b>Akun</b>. Selama kosong, uangnya terhitung di arus kas tapi tidak sampai ke '+
+      'laba rugi — itu sebabnya satu bulan bisa punya puluhan mutasi dan laba rugi nol. '+
+      'Pilih akunnya di sini, lalu <b>Tulis Akun ke AIS</b>; kolomnya diisi langsung di spreadsheet. '+
+      '<b>No. CO PO</b> boleh diisi juga — itu yang menyambung pembayaran ke ordernya. '+
+      'Baris yang sudah berakun tidak ditimpa.</div>';
+
+    h += '<div class="ais-salin">'+
+      '<button class="cbtn" onclick="muatCb()" title="Baca ulang sheet CB untuk bulan yang dipilih di atas">'+
+        '↻ Muat dari CB'+(AIS.bulan ? ' ('+esc(AIS.bulan)+')' : '')+'</button>'+
+      (CB.baris.length
+        ? '<button class="cbtn" onclick="cbUsulSemua()" title="Isi yang keterangannya khas: BIAYA ADM, GOPAY, nama vendor, pencairan marketplace">⌁ Pakai usulan</button>'+
+          '<button class="cbtn" onclick="cbTulis(this)">→ Tulis Akun ke AIS</button>'
+        : '')+
+      '<span class="kt-info">'+(CB.muat ? 'memuat…' : (CB.galat
+        ? '<span style="color:#d97a7a">'+esc(CB.galat)+'</span>'
+        : (CB.pernah ? CB.bulan+' · '+CB.baris.length+' mutasi' : 'belum dimuat')))+'</span>'+
+    '</div>';
+
+    if(CB.muat) return h + '<div class="kt-kosong">Membaca sheet CB…</div>';
+    if(!CB.baris.length){
+      return h + '<div class="kt-kosong">'+(CB.pernah && !CB.galat
+        ? 'Tidak ada mutasi bank di bulan '+esc(CB.bulan)+'.'
+        : 'Pilih bulannya di atas, lalu tekan Muat dari CB.')+'</div>';
+    }
+
+    var kKet = cbKol_('keterangan'), kJml = cbKol_('jumlah'), kAr = cbKol_('cr/db');
+    var belum = 0;
+    CB.baris.forEach(function(r){ if(!r.akun) belum++; });
+
+    return h +
+      '<div class="osub ais-ket">'+belum+' dari '+CB.baris.length+' mutasi belum berakun.</div>'+
+      '<div class="table-scroll"><table class="mini ais-tab"><thead><tr>'+
+        '<th>Baris</th><th>Tanggal <span class="ais-x">C</span></th>'+
+        '<th style="min-width:280px">Keterangan <span class="ais-x">D</span></th>'+
+        '<th class="num">Jumlah <span class="ais-x">F</span></th><th>CR/DB</th>'+
+        '<th style="min-width:230px">Akun <span class="ais-x">Q</span></th>'+
+        '<th style="min-width:90px">No. CO PO <span class="ais-x">U</span></th>'+
       '</tr></thead><tbody>'+
-      isi.map(function(c){
-        return '<tr'+(c.status==='masuk'?' class="ais-sudah"':'')+'>'+
-          '<td class="ais-id">'+esc(c.id)+'</td><td>'+esc(c.customer||'-')+'</td>'+
-          '<td>'+esc(c.jenis)+'</td><td>'+esc(c.tgl||'-')+'</td>'+
-          '<td class="num">'+rp(c.jumlah)+'</td><td>'+esc(c.akun||'-')+'</td>'+
-          '<td>'+(c.noOrder ? esc(c.noOrder) : '<span class="ksub">isi dulu di CO PO</span>')+'</td>'+
+      CB.baris.map(function(r){
+        var ket = String(kKet >= 0 ? (r.isi[kKet]||'') : '').replace(/\s+/g,' ').trim();
+        var jml = kJml >= 0 ? r.isi[kJml] : '';
+        var arah = String(kAr >= 0 ? (r.isi[kAr]||'') : '').trim();
+        var sudah = !!r.akun;
+        var nilai = sudah ? r.akun : (CB.pilih[r.baris] || '');
+        return '<tr'+(sudah?' class="ais-sudah"':'')+'>'+
+          '<td class="ais-id">'+r.baris+'</td>'+
+          '<td>'+esc(r.tanggal)+'</td>'+
+          '<td title="'+esc(ket)+'">'+esc(ket.length>72 ? ket.slice(0,72)+'…' : ket)+'</td>'+
+          '<td class="num">'+rp(jml)+'</td>'+
+          '<td>'+esc(arah)+'</td>'+
+          '<td>'+(sudah
+            ? esc(r.akun)
+            : '<select class="ais-in" data-b="'+r.baris+'" onchange="cbPilih(this)">'+
+                cbOpsi_(arah, nilai)+'</select>')+'</td>'+
+          '<td>'+(r.noCoPo
+            ? esc(r.noCoPo)
+            : '<input class="ais-in" data-b="'+r.baris+'" value="'+esc(CB.no[r.baris]||'')+
+              '" oninput="cbNo(this)" style="width:78px">')+'</td>'+
         '</tr>';
       }).join('')+'</tbody></table></div>';
+  }
+
+  function cbPilih(el){
+    var b = el.getAttribute('data-b');
+    CB.pilih[b] = el.value;
+    el.style.borderColor = el.value ? '#16a34a' : '#2a2a22';
+  }
+  function cbNo(el){ CB.no[el.getAttribute('data-b')] = el.value; }
+
+  function cbUsulSemua(){
+    var kKet = cbKol_('keterangan'), n = 0;
+    CB.baris.forEach(function(r){
+      if(r.akun) return;
+      var u = cbUsul_(String(kKet >= 0 ? (r.isi[kKet]||'') : ''));
+      if(u && !CB.pilih[r.baris]){ CB.pilih[r.baris] = u; n++; }
+    });
+    gambarAis();
+    if(!n) alert('Tidak ada keterangan yang cukup khas untuk diusulkan. Sisanya memang harus dipilih sendiri — '+
+                 'transfer dari nama orang tidak bisa ditebak dari keterangannya.');
+  }
+
+  function cbTulis(btn){
+    var akun = {}, no = {}, n = 0;
+    Object.keys(CB.pilih).forEach(function(b){ if(CB.pilih[b]){ akun[b] = CB.pilih[b]; n++; } });
+    Object.keys(CB.no).forEach(function(b){ if(String(CB.no[b]).trim()) no[b] = CB.no[b]; });
+    var nNo = Object.keys(no).length;
+    if(!n && !nNo){ alert('Belum ada akun yang dipilih.'); return; }
+    if(!confirm('Tulis ke sheet CB bulan '+CB.bulan+'?'+String.fromCharCode(10,10)+
+                n+' akun'+(nNo ? ', '+nNo+' No. CO PO' : '')+String.fromCharCode(10)+
+                'Baris yang sudah berisi tidak ditimpa.')) return;
+    var t = btn.textContent; btn.disabled = true; btn.textContent = 'Menulis…';
+    postJson('aisTulisAkunCb', { bulan: CB.bulan, akun: akun, noCoPo: no, tulis: true }, function(res){
+      btn.disabled = false; btn.textContent = t;
+      if(!res || !res.ok){ alert((res&&res.error)||'Gagal menulis.'); return; }
+      var p = [(res.ditulis||0)+' akun ditulis'];
+      if(res.ditulisNoCoPo) p.push((res.ditulisNoCoPo)+' No. CO PO ditulis');
+      if(res.dilewati && res.dilewati.length) p.push(res.dilewati.length+' dilewati (sudah ada isinya)');
+      if(res.ditolak && res.ditolak.length){
+        p.push('');
+        p.push(res.ditolak.length+' ditolak:');
+        res.ditolak.slice(0,10).forEach(function(x){ p.push('  baris '+x.baris+' — '+x.sebab); });
+      }
+      alert(p.join(String.fromCharCode(10)));
+      muatCb();
+    }, 80);
+  }
+
+  /* ── menulis antrean ke AIS ──
+
+     Dulu barisnya disalin per blok kolom dari tab CO PO / S / PO, lalu
+     ditempel dari laptop yang memegang berkas Excel. Sekarang hub menulis
+     sendiri ke spreadsheet - dan selalu dua langkah: dilihat dulu apa yang
+     akan dikerjakan, baru ditulis.
+
+     Bulannya wajib dipilih. Tanpa itu saringan "belum masuk AIS" berisi
+     seluruh order sejak awal - termasuk yang sudah lama diketik tangan di
+     Excel tapi nomornya tidak pernah dicatat di antrean - dan menulisnya
+     berarti ratusan baris kembar. */
+  function aisKeAisTulis(btn){
+    if(!AIS.bulan){
+      alert('Pilih bulannya dulu di kotak bulan di atas.'+String.fromCharCode(10,10)+
+            'Tanpa bulan, saringan ini berisi seluruh order sejak awal — termasuk yang sudah lama '+
+            'ada di AIS tapi nomornya tidak tercatat di antrean. Menulisnya akan menggandakan barisnya.');
+      return;
+    }
+    var baris = aisTampil_().filter(function(b){ return b.status !== 'masuk'; });
+    if(!baris.length){ alert('Tidak ada baris yang belum masuk AIS di saringan ini.'); return; }
+    var ids = baris.map(function(b){ return b.id; });
+    var t = btn.textContent; btn.disabled = true; btn.textContent = 'Memeriksa…';
+
+    postJson('aisTulisCoPo', { ids: ids, skuOtomatis: true }, function(res){
+      btn.disabled = false; btn.textContent = t;
+      if(!res || !res.ok){ alert((res&&res.error)||'Gagal memeriksa.'); return; }
+      var p = [];
+      p.push('CO PO  : '+res.coPo.akanDitambah+' baris baru'+
+             (res.coPo.akanDitambah ? ' (No. Order mulai '+(res.coPo.nomorTerakhir+1)+')' : ''));
+      if((res.tambal||[]).length) p.push('Tambal : '+res.tambal.length+' tanggal pada baris yang sudah ada');
+      if(res.s.akanDitambah){
+        p.push('S      : '+res.s.akanDitambah+' SKU baru');
+        (res.s.sku||[]).slice(0,10).forEach(function(x){ p.push('           '+x); });
+      }
+      if(res.po.akanDitambah) p.push('PO     : '+res.po.akanDitambah+' baris ongkos vendor');
+      if(res.rr.akanDitambah) p.push('RR     : '+res.rr.akanDitambah+' baris barang diterima');
+      if((res.lewat||[]).length){
+        p.push('');
+        p.push('Dilewati '+res.lewat.length+':');
+        res.lewat.slice(0,14).forEach(function(x){ p.push('  '+x.id+' — '+x.sebab); });
+        if(res.lewat.length > 14) p.push('  … dan '+(res.lewat.length-14)+' lagi');
+      }
+      if(!res.coPo.akanDitambah && !(res.tambal||[]).length){
+        alert('Tidak ada yang bisa ditulis.'+String.fromCharCode(10,10)+p.join(String.fromCharCode(10)));
+        return;
+      }
+      if(!confirm('Tulis ke spreadsheet AIS?'+String.fromCharCode(10,10)+p.join(String.fromCharCode(10)))) return;
+
+      btn.disabled = true; btn.textContent = 'Menulis…';
+      postJson('aisTulisCoPo', { ids: ids, skuOtomatis: true, tulis: true }, function(r2){
+        btn.disabled = false; btn.textContent = t;
+        if(!r2 || !r2.ok){ alert((r2&&r2.error)||'Gagal menulis.'); return; }
+        alert('Selesai.'+String.fromCharCode(10,10)+
+              'CO PO  : '+(r2.coPo.ditulis||0)+' baris'+
+                (r2.coPo.nomorMulai ? ' (No. Order '+r2.coPo.nomorMulai+' ke atas)' : '')+String.fromCharCode(10)+
+              'Tambal : '+(r2.ditambal||0)+' tanggal'+String.fromCharCode(10)+
+              'S '+(r2.s.ditulis||0)+' · PO '+(r2.po.ditulis||0)+' · RR '+(r2.rr.ditulis||0));
+        muatAis();
+      }, 160);
+    }, 80);
   }
 
   function aisUbah(el){
@@ -3847,7 +4075,7 @@
             : ' <span class="ksub">\u2014 laporan ini tidak punya kolom SKU</span>')+'</summary>'+
         '<div class="osub" style="margin:8px 0">Tiap pesanan jadi satu baris <b>jual stok</b> di antrean: '+
           'satu baris CO PO atas SKU stok itu sendiri, tanpa PO dan tanpa RR \u2014 jadi stoknya berkurang. '+
-          'Tidak ada yang langsung masuk Excel; barisnya muncul di tab <b>AIS</b> dulu untuk diperiksa. '+
+          'Tidak ada yang langsung masuk AIS; barisnya muncul di tab <b>AIS</b> dulu untuk diperiksa. '+
           'SKU yang tidak ada di sheet S ditolak dan dilaporkan, karena harga di CO PO itu rumus dari SKU-nya.</div>'+
         '<div class="mpgrid">'+Object.keys(MP_AIS_LABEL).map(function(m){
             var wajib=MP_AIS_WAJIB.indexOf(m)>-1;
@@ -3962,7 +4190,7 @@
     if(!d.length){ msg.innerHTML='<span style="color:#d97a7a">Tidak ada pesanan selesai yang punya SKU.</span>'; return; }
     var kanal=(document.getElementById('mpKanal')||{}).value||'';
     if(!confirm('Kirim '+d.length+' pesanan '+kanal+' ke antrean AIS?'+String.fromCharCode(10,10)+
-                'Barisnya masuk sebagai jual stok dan belum menyentuh Excel. '+
+                'Barisnya masuk sebagai jual stok dan belum menyentuh AIS. '+
                 'Pesanan yang sudah pernah dikirim akan dilewati.')) return;
     var t=btn.textContent; btn.disabled=true; btn.textContent='Mengirim'+'\u2026';
     msg.innerHTML='';
@@ -6541,7 +6769,7 @@
     })();
   }
   // POST payload JSON + ambil hasil via token
-  function postJson(action, payload, done){
+  function postJson(action, payload, done, maksCoba){
     var token='t'+Date.now()+Math.floor(Math.random()*9999);
     var frameName=postFrame_();
     var form=document.createElement('form'); form.method='POST'; form.action=WEB_APP_URL; form.target=frameName;
@@ -6551,7 +6779,8 @@
     setTimeout(function(){ if(form.parentNode) document.body.removeChild(form); }, 1000);
     var tries=0;
     (function poll(){
-      tries++; if(tries>24){ done({ok:false,error:'Timeout.'}); return; }
+      tries++;
+      if(tries > (maksCoba || 24)){ done({ok:false,error:'Timeout — hub belum menjawab.'}); return; }
       jsonp(WEB_APP_URL+'?page=admin&action=pollResult&token='+token+'&key='+encodeURIComponent(ADMIN_KEY)+'&_='+Date.now(),
         function(res){ if(res && !res.pending) done(res); else setTimeout(poll, tries<5 ? 600 : 1500); });
     })();
