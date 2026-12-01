@@ -2218,8 +2218,12 @@
     [/GOPAY ?TOP ?UP/i,   'Operational Delivery Expense'],
     [/IRIS TOP ?UP/i,     'AP Payment'],
     [/NANDHI RADJA/i,     'Vendor Payment'],
-    [/TOKOPEDIA/i,        'Sales Tokopedia'],
-    [/AIRPAY|SHOPEE/i,    'Sales Shopee'],
+    /* Pencairan dari Tokopedia dan Shopee sengaja TIDAK diusulkan. Penjualannya
+       sudah dibukukan sendiri dari laporan marketplace; mutasi banknya cuma
+       perpindahan uang yang sudah diakui. Menandainya "Sales Shopee" lagi
+       berarti omsetnya kehitung dua kali - belasan juta sekali tekan, dan
+       tidak ada yang kelihatan merah. Yang betul akun offset atau AR, dan itu
+       keputusan yang harus diambil melihat laporannya, bukan keterangan bank. */
     [/CAKRAWALA UTAMA/i,  'Website Maintenance Expense'],
     [/DARMABOX/i,         'Packaging Expense']
   ];
