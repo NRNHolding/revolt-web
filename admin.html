@@ -2082,7 +2082,7 @@
         }).join('')+
       '</div>'+
       '<div class="ais-peran">Tiga tab ini untuk yang memegang berkas AIS — dari laptop itu '+
-        'barisnya disalin per blok kolom, atau dibiarkan diisi sendiri oleh <b>Isi AIS.cmd</b>. '+
+        'barisnya disalin per blok kolom ke spreadsheet AIS. '+
         'Kalau kamu yang mengisi hub, cukup tab <b>Isi</b>.</div>';
 
     if(!AIS.muat && !baris.length){
@@ -2271,9 +2271,9 @@
      akan membatalkan penjualan -1, dan stoknya tidak berkurang). */
   function aisJualStokBaru(btn){
     if(!(AIS.stokOpsi || []).length){
-      alert('Daftar stok belum ada di hub.' + String.fromCharCode(10,10) +
-            'Jalankan "Cocokkan AIS.cmd" sekali di laptop yang memegang berkas AIS - '+
-            'daftar SKU dan sisa stoknya ikut terkirim dari sana.');
+      alert('Daftar stok tidak terbaca dari spreadsheet AIS.' + String.fromCharCode(10,10) +
+            'Coba muat ulang halamannya. Kalau tetap kosong, berarti sheet S di '+
+            'spreadsheet itu sedang tidak bisa dibuka dari sini.');
       return;
     }
     aisBuatJualStok_(btn, null);
