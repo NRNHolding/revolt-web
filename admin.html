@@ -759,6 +759,37 @@
     .ais-in.num{text-align:right}
     /* Isian yang masih usulan hub, belum pernah diketik orang. */
     .ais-in.usul{color:#8a8a7a;font-style:italic}
+    /* Usulan akun CB dari riwayatnya sendiri. Dibuat kecil dan di bawah
+       dropdown-nya, bukan menggantikan: yang memutuskan tetap orang, dan
+       jumlah pemakaian (×n) bagian dari usulannya - tanpa itu tinggal
+       tebakan yang kelihatan yakin. */
+    .cb-usul{display:flex;flex-wrap:wrap;gap:4px;margin-top:4px}
+    .cb-chip{background:#14140e;border:1px solid #2a2a22;color:#b9b9a4;cursor:pointer;
+      border-radius:5px;padding:2px 7px;font:inherit;font-size:10.5px;line-height:1.5;
+      transition:border-color .2s,color .2s;text-align:left}
+    .cb-chip:hover{border-color:#6b6b55;color:#e2e2d2}
+    .cb-chip.on{border-color:#16a34a;color:#d6e8d6}
+    .cb-chip i{color:#6f6f62;font-style:normal}
+    /* Berapa baris lain yang ikut terisi kalau pilihan ini dipakai. */
+    .cb-grup{display:inline-block;margin-left:6px;font-size:10.5px;color:#8f8f7a;
+      border:1px solid #2a2a22;border-radius:4px;padding:1px 5px;cursor:help}
+    /* Baris yang baru saja ikut terisi dari baris sekelompoknya. */
+    tr.cb-ikut>td{background:#13170f}
+    /* Kesiapan laporan keuangan: tanda per sumber angka. Warnanya di kolom
+       tandanya saja, bukan seluruh baris - tujuh baris berwarna sekaligus
+       jadi tidak ada yang menonjol, dan yang perlu dilihat cuma yang kurang. */
+    table.siap-tab td{vertical-align:middle}
+    .siap-tanda{width:22px;text-align:center;font-size:13px}
+    tr.siap-hijau .siap-tanda{color:#6f9e6f}
+    tr.siap-kuning .siap-tanda{color:#d9b46a}
+    tr.siap-kosong .siap-tanda{color:#8f8f7a}
+    tr.siap-merah .siap-tanda{color:#d97a7a}
+    .siap-catat{font-size:10.5px;line-height:1.55;color:#9a9a86}
+    .siap-catat b{color:#cfc89f}
+    /* Pencairan marketplace: omsetnya sudah dibukukan dari laporannya. */
+    .cb-hati{margin-top:4px;font-size:10.5px;line-height:1.5;color:#c9ab7a;
+      border-left:2px solid #6b5a32;padding-left:7px}
+    .cb-hati b{color:#f0d19a}
     .mini-x{padding:2px 7px;line-height:1.2}
       /* Tampilan "Isi": satu kartu satu order */
     .ais-kartu-bungkus{display:flex;flex-direction:column;gap:9px}
@@ -2037,7 +2068,7 @@
   function gambarAis(){
     var el = document.getElementById('aisBody'); if(!el) return;
     var baris = aisTampil_().filter(function(b){
-      if(AIS.lihat === 'isi' || AIS.lihat === 'cb') return true;
+      if(AIS.lihat === 'isi' || AIS.lihat === 'cb' || AIS.lihat === 'siap') return true;
       return aisPunyaLembar_(b, AIS.lihat);
     });
     var jum = { belum:0, masuk:0 };
@@ -2045,7 +2076,7 @@
 
     var h = '<div class="ais-atas">'+
       '<div class="ais-lihat">'+
-        [['isi','Isi'],['copo','CO PO'],['s','S · Stock'],['po','PO'],['cb','CB · tanda bayar']].map(function(v){
+        [['siap','Kesiapan'],['isi','Isi'],['cb','CB · akun bank'],['copo','CO PO'],['s','S · Stock'],['po','PO']].map(function(v){
           return '<button class="ais-tab'+(AIS.lihat===v[0]?' on':'')+'" data-v="'+v[0]+'" onclick="aisLihat(this.getAttribute(\'data-v\'))">'+v[1]+'</button>';
         }).join('')+
       '</div>'+
@@ -2071,6 +2102,11 @@
     '</div>';
 
     if(AIS.lihat === 'isi'){ el.innerHTML = h + aisGambarIsi_(baris); return; }
+    if(AIS.lihat === 'siap'){
+      el.innerHTML = h + aisGambarSiap_();
+      if(!SIAP.pernah && !SIAP.muat && AIS.bulan) siapMuat();
+      return;
+    }
     if(AIS.lihat === 'cb'){
       el.innerHTML = h + aisGambarCb_();
       if(!CB.pernah && !CB.muat) muatCb();
@@ -2150,7 +2186,16 @@
           (KT_BULAN[Number(p[0])-1]||'?')+' '+p[1]+'</option>';
       }).join('')+'</select>';
   }
-  function aisUbahBulan(v){ AIS.bulan = v; gambarAis(); }
+  /* Ganti bulan harus ikut memuat ulang tab yang sedang dibuka. Dulu tidak:
+     layarnya masih memperlihatkan bulan sebelumnya sampai ada yang menekan
+     Muat lagi - angka November di bawah judul Desember, tanpa tanda apa pun. */
+  function aisUbahBulan(v){
+    AIS.bulan = v;
+    gambarAis();
+    if(!v) return;
+    if(AIS.lihat === 'cb')   muatCb();
+    if(AIS.lihat === 'siap') siapMuat();
+  }
 
   /* Waktu tab ini pertama dibuka, semua order lama ikut terdaftar sebagai
      "belum" - padahal yang lama sudah diketik di AIS sejak dulu. Sekali
@@ -2187,50 +2232,176 @@
       'ongkos vendornya sudah dibukukan waktu barangnya diproduksi — kalau diulang, HPP kehitung dua kali.';
   }
 
-  /* CB tidak dibuatkan baris: mutasi banknya sudah ada di sana hasil impor
-     rekening. Yang didaftar di sini cuma pembayaran yang hub tahu, supaya
-     tahu baris tanggal berapa yang perlu diberi akun dan nomor order. */
+  /* ── Kesiapan · apa yang kurang untuk laporan keuangan sebulan ──
+
+     Pemeriksanya sudah ada di hub sejak awal, tapi cuma bisa dipanggil dari
+     terminal - jadi satu-satunya cara tahu kenapa laba rugi November nol itu
+     bertanya ke orang yang bisa menjalankan skrip. Sekarang layarnya ada.
+
+     Tujuh sumber angka laba rugi dihitung per bulan: CO PO untuk penjualan,
+     CB untuk mutasi bank, E biaya, Sa upah, SO penyesuaian stok, PO ongkos
+     vendor, RR barang diterima. Yang nol atau belum berakun ditandai, dan
+     tombolnya langsung membuka tab yang mengisinya - supaya tidak perlu tahu
+     dulu tab mana yang mengerjakan apa.
+
+     Satu hal yang sering jadi sebab: baris CB tanpa akun. Uangnya tetap
+     terhitung di arus kas tapi tidak pernah sampai ke laba rugi. Tiga puluh
+     satu mutasi dan laba rugi nol itu bukan dua masalah, satu. */
+  var SIAP = { bulan:'', muat:false, pernah:false, galat:'', sumber:[] };
+
+  /* Nama tab yang mengisi tiap sumber. Yang tidak ada tabnya di hub
+     dibiarkan kosong - lebih baik tidak ada tombol daripada tombol yang
+     membuka tab yang salah. */
+  var SIAP_TAB = {
+    'CO PO': { tab:'isi', tombol:'Isi antreannya' },
+    'CB':    { tab:'cb',  tombol:'Isi akunnya' }
+  };
+
+  function siapMuat(){
+    SIAP.bulan = AIS.bulan || SIAP.bulan || cbBulanIni_();
+    SIAP.muat = true; SIAP.pernah = true; SIAP.galat = '';
+    gambarAis();
+    postJson('aisSiapLk', { bulan: SIAP.bulan }, function(res){
+      SIAP.muat = false;
+      if(!res || !res.ok){ SIAP.galat = (res&&res.error)||'Gagal memeriksa.'; gambarAis(); return; }
+      SIAP.sumber = res.sumber || [];
+      gambarAis();
+    }, 60);
+  }
+
+  /* Antrean hub untuk bulan yang sama: berapa order belum masuk AIS, dan
+     berapa yang tertahan karena ada yang belum diisi. Dihitung dari baris
+     yang sudah ada di layar, bukan ditanya ulang ke hub. */
+  function siapAntrean_(){
+    var belum = [], tahan = [], tanpaHarga = [];
+    AIS.baris.forEach(function(b){
+      if(b.status === 'masuk') return;
+      if(SIAP.bulan && aisBulan_(b) !== SIAP.bulan) return;
+      belum.push(b);
+      if(!aisSiap_(b)) tahan.push(b);
+      /* Harga jual kosong itu penahan yang lain lagi: barisnya lengkap, tapi
+         menulisnya memasukkan HPP tanpa sepeser omset. Harganya datang dari
+         kartu Trello, jadi tidak bisa dibetulkan dari sini - cuma disebut. */
+      if(!(Number(b.hargaSatuan) > 0)) tanpaHarga.push(b);
+    });
+    return { belum: belum, tahan: tahan, tanpaHarga: tanpaHarga };
+  }
+
+  function siapBaris_(x){
+    var tanda, kelas, catat = '';
+    if(x.galat){ tanda = '✖'; kelas = 'siap-merah'; catat = esc(x.galat); }
+    else if(!x.baris){ tanda = '○'; kelas = 'siap-kosong'; catat = 'belum ada isinya bulan ini'; }
+    else if(x.tanpaAkun){
+      tanda = '⚠'; kelas = 'siap-kuning';
+      catat = '<b>'+x.tanpaAkun+' tanpa akun</b> — selama kosong, uangnya tidak sampai ke laba rugi'+
+              (x.barisTanpaAkun && x.barisTanpaAkun.length
+                ? '. Baris '+x.barisTanpaAkun.join(', ')+(x.tanpaAkun > x.barisTanpaAkun.length ? ' …' : '')
+                : '');
+    }
+    else { tanda = '✔'; kelas = 'siap-hijau'; }
+
+    var lembar = String(x.nama || '').split(' —')[0].trim();
+    var aksi = SIAP_TAB[lembar];
+    var tombol = (aksi && (x.tanpaAkun || !x.baris))
+      ? '<button class="cbtn mini-x" onclick="aisLihat(\'' + aksi.tab + '\')">' + aksi.tombol + ' →</button>'
+      : '';
+
+    return '<tr class="'+kelas+'">'+
+      '<td class="siap-tanda">'+tanda+'</td>'+
+      '<td>'+esc(x.nama||'-')+'</td>'+
+      '<td class="num">'+(x.baris || 0)+'</td>'+
+      '<td class="num">'+(x.berakun === undefined ? '—' : x.berakun)+'</td>'+
+      '<td class="siap-catat">'+catat+'</td>'+
+      '<td>'+tombol+'</td>'+
+    '</tr>';
+  }
+
+  function aisGambarSiap_(){
+    var h = '<div class="osub ais-ket">Tujuh sumber angka laba rugi, dihitung untuk bulan yang dipilih '+
+      'di atas. Yang <b>○</b> belum ada isinya; yang <b>⚠</b> ada barisnya tapi belum berakun — '+
+      'baris tanpa akun tetap terhitung di arus kas tapi tidak pernah sampai ke laba rugi, dan itu '+
+      'sebab paling sering laba rugi sebulan terbaca nol padahal mutasinya puluhan. '+
+      'Tombolnya membuka tab yang mengisinya.</div>';
+
+    h += '<div class="ais-salin">'+
+      '<button class="cbtn" onclick="siapMuat()">↻ Periksa kesiapan'+
+        (AIS.bulan ? ' ('+esc(AIS.bulan)+')' : '')+'</button>'+
+      '<span class="kt-info">'+(SIAP.muat ? 'memeriksa…' : (SIAP.galat
+        ? '<span style="color:#d97a7a">'+esc(SIAP.galat)+'</span>'
+        : (SIAP.pernah ? SIAP.bulan : 'belum diperiksa')))+'</span>'+
+    '</div>';
+
+    if(SIAP.muat) return h + '<div class="kt-kosong">Membaca tujuh sheet…</div>';
+    if(!SIAP.sumber.length){
+      return h + '<div class="kt-kosong">Pilih bulannya di atas, lalu tekan Periksa kesiapan.</div>';
+    }
+
+    var a = siapAntrean_();
+    h += '<div class="table-scroll"><table class="mini ais-tab siap-tab"><thead><tr>'+
+        '<th></th><th>Sumber</th><th class="num">Baris</th><th class="num">Berakun</th>'+
+        '<th style="min-width:300px">Catatan</th><th></th>'+
+      '</tr></thead><tbody>'+
+      SIAP.sumber.map(siapBaris_).join('')+
+    '</tbody></table></div>';
+
+    /* Antrean hub ditaruh di bawah tabel sheet, bukan di dalamnya: isinya
+       belum ada di AIS sama sekali, jadi bukan "sumber yang kurang" tapi
+       pekerjaan yang belum dikerjakan. */
+    h += '<div class="ais-peran"><b>Antrean hub</b> bulan '+esc(SIAP.bulan)+': '+
+      (a.belum.length
+        ? a.belum.length+' order belum masuk AIS. Tekan <b>→ Tulis ke AIS</b> di tab Isi.'
+        : 'tidak ada order yang menunggu.');
+    if(a.tahan.length){
+      h += '<br>'+a.tahan.length+' tertahan, ada isian wajib yang kosong: '+
+           esc(a.tahan.slice(0,8).map(function(b){ return b.id; }).join(', '))+
+           (a.tahan.length > 8 ? ' …' : '')+'.';
+    }
+    if(a.tanpaHarga.length){
+      h += '<br><b>'+a.tanpaHarga.length+' tanpa harga jual</b>: '+
+           esc(a.tanpaHarga.slice(0,8).map(function(b){ return b.id; }).join(', '))+
+           (a.tanpaHarga.length > 8 ? ' …' : '')+
+           '. Menulisnya sekarang memasukkan HPP tanpa sepeser omset — '+
+           'harganya datang dari kartu Trello, jadi isi di sana dulu.';
+    }
+    h += '</div>';
+
+    return h;
+  }
+
   /* ── CB · akun mutasi bank ──
 
      Dulu tab ini cuma daftar petunjuk: "cari baris tanggal dan jumlah ini di
-     berkas AIS, lalu isi kolom Q". Hub belum bisa menulis ke sana waktu itu,
-     jadi yang ditampilkan pembayaran dari antrean - bukan mutasi banknya
-     sendiri.
+     berkas AIS, lalu isi kolom Q". Hub belum bisa menulis ke sana waktu itu.
+     Sekarang barisnya betulan, dibaca dari sheet CB untuk bulan yang dipilih,
+     dan kolom Akun diisi dari sini.
 
-     Sekarang barisnya betulan: dibaca dari sheet CB untuk bulan yang dipilih,
-     dan kolom Akun diisi dari sini. Selama kolom itu kosong, uangnya tetap
-     terhitung di arus kas tapi tidak pernah sampai ke laba rugi - satu bulan
-     bisa punya 31 mutasi dan laba rugi nol.
+     Usulannya juga sudah bukan dari aturan yang diketik tangan. Riwayat CB
+     sendiri isinya ribuan mutasi yang hampir semuanya sudah berakun; itu
+     preseden yang jauh lebih tahu daripada enam pola yang kutebak. Hub
+     mencocokkan keterangan bank dengan riwayatnya dan menunjukkan akun yang
+     dipakai untuk keterangan serupa, BERIKUT berapa kali dan satu contohnya.
+     Bukti itu bagian dari usulannya - tanpa itu tinggal tebakan yang
+     kelihatan yakin.
 
-     Usulan akunnya hanya dari keterangan bank yang memang khas: BIAYA ADM,
-     GOPAY TOPUP, nama vendor, nama pencairan marketplace. Transfer masuk dari
-     nama orang tidak diusulkan - yang menentukan akunnya ordernya, bukan
-     keterangannya, dan menebak di sini berarti omset mendarat di baris yang
-     salah tanpa tanda apa pun.
-
-     Daftar akunnya juga tidak dikarang di layar: diambil dari sheet CB
-     sendiri, jadi yang muncul persis yang sudah dipakai di sana. */
+     Satu pilihan juga menular ke baris sekelompok. Tiga transfer ke vendor
+     yang sama dalam sebulan cuma beda nomor rujukan; nomornya dibuang waktu
+     keterangan dipecah jadi kata, jadi sisanya identik. Kalau identik, satu
+     pilihan cukup - dan baris yang ikut terisi ditandai supaya kelihatan apa
+     yang baru saja berubah. */
   var CB = { bulan:'', muat:false, pernah:false, galat:'',
-             judul:[], baris:[], opsi:[], kategori:[], asing:[], pilih:{}, no:{} };
+             judul:[], baris:[], opsi:[], kategori:[], asing:[],
+             usul:{}, grup:{}, riwayat:0, pilih:{}, no:{}, baruIkut:{} };
 
-  var CB_ATURAN = [
-    [/BIAYA ADM/i,        'Bank Administration Expense'],
-    [/GOPAY ?TOP ?UP/i,   'Operational Delivery Expense'],
-    [/IRIS TOP ?UP/i,     'AP Payment'],
-    [/NANDHI RADJA/i,     'Vendor Payment'],
-    /* Pencairan dari Tokopedia dan Shopee sengaja TIDAK diusulkan. Penjualannya
-       sudah dibukukan sendiri dari laporan marketplace; mutasi banknya cuma
-       perpindahan uang yang sudah diakui. Menandainya "Sales Shopee" lagi
-       berarti omsetnya kehitung dua kali - belasan juta sekali tekan, dan
-       tidak ada yang kelihatan merah. Yang betul akun offset atau AR, dan itu
-       keputusan yang harus diambil melihat laporannya, bukan keterangan bank. */
-    [/CAKRAWALA UTAMA/i,  'Website Maintenance Expense'],
-    [/DARMABOX/i,         'Packaging Expense']
-  ];
-  function cbUsul_(ket){
-    for(var i=0;i<CB_ATURAN.length;i++){ if(CB_ATURAN[i][0].test(ket)) return CB_ATURAN[i][1]; }
-    return '';
-  }
+  /* Pencairan marketplace: tetap diusulkan, tapi TIDAK ikut "pakai semua"
+     kalau usulannya akun Sales.
+
+     Penjualan Shopee dan Tokopedia sudah dibukukan sendiri - CB malah punya
+     kolom tersendiri untuk masing-masing (L sampai P). Mutasi banknya cuma
+     perpindahan uang yang sudah diakui. Menandainya Sales lagi berarti
+     omsetnya kehitung dua kali, belasan juta sekali tekan, dan tidak ada yang
+     kelihatan merah. Riwayatnya sendiri bisa memperkuat yang salah, jadi
+     justru di sini preseden tidak boleh dituruti tanpa dilihat. */
+  var CB_HATI = /TOKOPEDIA|TOKPED|AIRPAY|SHOPEE|BLIBLI|LAZADA|TIKTOK/i;
 
   // Kolomnya dicari dari judulnya, bukan dipatok nomor - CB pernah digeser.
   function cbKol_(nama){
@@ -2257,7 +2428,10 @@
       CB.opsi  = res.opsiAkun || [];
       CB.kategori = res.akunKategori || [];
       CB.asing = res.akunAsing || [];
-      CB.pilih = {}; CB.no = {};
+      CB.usul = res.usul || {};
+      CB.grup = res.grup || {};
+      CB.riwayat = res.riwayatBerakun || 0;
+      CB.pilih = {}; CB.no = {}; CB.baruIkut = {};
       gambarAis();
     }, 80);
   }
@@ -2291,15 +2465,29 @@
     }).join('');
   }
 
+  // Baris lain yang belum berakun dan keterangannya sekelompok dengan ini.
+  function cbSeKelompok_(b){
+    var g = CB.grup[b];
+    if(!g) return [];
+    var keluar = [];
+    CB.baris.forEach(function(r){
+      if(r.akun) return;
+      if(String(r.baris) === String(b)) return;
+      if(CB.grup[r.baris] === g) keluar.push(r.baris);
+    });
+    return keluar;
+  }
+
   function aisGambarCb_(){
     var h = '<div class="osub ais-ket">Sheet <b>CB</b>. Baris mutasinya sudah ada dari impor rekening; '+
       'yang kurang kolom <b>Akun</b>. Selama kosong, uangnya terhitung di arus kas tapi tidak sampai ke '+
       'laba rugi — itu sebabnya satu bulan bisa punya puluhan mutasi dan laba rugi nol. '+
-      'Pilih akunnya di sini, lalu <b>Tulis Akun ke AIS</b>; kolomnya diisi langsung di spreadsheet. '+
-      '<b>No. CO PO</b> boleh diisi juga — itu yang menyambung pembayaran ke ordernya. '+
-      'Baris yang sudah berakun tidak ditimpa. '+
-      'Pilihan akunnya dari <b>bagan akun di sheet m kolom B</b>, dikelompokkan per kategori — '+
-      'kategori itulah yang menentukan akun mendarat di baris mana di laba rugi.</div>'+
+      'Pilih akunnya di sini, lalu <b>Tulis Akun ke AIS</b>. '+
+      'Usulan <b>⌁</b> datang dari riwayat CB sendiri'+
+      (CB.riwayat ? ' ('+CB.riwayat+' baris berakun)' : '')+
+      ' — angka <b>×n</b> itu berapa kali akun itu dipakai untuk keterangan serupa; '+
+      'tunjuk dengan kursor untuk melihat contohnya. Tanda <b>⇢n</b> berarti pilihannya ikut ke n baris '+
+      'lain yang keterangannya sama. Baris yang sudah berakun tidak ditimpa.</div>'+
       (CB.asing.length
         ? '<div class="ais-peran">'+CB.asing.length+' akun terpakai di CB tapi tidak ada di bagan akun: '+
           esc(CB.asing.slice(0,6).join(', '))+'. Itu salah ketik lama — rumus laba rugi mencocokkan '+
@@ -2310,7 +2498,8 @@
       '<button class="cbtn" onclick="muatCb()" title="Baca ulang sheet CB untuk bulan yang dipilih di atas">'+
         '↻ Muat dari CB'+(AIS.bulan ? ' ('+esc(AIS.bulan)+')' : '')+'</button>'+
       (CB.baris.length
-        ? '<button class="cbtn" onclick="cbUsulSemua()" title="Isi yang keterangannya khas: BIAYA ADM, GOPAY, nama vendor, pencairan marketplace">⌁ Pakai usulan</button>'+
+        ? '<button class="cbtn" onclick="cbUsulSemua()" title="Pakai usulan teratas untuk tiap baris yang belum berakun. Pencairan marketplace dilewati — itu harus dilihat sendiri.">⌁ Pakai semua usulan</button>'+
+          '<button class="cbtn" onclick="cbKosongkan()" title="Batalkan semua pilihan yang belum ditulis">↺ Kosongkan pilihan</button>'+
           '<button class="cbtn" onclick="cbTulis(this)">→ Tulis Akun ke AIS</button>'
         : '')+
       '<span class="kt-info">'+(CB.muat ? 'memuat…' : (CB.galat
@@ -2318,7 +2507,7 @@
         : (CB.pernah ? CB.bulan+' · '+CB.baris.length+' mutasi' : 'belum dimuat')))+'</span>'+
     '</div>';
 
-    if(CB.muat) return h + '<div class="kt-kosong">Membaca sheet CB…</div>';
+    if(CB.muat) return h + '<div class="kt-kosong">Membaca sheet CB dan mencocokkan riwayatnya…</div>';
     if(!CB.baris.length){
       return h + '<div class="kt-kosong">'+(CB.pernah && !CB.galat
         ? 'Tidak ada mutasi bank di bulan '+esc(CB.bulan)+'.'
@@ -2326,16 +2515,21 @@
     }
 
     var kKet = cbKol_('keterangan'), kJml = cbKol_('jumlah'), kAr = cbKol_('cr/db');
-    var belum = 0;
-    CB.baris.forEach(function(r){ if(!r.akun) belum++; });
+    var belum = 0, siap = 0;
+    CB.baris.forEach(function(r){
+      if(r.akun) return;
+      belum++;
+      if(CB.pilih[r.baris]) siap++;
+    });
 
     return h +
-      '<div class="osub ais-ket">'+belum+' dari '+CB.baris.length+' mutasi belum berakun.</div>'+
+      '<div class="osub ais-ket">'+belum+' dari '+CB.baris.length+' mutasi belum berakun'+
+        (siap ? ' · <b>'+siap+' sudah dipilih, belum ditulis</b>' : '')+'.</div>'+
       '<div class="table-scroll"><table class="mini ais-tab"><thead><tr>'+
         '<th>Baris</th><th>Tanggal <span class="ais-x">C</span></th>'+
-        '<th style="min-width:280px">Keterangan <span class="ais-x">D</span></th>'+
+        '<th style="min-width:250px">Keterangan <span class="ais-x">D</span></th>'+
         '<th class="num">Jumlah <span class="ais-x">F</span></th><th>CR/DB</th>'+
-        '<th style="min-width:230px">Akun <span class="ais-x">Q</span></th>'+
+        '<th style="min-width:270px">Akun <span class="ais-x">Q</span></th>'+
         '<th style="min-width:90px">No. CO PO <span class="ais-x">U</span></th>'+
       '</tr></thead><tbody>'+
       CB.baris.map(function(r){
@@ -2344,16 +2538,43 @@
         var arah = String(kAr >= 0 ? (r.isi[kAr]||'') : '').trim();
         var sudah = !!r.akun;
         var nilai = sudah ? r.akun : (CB.pilih[r.baris] || '');
-        return '<tr'+(sudah?' class="ais-sudah"':'')+'>'+
+        var usul = (!sudah && CB.usul[r.baris]) ? CB.usul[r.baris] : [];
+        var ikut = sudah ? [] : cbSeKelompok_(r.baris);
+        var hati = !sudah && CB_HATI.test(ket);
+
+        var sel;
+        if(sudah){
+          sel = esc(r.akun);
+        } else {
+          sel = '<select class="ais-in" data-b="'+r.baris+'" onchange="cbPilih(this)"'+
+                (nilai ? ' style="border-color:#16a34a"' : '')+'>'+cbOpsi_(arah, nilai)+'</select>';
+          if(ikut.length){
+            sel += '<span class="cb-grup" title="Pilihan ini ikut ke baris '+ikut.join(', ')+
+                   ' — keterangannya sama kalau nomor rujukannya dibuang">⇢'+ikut.length+'</span>';
+          }
+          if(usul.length){
+            sel += '<div class="cb-usul">' + usul.map(function(u){
+              var bukti = u.kali+' baris serupa pakai akun ini'+
+                (u.cocok && u.cocok.length ? ' · cocok lewat: '+u.cocok.join(', ') : '')+
+                (u.contoh ? ' · contoh baris '+u.contohBaris+': '+u.contoh : '');
+              return '<button class="cb-chip'+(u.akun===nilai?' on':'')+
+                     '" title="'+esc(bukti)+'" data-b="'+r.baris+'" data-a="'+esc(u.akun)+
+                     '" onclick="cbPakai(this)">⌁ '+esc(u.akun)+' <i>×'+u.kali+'</i></button>';
+            }).join('') + '</div>';
+          }
+          if(hati){
+            sel += '<div class="cb-hati">Pencairan marketplace — penjualannya kemungkinan sudah '+
+                   'dibukukan dari laporannya. Akun <b>Sales</b> di sini berarti dobel.</div>';
+          }
+        }
+
+        return '<tr'+(sudah ? ' class="ais-sudah"' : (CB.baruIkut[r.baris] ? ' class="cb-ikut"' : ''))+'>'+
           '<td class="ais-id">'+r.baris+'</td>'+
           '<td>'+esc(r.tanggal)+'</td>'+
-          '<td title="'+esc(ket)+'">'+esc(ket.length>72 ? ket.slice(0,72)+'…' : ket)+'</td>'+
+          '<td title="'+esc(ket)+'">'+esc(ket.length>66 ? ket.slice(0,66)+'…' : ket)+'</td>'+
           '<td class="num">'+rp(jml)+'</td>'+
           '<td>'+esc(arah)+'</td>'+
-          '<td>'+(sudah
-            ? esc(r.akun)
-            : '<select class="ais-in" data-b="'+r.baris+'" onchange="cbPilih(this)">'+
-                cbOpsi_(arah, nilai)+'</select>')+'</td>'+
+          '<td>'+sel+'</td>'+
           '<td>'+(r.noCoPo
             ? esc(r.noCoPo)
             : '<input class="ais-in" data-b="'+r.baris+'" value="'+esc(CB.no[r.baris]||'')+
@@ -2362,23 +2583,58 @@
       }).join('')+'</tbody></table></div>';
   }
 
-  function cbPilih(el){
-    var b = el.getAttribute('data-b');
-    CB.pilih[b] = el.value;
-    el.style.borderColor = el.value ? '#16a34a' : '#2a2a22';
-  }
-  function cbNo(el){ CB.no[el.getAttribute('data-b')] = el.value; }
-
-  function cbUsulSemua(){
-    var kKet = cbKol_('keterangan'), n = 0;
-    CB.baris.forEach(function(r){
-      if(r.akun) return;
-      var u = cbUsul_(String(kKet >= 0 ? (r.isi[kKet]||'') : ''));
-      if(u && !CB.pilih[r.baris]){ CB.pilih[r.baris] = u; n++; }
+  /* Satu pilihan menular ke baris sekelompok, dan yang ikut ditandai. Tanpa
+     tanda itu, tiga baris berubah di tempat yang tidak sedang dilihat orang -
+     perubahan yang tidak kelihatan lebih buruk daripada mengisi satu-satu. */
+  function cbSebar_(b, akun){
+    CB.pilih[b] = akun;
+    CB.baruIkut = {};
+    if(!akun) return 0;
+    var n = 0;
+    cbSeKelompok_(b).forEach(function(lain){
+      if(CB.pilih[lain] === akun) return;
+      CB.pilih[lain] = akun;
+      CB.baruIkut[lain] = 1;
+      n++;
     });
+    return n;
+  }
+
+  function cbPilih(el){ cbSebar_(el.getAttribute('data-b'), el.value); gambarAis(); }
+  function cbPakai(el){ cbSebar_(el.getAttribute('data-b'), el.getAttribute('data-a')); gambarAis(); }
+  function cbNo(el){ CB.no[el.getAttribute('data-b')] = el.value; }
+  function cbKosongkan(){ CB.pilih = {}; CB.baruIkut = {}; gambarAis(); }
+
+  /* Usulan teratas dipakai untuk semua yang belum berakun, kecuali pencairan
+     marketplace yang usulannya akun Sales - itu satu-satunya tempat di sheet
+     ini yang salahnya tidak kelihatan dan nilainya belasan juta. */
+  function cbUsulSemua(){
+    var kKet = cbKol_('keterangan'), n = 0, lewat = [], tanpa = 0;
+    CB.baris.forEach(function(r){
+      if(r.akun || CB.pilih[r.baris]) return;
+      var u = CB.usul[r.baris];
+      if(!u || !u.length){ tanpa++; return; }
+      var ket = String(kKet >= 0 ? (r.isi[kKet]||'') : '');
+      if(CB_HATI.test(ket) && /^sales\b/i.test(u[0].akun)){
+        lewat.push(r.baris+' — '+u[0].akun);
+        return;
+      }
+      CB.pilih[r.baris] = u[0].akun;
+      n++;
+    });
+    CB.baruIkut = {};
     gambarAis();
-    if(!n) alert('Tidak ada keterangan yang cukup khas untuk diusulkan. Sisanya memang harus dipilih sendiri — '+
-                 'transfer dari nama orang tidak bisa ditebak dari keterangannya.');
+    var p = [n+' baris diisi dari riwayat CB.'];
+    if(tanpa) p.push(tanpa+' tidak punya preseden — keterangannya belum pernah muncul, pilih sendiri.');
+    if(lewat.length){
+      p.push('');
+      p.push(lewat.length+' pencairan marketplace dilewati, usulannya akun Sales:');
+      lewat.forEach(function(x){ p.push('  baris '+x); });
+      p.push('');
+      p.push('Penjualan marketplace sudah dibukukan dari laporannya — CB punya kolomnya sendiri.');
+      p.push('Menandainya Sales lagi berarti omsetnya kehitung dua kali. Pilih sendiri kalau memang perlu.');
+    }
+    alert(p.join(String.fromCharCode(10)));
   }
 
   function cbTulis(btn){
