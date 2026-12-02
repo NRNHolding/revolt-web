@@ -797,10 +797,12 @@
       padding:7px 11px;margin:8px 0 0;font-size:11.5px;line-height:1.6;color:#9a9a86}
     .ais-perlu b{color:#cfc89f}
     .ais-perlu .pr-t{display:inline;margin:0}
-    /* Blok salin manual: cadangan, jadi dilipat. */
-    .ais-lipat{margin:8px 0 0}
-    .ais-lipat>summary{cursor:pointer;font-size:11px;color:#6f6f62;padding:3px 0}
-    .ais-lipat>summary:hover{color:#9a9a86}
+    /* Baris isian biaya baru. Di atas daftarnya, bukan di bawah: yang dibuka
+       orang di tab ini biasanya mau menambah, bukan membaca. */
+    .ex-baru{display:flex;flex-wrap:wrap;gap:7px;align-items:center;margin:10px 0 0;
+      background:#17170f;border:1px solid #2a2a22;border-radius:7px;padding:9px 11px}
+    .ex-baru>b{color:#cfc89f;font-size:11.5px;margin-right:2px}
+    .ex-baru .ais-in{width:auto}
     /* Kesiapan laporan keuangan: tanda per sumber angka. Warnanya di kolom
        tandanya saja, bukan seluruh baris - tujuh baris berwarna sekaligus
        jadi tidak ada yang menonjol, dan yang perlu dilihat cuma yang kurang. */
@@ -1015,6 +1017,18 @@
   };
 
   function rp(n){ n = Number(n)||0; return 'Rp ' + n.toLocaleString('id-ID'); }
+  /* Kebalikan rp(): "Rp 1.250.000" -> 1250000.
+
+     Kolom uang di tabel AIS ditampilkan berbentuk Rp, jadi yang terbaca waktu
+     orang selesai mengetik juga berbentuk Rp - dan "Rp 1.250.000" yang
+     tersimpan apa adanya akan dibaca AIS sebagai nol. Titik dibuang karena di
+     sini titik pemisah ribuan; koma dipertahankan sebagai desimal. */
+  function angkaDari_(v){
+    var t = String(v == null ? '' : v).replace(/[^0-9,\-]/g, '').replace(',', '.');
+    if(!t || t === '-') return '';
+    var n = Number(t);
+    return isNaN(n) ? '' : n;
+  }
   function esc(s){ return String(s==null?'':s).replace(/[&<>"]/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]; }); }
   // Link WA: pakai SATU tab WhatsApp Web (named target "wa") & langsung ke chat, tidak buka tab baru tiap klik
   function waAnchor(phone, label){ var d=String(phone||'').replace(/[^0-9]/g,''); return d ? '<a class="link" href="https://web.whatsapp.com/send?phone='+d+'" target="wa" rel="noopener">'+(label||'wa')+'</a>' : ''; }
@@ -1769,7 +1783,7 @@
       { k:'sku',         j:'SKU',          x:'B', b:1, t:'txt', w:150, p:'usulSku', r:'auto' },
       { k:'kategori',    j:'Category',     x:'C', b:1, t:'txt', w:110, r:'order' },
       { k:'produk',      j:'Product Name', x:'D', b:1, t:'txt', w:150, r:'order' },
-      { k:'warna',       j:'Color',        x:'E', b:1, t:'txt', w:92,  r:'wajib', d:'aisWarnaOpsi' },
+      { k:'warna',       j:'Color',        x:'E', b:1, t:'txt', w:92,  r:'wajib', d:'aisWarnaOpsi', p:'usulWarna' },
       { k:'ukuran',      j:'Size',         x:'F', b:1, t:'txt', w:64,  r:'opsi' },
       { k:'hargaSatuan', j:'Selling Price',x:'G', b:1, t:'ro',  w:96,  n:1, r:'order' },
       /* Kolom hub, bukan kolom S. Ada di sini karena baris bertanda "Stok
@@ -1785,7 +1799,13 @@
       { k:'hppSatuan', j:'Order Price/Unit', x:'J', b:2, t:'ro',  w:104, n:1, r:'order' },
       { k:'qty',       j:'Qty',              x:'K', b:2, t:'ro',  w:48,  n:1, r:'order' },
       { k:'hppLain',   j:'HPP Lainnya',      x:'L', b:2, t:'txt', w:88,  n:1, r:'opsi' },
-      { k:'statusPo',  j:'Status PO',        x:'O', b:3, t:'ro',  w:120, r:'order' }
+      { k:'statusPo',  j:'Status PO',        x:'O', b:3, t:'ro',  w:120, r:'order' },
+      /* Kolom hub, bukan kolom PO. Baris PO isinya SKU dan angka; tanpa nama
+         pelanggannya tidak ada yang tahu baris itu milik order siapa, dan
+         yang memeriksa harus bolak-balik ke tab CO PO untuk satu nama. */
+      { k:'customer',  j:'Customer (hub)',   x:'—', t:'ro',  w:110, r:'order' },
+      { k:'produk',    j:'Produk (hub)',     x:'—', t:'ro',  w:140, r:'order' },
+      { k:'warna',     j:'Warna (hub)',      x:'—', t:'txt', w:92,  r:'wajib', d:'aisWarnaOpsi' }
     ]
   };
 
@@ -1807,6 +1827,7 @@
         AIS.baris = res.baris || [];
         if(res.warnaOpsi && res.warnaOpsi.length) AIS.warnaOpsi = res.warnaOpsi;
         AIS.stokOpsi = res.stokOpsi || [];
+        aisUsulWarna_();
         gambarAis();
       });
   }
@@ -1860,7 +1881,7 @@
   function gambarAis(){
     var el = document.getElementById('aisBody'); if(!el) return;
     var baris = aisTampil_().filter(function(b){
-      if(AIS.lihat === 'cb' || AIS.lihat === 'siap') return true;
+      if(AIS.lihat === 'cb' || AIS.lihat === 'siap' || AIS.lihat === 'e') return true;
       return aisPunyaLembar_(b, AIS.lihat);
     });
     var jum = { belum:0, masuk:0 };
@@ -1868,7 +1889,7 @@
 
     var h = '<div class="ais-atas">'+
       '<div class="ais-lihat">'+
-        [['siap','Kesiapan'],['copo','CO PO'],['s','S · Stock'],['po','PO'],['cb','CB · akun bank']].map(function(v){
+        [['siap','Kesiapan'],['copo','CO PO'],['s','S · Stock'],['po','PO'],['cb','CB · akun bank'],['e','E · biaya']].map(function(v){
           return '<button class="ais-tab'+(AIS.lihat===v[0]?' on':'')+'" data-v="'+v[0]+'" onclick="aisLihat(this.getAttribute(\'data-v\'))">'+v[1]+'</button>';
         }).join('')+
       '</div>'+
@@ -1903,10 +1924,13 @@
       if(!CB.pernah && !CB.muat) muatCb();
       return;
     }
+    if(AIS.lihat === 'e'){
+      el.innerHTML = h + aisGambarE_();
+      if(!EX.pernah && !EX.muat && AIS.bulan) exMuat();
+      return;
+    }
 
     var kol = AIS_KOL[AIS.lihat];
-    var blok = [];
-    kol.forEach(function(k){ if(k.b && blok.indexOf(k.b) < 0) blok.push(k.b); });
 
     /* Dulu di sini ada tab "Isi" tersendiri: daftar kartu, satu order satu
        kartu, dibuat waktu tabel bergaya AIS dianggap cuma untuk menyalin.
@@ -1934,30 +1958,28 @@
     '</div>';
 
     if(tanpaWarna.length){
+      var bisa = aisUsulWarnaAda_(tanpaWarna);
       h += '<div class="ais-peran"><b>'+tanpaWarna.length+' baris belum ada warnanya.</b> '+
         'SKU dibangun dari warna, jadi selama kosong barisnya dilewati waktu menulis. '+
-        'Warnanya diisi di tab <b>S · Stock</b>, kolom Color. '+
+        (bisa.length ? bisa.length+' di antaranya bisa dibaca dari nama produknya. ' : '')+
         '<button class="cbtn mini-x" onclick="aisLihat(\'s\')">Ke tab S →</button></div>';
+    }
+    if(AIS.lihat === 's' || AIS.lihat === 'po'){
+      var bisaIni = aisUsulWarnaAda_(baris);
+      if(bisaIni.length){
+        h += '<div class="ais-salin">'+
+          '<button class="cbtn" onclick="aisPakaiUsulWarna(this)" '+
+            'title="Warna dibaca dari nama produk, lalu disimpan. Daftarnya ditunjukkan dulu.">'+
+            '⌁ Pakai usulan warna ('+bisaIni.length+')</button>'+
+          '<span class="kt-info">dibaca dari nama produknya, periksa dulu — warnanya ikut ke SKU</span>'+
+        '</div>';
+      }
     }
 
     if(!AIS.muat && !baris.length){
       el.innerHTML = h + '<div class="kt-kosong">Tidak ada baris di saringan ini.</div>';
       return;
     }
-
-    /* Blok salin dilipat. Hub sudah menulis sendiri, jadi ini cadangan untuk
-       waktu penulisannya gagal - bukan jalan utama, dan membiarkannya terbuka
-       membuat orang menyangka itu caranya. */
-    h += '<details class="ais-lipat"><summary>Blok salin manual — cadangan kalau penulisan gagal</summary>'+
-      '<div class="ais-salin">Salin per blok, lalu tempel di kolom yang tertulis: '+
-        blok.map(function(n){
-          var pk = kol.filter(function(k){ return k.b===n; });
-          var ttl = pk[0].x + (pk.length>1 ? '–'+pk[pk.length-1].x : '');
-          return '<button class="cbtn" data-b="'+n+'" onclick="aisSalin(this)">⧉ '+ttl+'</button>';
-        }).join('')+
-      '</div>'+
-      '<div class="osub ais-ket">Kolom bertanda <b>—</b> kolom hub, bukan kolom AIS; '+
-        'kolom itu tidak pernah ikut blok salin.</div></details>';
 
     h += '<datalist id="aisWarnaOpsi">'+
       (AIS.warnaOpsi || []).map(function(w){ return '<option value="'+esc(w)+'">'; }).join('')+
@@ -1992,7 +2014,10 @@
             }
 
             var ro = k.t === 'ro' || (k.k === 'qty' && b.jenis !== 'manual');
-            if(ro) return '<td class="ais-ro'+(k.n?' num':'')+'">'+esc(v || '-')+'</td>';
+            if(ro){
+              var teks = (k.n && String(v).trim() !== '') ? rp(v) : (v || '-');
+              return '<td class="ais-ro'+(k.n?' num':'')+'">'+esc(teks)+'</td>';
+            }
 
             if(k.t === 'sel'){
               return '<td><select class="ais-in" data-id="'+esc(b.id)+'" data-k="'+k.k+'" onchange="aisUbah(this)">'+
@@ -2003,10 +2028,14 @@
 
             var bayangan = kosong && k.p;
             var perluIni = kosong && k.r === 'wajib' && !String(b.sku||'').trim();
+            /* Kolom uang selalu berbentuk Rp, termasuk waktu diketik. Angka
+               telanjang di antara kolom yang lain bikin salah baca nol. */
+            var tampil = (k.n && String(v).trim() !== '') ? rp(v) : v;
             return '<td><input class="ais-in'+(k.n?' num':'')+(bayangan?' usul':'')+(perluIni?' wajib':'')+
               '" data-id="'+esc(b.id)+'" data-k="'+k.k+'"'+(k.d ? ' list="'+k.d+'"' : '')+
+              (k.n ? ' data-uang="1"' : '')+
               (perluIni ? ' placeholder="wajib"' : '')+
-              ' value="'+esc(v)+'" onchange="aisUbah(this)"></td>';
+              ' value="'+esc(tampil)+'" onchange="aisUbah(this)"></td>';
           }).join('')+
           '<td>'+(b.jenis==='manual'
             ? '<button class="cbtn mini-x" data-id="'+esc(b.id)+'" onclick="aisHapus(this)">×</button>'
@@ -2034,6 +2063,74 @@
       });
     });
     return { wajib: wajib, opsi: opsi };
+  }
+
+  /* Warna tidak tercatat di mana pun: kartu Trello tidak punya kolomnya, dan
+     sheet Schedule juga tidak. Satu-satunya tempat warnanya pernah disebut
+     nama produknya sendiri - "Finisher Wallet Tan", "Pouch Olive".
+
+     Jadi nama produk dicocokkan ke kamus warna yang memang sudah dipakai
+     membangun SKU. Yang ketemu ditaruh sebagai USULAN, bukan jawaban: warna
+     yang salah ikut ke SKU, dan SKU yang salah menarik harga master yang
+     salah. Admin menekan "pakai" sekali, atau mengetik sendiri.
+
+     Yang panjang didahulukan supaya "Milling Brown" tidak kalah oleh "Brown". */
+  function aisUsulWarna_(){
+    var daftar = (AIS.warnaOpsi || []).slice().sort(function(a,b){ return b.length - a.length; });
+    AIS.baris.forEach(function(b){
+      b.usulWarna = '';
+      if(String(b.warna||'').trim() || String(b.sku||'').trim()) return;
+      var teks = ' ' + String(b.produk||'').toLowerCase() + ' ';
+      for(var i=0;i<daftar.length;i++){
+        var w = String(daftar[i]||'').trim();
+        if(w.length < 3) continue;
+        if(teks.indexOf(' '+w.toLowerCase()+' ') >= 0 || teks.indexOf(w.toLowerCase()) >= 0){
+          b.usulWarna = w;
+          return;
+        }
+      }
+    });
+  }
+
+  // Berapa baris yang warnanya bisa diusulkan dari nama produknya.
+  function aisUsulWarnaAda_(baris){
+    return baris.filter(function(b){
+      return b.status !== 'masuk' && !String(b.warna||'').trim() &&
+             !String(b.sku||'').trim() && String(b.usulWarna||'').trim();
+    });
+  }
+
+  /* Usulan warna disimpan betulan, bukan cuma ditampilkan: selama kolomnya
+     kosong barisnya tetap dilewati waktu menulis, jadi usulan yang tidak
+     pernah disimpan tidak menolong siapa pun. Dikonfirmasi dulu, dengan
+     daftarnya kelihatan - warna yang salah ikut ke SKU. */
+  function aisPakaiUsulWarna(btn){
+    var calon = aisUsulWarnaAda_(aisTampil_().filter(function(b){
+      return aisPunyaLembar_(b, AIS.lihat);
+    }));
+    if(!calon.length){ alert('Tidak ada warna yang bisa diusulkan dari nama produknya.'); return; }
+    var p = ['Pakai usulan warna untuk '+calon.length+' baris?', ''];
+    calon.slice(0,20).forEach(function(b){
+      p.push('  '+b.id+'  '+(b.produk||'-')+'  →  '+b.usulWarna);
+    });
+    if(calon.length > 20) p.push('  … dan '+(calon.length-20)+' lagi');
+    p.push('');
+    p.push('Warnanya ikut ke SKU, jadi periksa dulu. Bisa diubah satu-satu sesudahnya.');
+    if(!confirm(p.join(String.fromCharCode(10)))) return;
+
+    var t = btn.textContent; btn.disabled = true;
+    var sisa = calon.length, gagal = 0;
+    calon.forEach(function(b){
+      postJson('aisSimpan', { id: b.id, jenis: b.jenis, warna: b.usulWarna }, function(res){
+        if(!res || !res.ok) gagal++;
+        if(--sisa === 0){
+          btn.disabled = false; btn.textContent = t;
+          if(gagal) alert(gagal+' dari '+calon.length+' gagal disimpan.');
+          muatAis();
+        }
+      });
+      btn.textContent = 'Menyimpan…';
+    });
   }
 
   /* Satu baris siap ditulis atau tidak. Dipakai juga tab Kesiapan, untuk
@@ -2082,6 +2179,7 @@
     gambarAis();
     if(!v) return;
     if(AIS.lihat === 'cb')   muatCb();
+    if(AIS.lihat === 'e')    exMuat();
     if(AIS.lihat === 'siap') siapMuat();
   }
 
@@ -2142,7 +2240,8 @@
      membuka tab yang salah. */
   var SIAP_TAB = {
     'CO PO': { tab:'copo', tombol:'Isi antreannya' },
-    'CB':    { tab:'cb',  tombol:'Isi akunnya' }
+    'CB':    { tab:'cb',  tombol:'Isi akunnya' },
+    'E':     { tab:'e',   tombol:'Isi biayanya' }
   };
 
   function siapMuat(){
@@ -2252,6 +2351,267 @@
            'harganya datang dari kartu Trello, jadi isi di sana dulu.';
     }
     h += '</div>';
+
+    return h;
+  }
+
+  /* ── E · biaya ──
+
+     Sheet E menampung biaya operasional: sewa, listrik, iklan, ongkos kirim,
+     perawatan. Sampai sekarang satu-satunya cara mengisinya mengetik langsung
+     di spreadsheet - dan itu sebabnya November masih nol baris, padahal biaya
+     yang tidak masuk berarti laba terbaca lebih besar daripada yang betul.
+
+     Bedanya dengan CB: baris CB sudah ada dari impor rekening, yang kurang
+     cuma akunnya. Baris E tidak ada sama sekali, jadi tab ini harus bisa
+     MEMBUAT baris, bukan cuma melengkapi.
+
+     Barisnya diketik di satu baris isian di atas, lalu menumpuk di daftar
+     tunggu - belum masuk AIS sampai ditekan Tulis. Dikumpulkan dulu supaya
+     satu bulan bisa dimasukkan sekali jalan, dan supaya yang salah ketik bisa
+     dibuang sebelum sampai ke spreadsheet. */
+  var EX = { bulan:'', muat:false, pernah:false, galat:'',
+             baris:[], opsi:[], kategori:[], sering:{}, usul:{}, grup:{},
+             riwayat:0, nomorTerakhir:0, pilih:{}, antre:[] };
+
+  function exMuat(){
+    EX.bulan = AIS.bulan || EX.bulan || cbBulanIni_();
+    EX.muat = true; EX.pernah = true; EX.galat = '';
+    gambarAis();
+    postJson('aisLihatE', { bulan: EX.bulan }, function(res){
+      EX.muat = false;
+      if(!res || !res.ok){ EX.galat = (res&&res.error)||'Gagal membaca sheet E.'; gambarAis(); return; }
+      EX.baris = res.baris || [];
+      EX.opsi = res.opsiAkun || [];
+      EX.kategori = res.akunKategori || [];
+      EX.sering = res.sering || {};
+      EX.usul = res.usul || {};
+      EX.grup = res.grup || {};
+      EX.riwayat = res.riwayatBerakun || 0;
+      EX.nomorTerakhir = res.nomorTerakhir || 0;
+      EX.pilih = {};
+      gambarAis();
+    }, 60);
+  }
+
+  /* Akun yang sudah pernah dipakai di E ditaruh di kelompok teratas, berikut
+     berapa kali. Bagan akunnya 56 nama dan sebagian besar akun jualan yang
+     tidak pernah muncul di sheet biaya - mencarinya di antara itu semua lebih
+     lama daripada mengetiknya. Yang lain tetap ada di bawahnya; tidak ada
+     yang disaring. */
+  function exOpsi_(terpilih){
+    var pakai = Object.keys(EX.sering).sort(function(a,b){ return EX.sering[b]-EX.sering[a]; });
+    var h = '<option value=""></option>';
+    if(pakai.length){
+      h += '<optgroup label="Sering dipakai di E">'+pakai.map(function(a){
+        return '<option value="'+esc(a)+'"'+(a===terpilih?' selected':'')+'>'+
+               esc(a)+' ('+EX.sering[a]+')</option>';
+      }).join('')+'</optgroup>';
+    }
+    var grup = {}, urut = [];
+    (EX.kategori.length ? EX.kategori : EX.opsi.map(function(a){ return {akun:a,kategori:''}; }))
+      .forEach(function(x){
+        var k = x.kategori || 'Lainnya';
+        if(!grup[k]){ grup[k] = []; urut.push(k); }
+        grup[k].push(x.akun);
+      });
+    h += urut.map(function(k){
+      return '<optgroup label="'+esc(k)+'">'+grup[k].map(function(a){
+        return '<option value="'+esc(a)+'"'+(a===terpilih?' selected':'')+'>'+esc(a)+'</option>';
+      }).join('')+'</optgroup>';
+    }).join('');
+    return h;
+  }
+
+  function exTambahAntre(){
+    var tgl = (document.getElementById('exTgl')||{}).value || '';
+    var ket = (document.getElementById('exKet')||{}).value || '';
+    var jml = (document.getElementById('exJml')||{}).value || '';
+    var akun = (document.getElementById('exAkun')||{}).value || '';
+    var n = angkaDari_(jml);
+    if(!tgl){ alert('Tanggalnya belum diisi.'); return; }
+    if(!String(ket).trim()){ alert('Keterangannya belum diisi.'); return; }
+    if(n === '' || !n){ alert('Jumlahnya belum diisi.'); return; }
+
+    /* Biaya di sheet E ditulis NEGATIF - seluruh riwayatnya begitu, dan
+       rumus laba ruginya menjumlahkan apa adanya. Angka positif di sini
+       akan menambah laba, bukan menguranginya, dan tidak ada yang
+       kelihatan merah.
+
+       Tidak dibalik diam-diam: ditanya sekali, dengan angkanya kelihatan.
+       Membalik tanda tanpa bilang berarti orang yang memang bermaksud
+       positif - koreksi, pengembalian - kehilangan maksudnya. */
+    if(n > 0){
+      var ya = confirm('Biaya di sheet E ditulis negatif.'+String.fromCharCode(10,10)+
+        'Tulis sebagai '+rp(-n)+'?'+String.fromCharCode(10,10)+
+        'Tekan Batal kalau memang mau '+rp(n)+' positif (mis. koreksi atau pengembalian).');
+      if(ya) n = -n;
+    }
+    // yyyy-mm-dd dari <input type=date> -> dd/MM/yyyy seperti isi sheetnya
+    var p = String(tgl).split('-');
+    EX.antre.push({ tanggal: (p.length===3 ? p[2]+'/'+p[1]+'/'+p[0] : tgl),
+                    keterangan: String(ket).trim(), jumlah: n, akun: akun });
+    var k = document.getElementById('exKet'); if(k) k.value = '';
+    var j = document.getElementById('exJml'); if(j) j.value = '';
+    gambarAis();
+  }
+
+  function exBuangAntre(el){
+    EX.antre.splice(Number(el.getAttribute('data-i')), 1);
+    gambarAis();
+  }
+
+  function exPilih(el){ EX.pilih[el.getAttribute('data-b')] = el.value; gambarAis(); }
+  function exPakai(el){ EX.pilih[el.getAttribute('data-b')] = el.getAttribute('data-a'); gambarAis(); }
+
+  function exUsulSemua(){
+    var n = 0, tanpa = 0;
+    EX.baris.forEach(function(r){
+      if(r.akun || EX.pilih[r.baris]) return;
+      var u = EX.usul[r.baris];
+      if(!u || !u.length){ tanpa++; return; }
+      EX.pilih[r.baris] = u[0].akun; n++;
+    });
+    gambarAis();
+    alert(n+' baris diisi dari riwayat E.'+
+      (tanpa ? String.fromCharCode(10)+tanpa+' tidak punya preseden — keterangannya belum pernah muncul.' : ''));
+  }
+
+  function exTulis(btn){
+    var akun = {}, nA = 0;
+    Object.keys(EX.pilih).forEach(function(b){ if(EX.pilih[b]){ akun[b] = EX.pilih[b]; nA++; } });
+    if(!nA && !EX.antre.length){ alert('Belum ada yang diisi atau ditambahkan.'); return; }
+
+    var p = ['Tulis ke sheet E?', ''];
+    if(EX.antre.length){
+      p.push(EX.antre.length+' baris biaya baru (No. mulai '+(EX.nomorTerakhir+1)+'):');
+      EX.antre.slice(0,12).forEach(function(x){
+        p.push('  '+x.tanggal+'  '+x.keterangan+'  '+rp(x.jumlah)+(x.akun ? '  '+x.akun : '  (tanpa akun)'));
+      });
+      if(EX.antre.length > 12) p.push('  … dan '+(EX.antre.length-12)+' lagi');
+      p.push('');
+    }
+    if(nA) p.push(nA+' akun untuk baris yang sudah ada. Yang sudah berisi tidak ditimpa.');
+    if(!confirm(p.join(String.fromCharCode(10)))) return;
+
+    var t = btn.textContent; btn.disabled = true; btn.textContent = 'Menulis…';
+    postJson('aisTulisE', { akun: akun, tambah: EX.antre, tulis: true }, function(res){
+      btn.disabled = false; btn.textContent = t;
+      if(!res || !res.ok){ alert((res&&res.error)||'Gagal menulis.'); return; }
+      var q = [];
+      if(res.ditambah) q.push(res.ditambah+' baris biaya ditulis, mulai baris '+res.mulaiBaris+' (No. '+res.nomorMulai+')');
+      if(res.diberiAkun) q.push(res.diberiAkun+' akun ditulis');
+      if(res.dilewati && res.dilewati.length) q.push(res.dilewati.length+' dilewati (sudah ada isinya)');
+      if(res.ditolak && res.ditolak.length){
+        q.push('');
+        q.push(res.ditolak.length+' ditolak:');
+        res.ditolak.slice(0,10).forEach(function(x){
+          q.push('  '+(x.baris ? 'baris '+x.baris : 'baris baru ke-'+x.ke)+' — '+x.sebab);
+        });
+      }
+      EX.antre = [];
+      alert(q.join(String.fromCharCode(10)) || 'Tidak ada yang ditulis.');
+      exMuat();
+    }, 80);
+  }
+
+  function aisGambarE_(){
+    var h = '<div class="osub ais-ket">Sheet <b>E</b> — biaya operasional: sewa, listrik, iklan, '+
+      'ongkos kirim, perawatan. Yang perlu diisi cuma empat: <b>tanggal</b>, <b>keterangan</b>, '+
+      '<b>jumlah</b>, <b>akun</b>. Nomornya otomatis, lanjut dari nomor tertinggi yang sudah ada. '+
+      'Biaya yang tidak masuk ke sini membuat laba terbaca lebih besar daripada yang betul. '+
+      'Jumlahnya ditulis <b>negatif</b> — seluruh riwayat E begitu, dan laba ruginya menjumlahkan apa adanya. '+
+      'Usulan <b>⌁</b> dari riwayat E sendiri'+
+      (EX.riwayat ? ' ('+EX.riwayat+' baris berakun)' : '')+'.</div>';
+
+    h += '<div class="ais-salin">'+
+      '<button class="cbtn" onclick="exMuat()">↻ Muat dari E'+(AIS.bulan ? ' ('+esc(AIS.bulan)+')' : '')+'</button>'+
+      (EX.baris.length ? '<button class="cbtn" onclick="exUsulSemua()">⌁ Pakai semua usulan</button>' : '')+
+      ((EX.antre.length || Object.keys(EX.pilih).length)
+        ? '<button class="cbtn" onclick="exTulis(this)">→ Tulis ke AIS</button>' : '')+
+      '<span class="kt-info">'+(EX.muat ? 'memuat…' : (EX.galat
+        ? '<span style="color:#d97a7a">'+esc(EX.galat)+'</span>'
+        : (EX.pernah ? EX.bulan+' · '+EX.baris.length+' baris biaya' : 'belum dimuat')))+'</span>'+
+    '</div>';
+
+    if(EX.muat) return h + '<div class="kt-kosong">Membaca sheet E…</div>';
+    if(!EX.pernah) return h + '<div class="kt-kosong">Pilih bulannya di atas, lalu tekan Muat dari E.</div>';
+
+    // ── baris isian untuk biaya baru ──
+    h += '<div class="ex-baru">'+
+      '<b>Tambah biaya</b>'+
+      '<input class="ais-in" type="date" id="exTgl" style="width:140px">'+
+      '<input class="ais-in" id="exKet" placeholder="keterangan — mis. Listrik workshop November" style="min-width:260px">'+
+      '<input class="ais-in num" id="exJml" placeholder="Rp 0 (negatif)" style="width:130px" '+
+        'title="Biaya ditulis negatif — kalau diketik positif, ditanya dulu">'+
+      '<select class="ais-in" id="exAkun" style="min-width:200px">'+exOpsi_('')+'</select>'+
+      '<button class="cbtn" onclick="exTambahAntre()">+ Masukkan daftar</button>'+
+    '</div>';
+
+    if(EX.antre.length){
+      h += '<div class="table-scroll"><table class="mini ais-tab"><thead><tr>'+
+        '<th colspan="5">Daftar tunggu — '+EX.antre.length+' baris, belum masuk AIS</th></tr><tr>'+
+        '<th>Tanggal</th><th>Keterangan</th><th class="num">Jumlah</th><th>Akun</th><th></th>'+
+        '</tr></thead><tbody>'+
+        EX.antre.map(function(x,i){
+          return '<tr><td>'+esc(x.tanggal)+'</td><td>'+esc(x.keterangan)+'</td>'+
+            '<td class="num">'+rp(x.jumlah)+'</td>'+
+            '<td>'+(x.akun ? esc(x.akun) : '<i class="ksub">tanpa akun</i>')+'</td>'+
+            '<td><button class="cbtn mini-x" data-i="'+i+'" onclick="exBuangAntre(this)">×</button></td></tr>';
+        }).join('')+'</tbody></table></div>';
+    }
+
+    if(!EX.baris.length){
+      return h + '<div class="kt-kosong">Belum ada biaya di bulan '+esc(EX.bulan)+'. '+
+        'Tambahkan di atas, lalu tekan <b>→ Tulis ke AIS</b>.</div>';
+    }
+
+    var belum = 0, siap = 0, jml = 0;
+    EX.baris.forEach(function(r){
+      jml += Number(r.jumlah) || 0;
+      if(r.akun) return;
+      belum++;
+      if(EX.pilih[r.baris]) siap++;
+    });
+
+    h += '<div class="ais-perlu">'+EX.baris.length+' baris biaya bulan ini, total <b>'+rp(jml)+'</b>. '+
+      (belum ? '<span class="pr-wajib">'+belum+' belum berakun</span>' : '<span class="pr-aman">Semua sudah berakun.</span>')+
+      (siap ? ' · <b>'+siap+' sudah dipilih, belum ditulis</b>' : '')+'</div>';
+
+    h += '<div class="table-scroll"><table class="mini ais-tab"><thead><tr>'+
+        '<th>Baris</th><th>No. <span class="ais-x">B</span></th>'+
+        '<th>Tanggal <span class="ais-x">C</span></th>'+
+        '<th style="min-width:250px">Keterangan <span class="ais-x">D</span></th>'+
+        '<th class="num">Jumlah <span class="ais-x">E</span></th>'+
+        '<th style="min-width:260px">Akun <span class="ais-x">F</span></th>'+
+      '</tr></thead><tbody>'+
+      EX.baris.map(function(r){
+        var sudah = !!r.akun;
+        var nilai = sudah ? r.akun : (EX.pilih[r.baris] || '');
+        var usul = (!sudah && EX.usul[r.baris]) ? EX.usul[r.baris] : [];
+        var sel;
+        if(sudah) sel = esc(r.akun);
+        else {
+          sel = '<select class="ais-in" data-b="'+r.baris+'" onchange="exPilih(this)"'+
+                (nilai ? ' style="border-color:#16a34a"' : '')+'>'+exOpsi_(nilai)+'</select>';
+          if(usul.length){
+            sel += '<div class="cb-usul">'+usul.map(function(u){
+              var bukti = u.kali+' baris serupa pakai akun ini'+
+                (u.cocok && u.cocok.length ? ' · cocok lewat: '+u.cocok.join(', ') : '')+
+                (u.contoh ? ' · contoh baris '+u.contohBaris+': '+u.contoh : '');
+              return '<button class="cb-chip'+(u.akun===nilai?' on':'')+'" title="'+esc(bukti)+
+                     '" data-b="'+r.baris+'" data-a="'+esc(u.akun)+'" onclick="exPakai(this)">⌁ '+
+                     esc(u.akun)+' <i>×'+u.kali+'</i></button>';
+            }).join('')+'</div>';
+          }
+        }
+        return '<tr'+(sudah?' class="ais-sudah"':'')+'>'+
+          '<td class="ais-id">'+r.baris+'</td><td>'+esc(r.no)+'</td>'+
+          '<td>'+esc(r.tanggal)+'</td>'+
+          '<td title="'+esc(r.keterangan)+'">'+esc(String(r.keterangan).slice(0,70))+'</td>'+
+          '<td class="num">'+rp(r.jumlah)+'</td>'+
+          '<td>'+sel+'</td></tr>';
+      }).join('')+'</tbody></table></div>';
 
     return h;
   }
@@ -2366,6 +2726,62 @@
     return keluar;
   }
 
+  /* ── mencocokkan mutasi bank ke order di antrean hub ──
+
+     Preseden riwayat CB tahu akun apa yang biasa dipakai untuk keterangan
+     serupa, tapi tidak tahu mutasi ini bayaran order yang MANA. Yang tahu itu
+     antrean hub: di sana ada nama pelanggan, harga jual, dan nomor order yang
+     akhirnya dipakai di AIS.
+
+     Dua penanda, dan yang kuat didahulukan:
+
+     1. JUMLAHNYA sama persis. Transfer Rp 900.000 pada hari order Rp 900.000
+        dikirim bukan kebetulan - itu bayarannya.
+     2. NAMA pelanggannya muncul di keterangan bank. "TRSF E-BANKING CR
+        2711/FTSCY/WS95051 DEWI WULAN CEMPAKA" menyebut pelanggannya apa
+        adanya, dan nama orang jarang - dua kata yang cocok sudah cukup.
+
+     Yang dikembalikan usulan NOMOR ORDER-nya, bukan akunnya. Akun ditentukan
+     jenis penjualannya dan itu keputusan pembukuan; nomor order cuma
+     penyambung, dan salahnya kelihatan langsung karena namanya tertulis. */
+  function cbTokenNama_(nama){
+    return String(nama||'').toUpperCase().replace(/[^A-Z ]+/g,' ').split(/\s+/)
+      .filter(function(w){ return w.length >= 4 && !AIS_KATA_UMUM[w]; });
+  }
+  var AIS_KATA_UMUM = { PAKET:1, ORDER:1, CUSTOM:1, REVOLT:1, INDUSTRY:1, BAPAK:1, IBUK:1 };
+
+  function cbOrder_(r, kKet, kJml){
+    if(!AIS.baris || !AIS.baris.length) return [];
+    var ket = String(kKet >= 0 ? (r.isi[kKet]||'') : '').toUpperCase();
+    var jml = Number(kJml >= 0 ? r.isi[kJml] : 0) || 0;
+    var hasil = [];
+
+    AIS.baris.forEach(function(b){
+      var bayar = Number(b.bayar) || Number(b.hargaJual) || 0;
+      var skor = 0, sebab = [];
+
+      if(jml && bayar && Math.round(bayar) === Math.round(jml)){
+        skor += 10; sebab.push('jumlahnya sama persis');
+      }
+      var tok = cbTokenNama_(b.customer);
+      var kena = tok.filter(function(w){ return ket.indexOf(w) >= 0; });
+      if(kena.length){
+        skor += kena.length * 3;
+        sebab.push('nama cocok: ' + kena.join(', '));
+      }
+      /* Satu kata saja tanpa jumlah yang cocok terlalu tipis - nama depan
+         yang umum akan menarik order orang lain, dan nomor order yang salah
+         menyambungkan bayaran ke penjualan yang bukan punyanya. */
+      if(skor < 6) return;
+      hasil.push({ id: b.id, customer: b.customer || '-', noOrder: b.noOrder || '',
+                   bayar: bayar, tglKirim: b.tglKirim || '', status: b.status,
+                   skor: skor, sebab: sebab.join(' · ') });
+    });
+
+    hasil.sort(function(a,b){ return b.skor - a.skor; });
+    return hasil.slice(0, 3);
+  }
+
   function aisGambarCb_(){
     var h = '<div class="osub ais-ket">Sheet <b>CB</b>. Baris mutasinya sudah ada dari impor rekening; '+
       'yang kurang kolom <b>Akun</b>. Selama kosong, uangnya terhitung di arus kas tapi tidak sampai ke '+
@@ -2375,7 +2791,9 @@
       (CB.riwayat ? ' ('+CB.riwayat+' baris berakun)' : '')+
       ' — angka <b>×n</b> itu berapa kali akun itu dipakai untuk keterangan serupa; '+
       'tunjuk dengan kursor untuk melihat contohnya. Tanda <b>⇢n</b> berarti pilihannya ikut ke n baris '+
-      'lain yang keterangannya sama. Baris yang sudah berakun tidak ditimpa.</div>'+
+      'lain yang keterangannya sama. Tanda <b>⇄</b> itu order dari antrean hub yang cocok — '+
+      'jumlahnya sama persis atau nama pelanggannya ada di keterangan bank; menekannya mengisi '+
+      '<b>No. CO PO</b>. Baris yang sudah berakun tidak ditimpa.</div>'+
       (CB.asing.length
         ? '<div class="ais-peran">'+CB.asing.length+' akun terpakai di CB tapi tidak ada di bagan akun: '+
           esc(CB.asing.slice(0,6).join(', '))+'. Itu salah ketik lama — rumus laba rugi mencocokkan '+
@@ -2466,7 +2884,7 @@
           '<td>'+(r.noCoPo
             ? esc(r.noCoPo)
             : '<input class="ais-in" data-b="'+r.baris+'" value="'+esc(CB.no[r.baris]||'')+
-              '" oninput="cbNo(this)" style="width:78px">')+'</td>'+
+              '" oninput="cbNo(this)" style="width:78px">'+cbOrderChip_(r, kKet, kJml))+'</td>'+
         '</tr>';
       }).join('')+'</tbody></table></div>';
   }
@@ -2486,6 +2904,29 @@
       n++;
     });
     return n;
+  }
+
+  /* Order yang cocok ditawarkan di sebelah kotak No. CO PO, berikut
+     alasannya. Yang sudah masuk AIS punya nomor; yang belum ditandai supaya
+     tidak ada yang menunggu nomor yang memang belum ada. */
+  function cbOrderChip_(r, kKet, kJml){
+    var cocok = cbOrder_(r, kKet, kJml);
+    if(!cocok.length) return '';
+    return '<div class="cb-usul">' + cocok.map(function(o){
+      var ttl = o.sebab + (o.bayar ? ' · ' + rp(o.bayar) : '') +
+                (o.tglKirim ? ' · kirim ' + o.tglKirim : '');
+      if(o.noOrder){
+        return '<button class="cb-chip" title="'+esc(ttl)+'" data-b="'+r.baris+
+               '" data-n="'+esc(o.noOrder)+'" onclick="cbPakaiOrder(this)">⇄ '+
+               esc(o.id)+' · '+esc(o.customer)+' <i>No. '+esc(o.noOrder)+'</i></button>';
+      }
+      return '<span class="cb-chip" title="'+esc(ttl)+'">⇄ '+esc(o.id)+' · '+esc(o.customer)+
+             ' <i>belum masuk AIS</i></span>';
+    }).join('') + '</div>';
+  }
+  function cbPakaiOrder(el){
+    CB.no[el.getAttribute('data-b')] = el.getAttribute('data-n');
+    gambarAis();
   }
 
   function cbPilih(el){ cbSebar_(el.getAttribute('data-b'), el.value); gambarAis(); }
@@ -2617,11 +3058,15 @@
     var id = el.getAttribute('data-id'), k = el.getAttribute('data-k');
     var b = null; AIS.baris.forEach(function(x){ if(x.id === id) b = x; });
     if(!b) return;
-    b[k] = el.value;
+    /* Yang dikirim angkanya, yang ditampilkan bentuk Rp-nya. Kalau yang
+       tersimpan "Rp 1.250.000", AIS membacanya nol. */
+    var nilai = el.getAttribute('data-uang') ? angkaDari_(el.value) : el.value;
+    if(el.getAttribute('data-uang')) el.value = (nilai === '' ? '' : rp(nilai));
+    b[k] = nilai;
     el.classList.remove('usul');
     el.style.borderColor = '#e0912f';
     var kirim = { id: id, jenis: b.jenis };
-    kirim[k] = el.value;
+    kirim[k] = nilai;
     postJson('aisSimpan', kirim, function(res){
       el.style.borderColor = (res && res.ok) ? '#16a34a' : '#d97a7a';
       setTimeout(function(){ el.style.borderColor = '#2a2a22'; }, 1200);
@@ -2725,24 +3170,6 @@
         AIS.baris = AIS.baris.filter(function(b){ return b.id !== id; });
         gambarAis();
       });
-  }
-
-  /* Satu tombol satu blok kolom yang bersebelahan di Excel. Tanpa baris judul:
-     yang disalin langsung jadi isi, tempel di sel pertama blok itu. */
-  function aisSalin(btn){
-    var n = Number(btn.getAttribute('data-b'));
-    var kol = AIS_KOL[AIS.lihat].filter(function(k){ return k.b === n; });
-    var tab = String.fromCharCode(9), enter = String.fromCharCode(10);
-    var isi = aisTampil_().filter(function(b){
-      return aisPunyaLembar_(b, AIS.lihat);
-    }).map(function(b){
-      return kol.map(function(k){
-        return String(aisNilai_(b, k)).replace(/[\r\n\t]+/g, ' ');
-      }).join(tab);
-    });
-    copyText(isi.join(enter));
-    var t = btn.textContent; btn.textContent = 'tersalin ✓';
-    setTimeout(function(){ btn.textContent = t; }, 1400);
   }
 
   /* ── Update Vendor: rekap bulanan ──
