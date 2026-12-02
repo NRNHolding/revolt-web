@@ -757,6 +757,12 @@
       border-radius:5px;padding:4px 6px;font:inherit;font-size:11.5px;transition:border-color .25s}
     .ais-in:focus{outline:none;border-color:#6b6b55}
     .ais-in.num{text-align:right}
+    /* Kalender bawaan browser: tanpa color-scheme, ikon dan panelnya
+       dirender terang di atas latar gelap dan praktis tidak kelihatan. */
+    .ais-in.tgl{color-scheme:dark;min-width:122px}
+    input[type="date"].ais-in::-webkit-calendar-picker-indicator{
+      filter:invert(.72);cursor:pointer;opacity:.7}
+    input[type="date"].ais-in::-webkit-calendar-picker-indicator:hover{opacity:1}
     /* Isian yang masih usulan hub, belum pernah diketik orang. */
     .ais-in.usul{color:#8a8a7a;font-style:italic}
     /* Usulan akun CB dari riwayatnya sendiri. Dibuat kecil dan di bawah
@@ -1023,6 +1029,22 @@
      orang selesai mengetik juga berbentuk Rp - dan "Rp 1.250.000" yang
      tersimpan apa adanya akan dibaca AIS sebagai nol. Titik dibuang karena di
      sini titik pemisah ribuan; koma dipertahankan sebagai desimal. */
+  /* Tanggal disimpan "13/11/2026" seperti isi sheetnya, tapi <input type=date>
+     cuma mau "2026-11-13". Dua-duanya dibutuhkan: yang satu supaya sheetnya
+     terbaca, yang satu supaya ada kalender dan tidak ada yang mengetik
+     11/13/2026 lalu heran kenapa bulannya pindah. */
+  function tglKeInput_(v){
+    var p = String(v == null ? '' : v).trim().split('/');
+    if(p.length !== 3) return '';
+    var y = p[2].length === 2 ? '20'+p[2] : p[2];
+    return y+'-'+('0'+p[1]).slice(-2)+'-'+('0'+p[0]).slice(-2);
+  }
+  function tglDariInput_(v){
+    var p = String(v == null ? '' : v).trim().split('-');
+    if(p.length !== 3) return String(v == null ? '' : v);
+    return p[2]+'/'+p[1]+'/'+p[0];
+  }
+
   function angkaDari_(v){
     var t = String(v == null ? '' : v).replace(/[^0-9,\-]/g, '').replace(',', '.');
     if(!t || t === '-') return '';
@@ -1744,6 +1766,9 @@
      x: huruf kolom di Excel · b: nomor blok salin · p: isi bayangan
      d: daftar usulan (datalist)
 
+     n: angka, rata kanan · u: UANG, ditampilkan berbentuk Rp
+        Dua-duanya dipisah karena Qty juga angka rata kanan, tapi "Rp 20"
+        untuk dua puluh potong jelas bukan yang dimaksud.
      r: siapa yang mengisi, dan itu yang ditampilkan di kepala kolom —
         'wajib' orang, dan menahan: tanpa ini barisnya tidak akan ditulis
         'auto'  hub, waktu menulis ke AIS. Yang diketik di sini TIDAK dipakai:
@@ -1763,21 +1788,21 @@
       { k:'jenisCo',   j:'CO/Other/PO',      x:'C',  b:1, t:'sel', o:AIS_JENIS_CO, w:112, r:'opsi' },
       { k:'sumber',    j:'Sales Source',     x:'D',  b:1, t:'txt', w:86,  r:'opsi'  },
       { k:'invoice',   j:'Invoice No',       x:'G',  b:2, t:'txt', w:94,  r:'opsi'  },
-      { k:'tglTransaksi', j:'Tgl Transaksi', x:'H',  b:2, t:'txt', w:84,  r:'order' },
-      { k:'tglKirim',  j:'Tgl Pengiriman',   x:'I',  b:2, t:'txt', w:84,  r:'order' },
+      { k:'tglTransaksi', j:'Tgl Transaksi', x:'H',  b:2, t:'tgl', w:132, r:'order' },
+      { k:'tglKirim',  j:'Tgl Pengiriman',   x:'I',  b:2, t:'tgl', w:132, r:'order' },
       { k:'customer',  j:'Customer',         x:'J',  b:2, t:'txt', w:110, r:'order' },
       { k:'pic',       j:'PIC',              x:'K',  b:2, t:'sel', o:AIS_PIC, w:78, r:'opsi' },
       { k:'ket',       j:'Keterangan',       x:'L',  b:2, t:'txt', w:110, p:'id', r:'auto' },
       { k:'sku',       j:'SKU',              x:'M',  b:2, t:'txt', w:150, p:'usulSku', r:'auto' },
       { k:'qty',       j:'Qty',              x:'S',  b:3, t:'txt', w:48,  n:1, r:'order' },
-      { k:'serviceFee',j:'Total Service Fee',x:'T',  b:3, t:'txt', w:84,  n:1, r:'opsi' },
-      { k:'disc',      j:'Discount per Unit',x:'U',  b:3, t:'txt', w:84,  n:1, r:'opsi' },
-      { k:'bankAdmin', j:'Bank Admin',       x:'V',  b:3, t:'txt', w:72,  n:1, r:'opsi' },
-      { k:'ongkir',    j:'Delivery Exp.',    x:'W',  b:3, t:'txt', w:76,  n:1, r:'opsi' },
+      { k:'serviceFee',j:'Total Service Fee',x:'T',  b:3, t:'txt', w:84,  n:1, u:1, r:'opsi' },
+      { k:'disc',      j:'Discount per Unit',x:'U',  b:3, t:'txt', w:84,  n:1, u:1, r:'opsi' },
+      { k:'bankAdmin', j:'Bank Admin',       x:'V',  b:3, t:'txt', w:72,  n:1, u:1, r:'opsi' },
+      { k:'ongkir',    j:'Delivery Exp.',    x:'W',  b:3, t:'txt', w:76,  n:1, u:1, r:'opsi' },
       { k:'kurir',     j:'Nama Kurir',       x:'X',  b:3, t:'txt', w:84,  r:'opsi' },
-      { k:'ongkirBalik',j:'Delivery Reimb.', x:'Y',  b:3, t:'txt', w:80,  n:1, r:'opsi' },
-      { k:'feeEcom',   j:'Service Fee eCom', x:'Z',  b:3, t:'txt', w:80,  n:1, r:'opsi' },
-      { k:'bayar',     j:'Cust. Payment',    x:'AB', b:4, t:'txt', w:92,  n:1, r:'opsi' }
+      { k:'ongkirBalik',j:'Delivery Reimb.', x:'Y',  b:3, t:'txt', w:80,  n:1, u:1, r:'opsi' },
+      { k:'feeEcom',   j:'Service Fee eCom', x:'Z',  b:3, t:'txt', w:80,  n:1, u:1, r:'opsi' },
+      { k:'bayar',     j:'Cust. Payment',    x:'AB', b:4, t:'txt', w:92,  n:1, u:1, r:'opsi' }
     ],
     s: [
       { k:'sku',         j:'SKU',          x:'B', b:1, t:'txt', w:150, p:'usulSku', r:'auto' },
@@ -1785,7 +1810,7 @@
       { k:'produk',      j:'Product Name', x:'D', b:1, t:'txt', w:150, r:'order' },
       { k:'warna',       j:'Color',        x:'E', b:1, t:'txt', w:92,  r:'wajib', d:'aisWarnaOpsi', p:'usulWarna' },
       { k:'ukuran',      j:'Size',         x:'F', b:1, t:'txt', w:64,  r:'opsi' },
-      { k:'hargaSatuan', j:'Selling Price',x:'G', b:1, t:'ro',  w:96,  n:1, r:'order' },
+      { k:'hargaSatuan', j:'Selling Price',x:'G', b:1, t:'ro',  w:96,  n:1, u:1, r:'order' },
       /* Kolom hub, bukan kolom S. Ada di sini karena baris bertanda "Stok
          sendiri" tidak pernah muncul di tab CO PO - kalau penandanya cuma ada
          di sana, baris yang salah tanda tidak bisa dibetulkan dari mana pun. */
@@ -1796,9 +1821,9 @@
       { k:'tglTransaksi', j:'Order Date',    x:'C', b:1, t:'ro',  w:84,  r:'order' },
       { k:'sku',       j:'SKU',              x:'D', b:1, t:'txt', w:150, p:'usulSku', r:'auto' },
       { k:'vendorAis', j:'Vendor Name',      x:'E', b:1, t:'sel', o:AIS_VENDOR_AIS, w:170, r:'opsi' },
-      { k:'hppSatuan', j:'Order Price/Unit', x:'J', b:2, t:'ro',  w:104, n:1, r:'order' },
+      { k:'hppSatuan', j:'Order Price/Unit', x:'J', b:2, t:'ro',  w:104, n:1, u:1, r:'order' },
       { k:'qty',       j:'Qty',              x:'K', b:2, t:'ro',  w:48,  n:1, r:'order' },
-      { k:'hppLain',   j:'HPP Lainnya',      x:'L', b:2, t:'txt', w:88,  n:1, r:'opsi' },
+      { k:'hppLain',   j:'HPP Lainnya',      x:'L', b:2, t:'txt', w:88,  n:1, u:1, r:'opsi' },
       { k:'statusPo',  j:'Status PO',        x:'O', b:3, t:'ro',  w:120, r:'order' },
       /* Kolom hub, bukan kolom PO. Baris PO isinya SKU dan angka; tanpa nama
          pelanggannya tidak ada yang tahu baris itu milik order siapa, dan
@@ -2015,10 +2040,15 @@
 
             var ro = k.t === 'ro' || (k.k === 'qty' && b.jenis !== 'manual');
             if(ro){
-              var teks = (k.n && String(v).trim() !== '') ? rp(v) : (v || '-');
+              var teks = (k.u && String(v).trim() !== '') ? rp(v) : (v || '-');
               return '<td class="ais-ro'+(k.n?' num':'')+'">'+esc(teks)+'</td>';
             }
 
+            if(k.t === 'tgl'){
+              return '<td><input class="ais-in tgl" type="date" data-id="'+esc(b.id)+
+                '" data-k="'+k.k+'" data-tgl="1" value="'+esc(tglKeInput_(v))+
+                '" onchange="aisUbah(this)"></td>';
+            }
             if(k.t === 'sel'){
               return '<td><select class="ais-in" data-id="'+esc(b.id)+'" data-k="'+k.k+'" onchange="aisUbah(this)">'+
                 '<option value=""></option>'+
@@ -2030,10 +2060,10 @@
             var perluIni = kosong && k.r === 'wajib' && !String(b.sku||'').trim();
             /* Kolom uang selalu berbentuk Rp, termasuk waktu diketik. Angka
                telanjang di antara kolom yang lain bikin salah baca nol. */
-            var tampil = (k.n && String(v).trim() !== '') ? rp(v) : v;
+            var tampil = (k.u && String(v).trim() !== '') ? rp(v) : v;
             return '<td><input class="ais-in'+(k.n?' num':'')+(bayangan?' usul':'')+(perluIni?' wajib':'')+
               '" data-id="'+esc(b.id)+'" data-k="'+k.k+'"'+(k.d ? ' list="'+k.d+'"' : '')+
-              (k.n ? ' data-uang="1"' : '')+
+              (k.u ? ' data-uang="1"' : '')+
               (perluIni ? ' placeholder="wajib"' : '')+
               ' value="'+esc(tampil)+'" onchange="aisUbah(this)"></td>';
           }).join('')+
@@ -3060,8 +3090,13 @@
     if(!b) return;
     /* Yang dikirim angkanya, yang ditampilkan bentuk Rp-nya. Kalau yang
        tersimpan "Rp 1.250.000", AIS membacanya nol. */
-    var nilai = el.getAttribute('data-uang') ? angkaDari_(el.value) : el.value;
-    if(el.getAttribute('data-uang')) el.value = (nilai === '' ? '' : rp(nilai));
+    var nilai = el.value;
+    if(el.getAttribute('data-uang')){
+      nilai = angkaDari_(el.value);
+      el.value = (nilai === '' ? '' : rp(nilai));
+    } else if(el.getAttribute('data-tgl')){
+      nilai = tglDariInput_(el.value);          // kembali ke dd/MM/yyyy
+    }
     b[k] = nilai;
     el.classList.remove('usul');
     el.style.borderColor = '#e0912f';
