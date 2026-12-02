@@ -775,6 +775,11 @@
       transition:border-color .2s,color .2s;text-align:left}
     .cb-chip:hover{border-color:#6b6b55;color:#e2e2d2}
     .cb-chip.on{border-color:#16a34a;color:#d6e8d6}
+    /* Tingkat keyakinan di garis kiri, bukan di seluruh chip: yang harus
+       menonjol usulan yang tipis, bukan yang kuat. */
+    .cb-chip.yk-kuat{border-left:3px solid #4a7a4a}
+    .cb-chip.yk-sedang{border-left:3px solid #8a7a3a}
+    .cb-chip.yk-tipis{border-left:3px solid #8a4a4a;color:#9a8a84}
     .cb-chip i{color:#6f6f62;font-style:normal}
     /* Berapa baris lain yang ikut terisi kalau pilihan ini dipakai. */
     .cb-grup{display:inline-block;margin-left:6px;font-size:10.5px;color:#8f8f7a;
@@ -797,6 +802,11 @@
     .ais-auto{color:#7a9ab0;font-size:11px}
     .ais-auto i{color:#5a6a76;font-style:italic}
     .ais-in.wajib{border-color:#8a6a3a}
+    /* Alasan kenapa order tidak masuk AIS. Ditulis, bukan cuma ditandai. */
+    .ab-tanda{display:inline-block;font-size:10px;color:#c9a07a;background:#1f1a12;
+      border:1px solid #3a3022;border-radius:5px;padding:1px 6px;margin-right:4px;
+      max-width:104px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+      vertical-align:middle;cursor:help}
     .ais-in.wajib::placeholder{color:#8a6a3a}
     /* Ringkasan apa yang masih perlu diisi di tab ini. */
     .ais-perlu{background:#17170f;border:1px solid #2a2a22;border-radius:7px;
@@ -808,6 +818,11 @@
     .ex-baru{display:flex;flex-wrap:wrap;gap:7px;align-items:center;margin:10px 0 0;
       background:#17170f;border:1px solid #2a2a22;border-radius:7px;padding:9px 11px}
     .ex-baru>b{color:#cfc89f;font-size:11.5px;margin-right:2px}
+    /* Kabar sekali pakai: apa yang baru saja terjadi dan kenapa layarnya
+       berubah. Hijau, bukan merah - ini bukan kesalahan. */
+    .ais-kabar{margin:8px 0 0;padding:7px 11px;border-radius:7px;font-size:11.5px;
+      line-height:1.55;background:#13170f;border:1px solid #2a3a22;
+      border-left:3px solid #4a7a4a;color:#b9c9b4}
     .ex-baru .ais-in{width:auto}
     /* Kesiapan laporan keuangan: tanda per sumber angka. Warnanya di kolom
        tandanya saja, bukan seluruh baris - tujuh baris berwarna sekaligus
@@ -820,6 +835,11 @@
     tr.siap-merah .siap-tanda{color:#d97a7a}
     .siap-catat{font-size:10.5px;line-height:1.55;color:#9a9a86}
     .siap-catat b{color:#cfc89f}
+    /* Opname: baris yang berselisih. Warnanya di angka selisihnya, bukan
+       seluruh baris - yang dibaca orang angkanya. */
+    tr.stk-beda>td{background:#17170f}
+    .stk-plus{color:#6f9e6f}
+    .stk-minus{color:#d97a7a}
     /* Pencairan marketplace: omsetnya sudah dibukukan dari laporannya. */
     .cb-hati{margin-top:4px;font-size:10.5px;line-height:1.5;color:#c9ab7a;
       border-left:2px solid #6b5a32;padding-left:7px}
@@ -891,6 +911,25 @@
     .ais-lain .ais-isian-baris{margin:9px 0 2px}
     .ais-ada{font-size:10px;background:#2d2514;color:#d9b36a;border-radius:9px;padding:1px 7px}
       .lc.belum{background:#1f1d15;color:#a09375}
+    /* Kabar perubahan sistem. Kuning, bukan merah: ini bukan kesalahan, tapi
+       memang harus dibaca sebelum menekan tombol yang menulis. */
+    .kabar{max-width:1180px;margin:12px auto 0;padding:11px 15px;border-radius:9px;
+      background:#17150d;border:1px solid #3a3522;border-left:3px solid #8a7a3a}
+    .kabar-kepala{display:flex;align-items:baseline;gap:9px;flex-wrap:wrap}
+    .kabar-kepala b{color:#f0d19a;font-size:12.5px}
+    .kabar-sub{font-size:10.5px;color:#8a8a7c}
+    .kabar-x{margin-left:auto;background:none;border:0;color:#6f6f62;cursor:pointer;
+      font-size:17px;line-height:1;padding:0 2px}
+    .kabar-x:hover{color:#c9c9b4}
+    .kabar-isi{margin:9px 0 0}
+    .kabar-judul{font-size:11.5px;color:#cfc89f;margin:0 0 3px}
+    .kabar-isi ul{margin:0;padding-left:17px}
+    .kabar-isi li{font-size:11.5px;line-height:1.6;color:#b9b9a4;margin:0 0 3px}
+    .kabar-isi li b{color:#e2e2d2}
+    .kabar-kaki{display:flex;align-items:center;gap:9px;margin:11px 0 0}
+    .kabar-kecil{max-width:1180px;margin:10px auto 0;padding:5px 13px;border-radius:7px;
+      background:#17150d;border:1px solid #3a3522;color:#9a8f6a;font-size:11px;cursor:pointer}
+    .kabar-kecil:hover{color:#f0d19a}
   </style>
   <link rel="icon" type="image/png" sizes="32x32" href="https://nrnholding.github.io/revolt-web/favicon-32.png">
   <link rel="apple-touch-icon" href="https://nrnholding.github.io/revolt-web/apple-touch-icon.png">
@@ -909,6 +948,7 @@
       <button class="segar" onclick="segarkan()" title="Muat ulang halaman dan datanya — termasuk versi hub yang baru terbit" aria-label="Muat ulang">↻</button>
     </div>
   </div>
+  <div id="hubKabar"></div>
   <div class="wrap">
     <div id="content"><div class="loading">Memuat data…</div></div>
   </div>
@@ -919,6 +959,10 @@
   // Key TIDAK ditanam (biar aman di-host publik): dari ?key= URL, atau sesi, atau minta sekali.
   var ADMIN_KEY = (new URLSearchParams(location.search)).get('key') || sessionStorage.getItem('rvlt_admin_key') || (window.prompt('Masukkan Admin Key:') || '');
   if (ADMIN_KEY) sessionStorage.setItem('rvlt_admin_key', ADMIN_KEY);
+  /* Kabar perubahan digambar lepas dari boot halaman: kalau loadData() gagal
+     - server tidak menjawab, key salah - kabarnya tetap harus kelihatan,
+     karena justru di situ orang perlu tahu apa yang berubah. */
+  try { setTimeout(function(){ try { gambarKabar(); } catch (e) {} }, 0); } catch (e) {}
 
   /* Tombol ↻ di pojok kanan atas dulu cuma memanggil loadData(): menarik ulang
      angka dashboard, tapi TIDAK memuat ulang halamannya. Jadi versi hub yang
@@ -936,6 +980,101 @@
      Yang belum ditulis ke AIS memang hilang - pilihan akun, daftar tunggu
      biaya. Isian di tab order tidak, karena yang itu tersimpan begitu diketik.
      Jadi disebutkan dulu apa saja yang akan hilang, bukan sekadar "yakin?". */
+  /* ── kabar perubahan sistem ──────────────────────────────────────────────
+
+     Hub ini berubah sambil dipakai, dan sampai sekarang satu-satunya cara
+     tahu apa yang berubah adalah bertanya. Itu tidak cukup: aturan penulisan
+     yang bergeser - misalnya baris tanpa Tgl Pengiriman sekarang DITAHAN -
+     mengubah apa yang terjadi waktu tombol ditekan, dan orang yang tidak tahu
+     akan menyangka hubnya rusak.
+
+     Jadi perubahannya diumumkan di sini. Yang terbaru muncul sebagai pita di
+     atas layar sampai ditandai sudah dibaca.
+
+     Nomornya naik satu tiap ada entri baru, dan yang disimpan di browser cuma
+     nomor terakhir yang sudah dibaca - bukan daftarnya. Daftarnya ikut
+     halaman, jadi tidak pernah basi, dan "sudah dibaca" tidak hilang waktu
+     halamannya diperbarui.
+
+     localStorage bisa kosong atau melempar - di jendela penyamaran, atau
+     kalau penyimpanan situsnya dimatikan. Semua pembacaannya dibungkus
+     try/catch, dan kalau gagal pitanya tetap tampil: lebih baik diberitahu
+     dua kali daripada tidak sama sekali. */
+  var HUB_KABAR = [
+    { no: 3, tgl: '02/12/2026', judul: 'Aturan penulisan ke AIS diperketat',
+      isi: [
+        'Baris tanpa <b>Tgl Pengiriman</b> tidak lagi ditulis ke CO PO. Laba rugi mengakui penjualan dari tanggal itu, jadi baris tanpa tanggal tidak masuk laporan bulan mana pun — dulu tetap ditulis, dan omsetnya hilang diam-diam.',
+        'Baris tanpa <b>harga jual</b> juga ditahan. Tanpa harga, yang masuk laporan cuma HPP-nya: biaya penuh, omset nol.',
+        'Baris bertanda <b>Stok sendiri</b> tidak lagi masuk CO PO sama sekali. Produksi untuk gudang bukan penjualan; barisnya berhenti di S, PO dan RR.',
+        '<b>Saringan bulan sekarang mengikuti Tgl Pengiriman</b>, bukan Tgl Transaksi — supaya yang kamu lihat sama dengan yang dilaporkan. Yang belum terkirim ada di pilihan "Belum terkirim".'
+      ] },
+    { no: 2, tgl: '02/12/2026', judul: 'Tab Stok dan tab Biaya',
+      isi: [
+        '<b>Stok · opname</b>: isi hitungan fisik, selisihnya dihitung sendiri lalu ditulis ke sheet SO. Kolom yang dibiarkan kosong berarti belum dihitung, bukan nol. Tombol <b>Jual</b> di tiap baris membuat baris penjualan dengan SKU dan harga sudah terisi.',
+        '<b>E · biaya</b>: baris biaya dibuat dari sini, tidak perlu mengetik di spreadsheet lagi. Jumlahnya ditulis negatif — kalau diketik positif, ditanya dulu.',
+        'Usulan akun di CB dan E datang dari riwayat sheetnya sendiri, berikut buktinya: berapa kali dipakai, lewat kata apa, dan satu contoh barisnya. Hanya usulan bertanda <b>kuat</b> yang ikut "pakai semua".'
+      ] },
+    { no: 1, tgl: '01/12/2026', judul: 'Hub menulis sendiri ke AIS',
+      isi: [
+        'Tab <b>Isi</b> dibuang. Pengisian langsung di tab lembarnya, dan tiap kepala kolom menyebut siapa yang mengisinya: wajib, otomatis, dari order, atau opsional.',
+        '<b>No. Order</b> dan <b>No. PO</b> tidak perlu diketik — hub mengambil nomor tertinggi di sheetnya waktu menulis.',
+        'Blok salin manual dibuang. Tombol ↻ di pojok kanan atas sekarang memuat ulang halamannya, bukan cuma datanya.'
+      ] }
+  ];
+
+  var KABAR_KUNCI = 'rvlt_kabar_dibaca';
+
+  function kabarTerakhirDibaca_(){
+    try { return Number(localStorage.getItem(KABAR_KUNCI)) || 0; }
+    catch (e) { return 0; }
+  }
+
+  function kabarBaru_(){
+    var dibaca = kabarTerakhirDibaca_();
+    return HUB_KABAR.filter(function(k){ return k.no > dibaca; });
+  }
+
+  function kabarTandaiDibaca(){
+    try { localStorage.setItem(KABAR_KUNCI, String(HUB_KABAR[0].no)); } catch (e) {}
+    gambarKabar();
+  }
+
+  /* Pita ditutup, bukan ditandai dibaca: dua hal yang beda. Ditutup berarti
+     "jangan ganggu sekarang" dan muncul lagi lain kali; ditandai dibaca
+     berarti tidak muncul lagi. */
+  var KABAR_TUTUP = false;
+  function kabarTutup(){ KABAR_TUTUP = true; gambarKabar(); }
+  function kabarBuka(){ KABAR_TUTUP = false; gambarKabar(); }
+
+  function gambarKabar(){
+    var el = document.getElementById('hubKabar');
+    if(!el) return;
+    var baru = kabarBaru_();
+    if(!baru.length){ el.innerHTML = ''; return; }
+
+    if(KABAR_TUTUP){
+      el.innerHTML = '<div class="kabar-kecil" onclick="kabarBuka()" title="Lihat perubahan sistem">'+
+        '⬤ '+baru.length+' perubahan sistem belum dibaca</div>';
+      return;
+    }
+
+    el.innerHTML = '<div class="kabar">'+
+      '<div class="kabar-kepala">'+
+        '<b>'+baru.length+' perubahan sistem</b>'+
+        '<span class="kabar-sub">yang mengubah cara hub menulis ke AIS — baca dulu sebelum menekan Tulis</span>'+
+        '<button class="kabar-x" onclick="kabarTutup()" title="Tutup — muncul lagi lain kali">×</button>'+
+      '</div>'+
+      baru.map(function(k){
+        return '<div class="kabar-isi"><div class="kabar-judul">'+esc(k.tgl)+' · '+esc(k.judul)+'</div>'+
+          '<ul>'+k.isi.map(function(x){ return '<li>'+x+'</li>'; }).join('')+'</ul></div>';
+      }).join('')+
+      '<div class="kabar-kaki">'+
+        '<button class="cbtn" onclick="kabarTandaiDibaca()">Sudah dibaca</button>'+
+        '<span class="kabar-sub">ditandai di browser ini saja</span>'+
+      '</div>'+
+    '</div>';
+  }
+
   function segarkan(){
     var sisa = [];
     try {
@@ -1783,7 +1922,7 @@
      Sheet keempat, CB, tidak diisi: baris mutasi banknya sudah ada di sana
      hasil impor rekening. Yang kurang cuma tandanya - akun mana dan order
      mana. Itu yang didaftar di tab CB. */
-  var AIS = { baris: [], muat: false, galat: '', lihat: 'siap', saring: 'belum', cari: '', bulan: '',
+  var AIS = { baris: [], muat: false, galat: '', kabar: '', lihat: 'siap', saring: 'belum', cari: '', bulan: '',
               warnaOpsi: [], stokOpsi: [] };
 
   /* Empat yang pertama nilai AIS; "Stok sendiri" tidak pernah sampai ke sana -
@@ -1896,12 +2035,32 @@
       });
   }
 
-  function aisLihat(v){ AIS.lihat = v; gambarAis(); }
+  function aisLihat(v){ AIS.lihat = v; AIS.kabar = ''; gambarAis(); }
+  /* Stok bukan angka bulanan - sisa stok itu keadaan sekarang, hasil seluruh
+     riwayat. Jadi saringan bulan tidak berlaku di sana, dan menggantinya tidak
+     memuat ulang apa pun. */
   function aisSaring(v){ AIS.saring = v; gambarAis(); }
   function aisCari(el){ AIS.cari = el.value.toLowerCase(); gambarAis(); }
 
-  // "11/2026" dari "13/11/2026" - dipakai saringan bulan dan daftar pilihannya.
+  /* Bulan LK sebuah order ditentukan TGL PENGIRIMAN, bukan tgl transaksi.
+
+     Laba rugi mengakui penjualan waktu barangnya terkirim, dan kolom yang
+     dibaca aisSiapLk memang Tgl Pengiriman. Saringan di layar dulu memakai
+     tgl transaksi - jadi "November" di hub berarti DIPESAN November,
+     sementara "November" di laporan berarti TERKIRIM November. Dua himpunan
+     yang berbeda, dengan nama yang sama, dan tidak ada tanda apa pun bahwa
+     yang dilihat bukan yang dilaporkan.
+
+     Yang belum terkirim tidak punya bulan sama sekali - bukan dilempar ke
+     bulan pemesanannya. Dikumpulkan di pilihan "Belum terkirim" supaya tetap
+     bisa dibuka dan dilengkapi. */
   function aisBulan_(b){
+    var p = String(b.tglKirim || '').split('/');
+    if(p.length < 3) return '';
+    return p[1] + '/' + (p[2].length === 2 ? '20' + p[2] : p[2]);
+  }
+  // Bulan pemesanannya, untuk ditampilkan - bukan untuk menyaring.
+  function aisBulanPesan_(b){
     var p = String(b.tglTransaksi || '').split('/');
     if(p.length < 3) return '';
     return p[1] + '/' + (p[2].length === 2 ? '20' + p[2] : p[2]);
@@ -1909,9 +2068,16 @@
 
   function aisTampil_(){
     return AIS.baris.filter(function(b){
-      if(AIS.saring === 'belum' && b.status === 'masuk') return false;
-      if(AIS.saring === 'masuk' && b.status !== 'masuk') return false;
-      if(AIS.bulan && aisBulan_(b) !== AIS.bulan) return false;
+      /* Yang diabaikan punya saringannya sendiri. Ikut di "belum masuk AIS"
+         berarti dia menumpuk di layar untuk selamanya - tidak akan pernah
+         ditulis, tapi tidak pernah hilang juga. */
+      var diabaikan = !!String(b.abaikan || '').trim();
+      if(AIS.saring === 'abaikan'){ if(!diabaikan) return false; }
+      else if(diabaikan) return false;
+      else if(AIS.saring === 'belum' && b.status === 'masuk') return false;
+      else if(AIS.saring === 'masuk' && b.status !== 'masuk') return false;
+      if(AIS.bulan === '-'){ if(aisBulan_(b)) return false; }
+      else if(AIS.bulan && aisBulan_(b) !== AIS.bulan) return false;
       if(AIS.cari){
         var t = [b.id, b.customer, b.produk, b.sku, b.invoice].join(' ').toLowerCase();
         if(t.indexOf(AIS.cari) < 0) return false;
@@ -1945,11 +2111,15 @@
   function gambarAis(){
     var el = document.getElementById('aisBody'); if(!el) return;
     var baris = aisTampil_().filter(function(b){
-      if(AIS.lihat === 'cb' || AIS.lihat === 'siap' || AIS.lihat === 'e') return true;
+      if(AIS.lihat === 'cb' || AIS.lihat === 'siap' || AIS.lihat === 'e' ||
+         AIS.lihat === 'stok') return true;
       return aisPunyaLembar_(b, AIS.lihat);
     });
-    var jum = { belum:0, masuk:0 };
-    AIS.baris.forEach(function(b){ jum[b.status==='masuk'?'masuk':'belum']++; });
+    var jum = { belum:0, masuk:0, abaikan:0 };
+    AIS.baris.forEach(function(b){
+      if(String(b.abaikan || '').trim()) jum.abaikan++;
+      else jum[b.status==='masuk'?'masuk':'belum']++;
+    });
 
     /* Tiga tab menggambar antrean order; dua lagi membaca sheetnya sendiri,
        dan Kesiapan cuma menghitung. Tombol antrean hanya untuk yang tiga. */
@@ -1957,7 +2127,7 @@
 
     var h = '<div class="ais-atas">'+
       '<div class="ais-lihat">'+
-        [['siap','Kesiapan'],['copo','CO PO'],['s','S · Stock'],['po','PO'],['cb','CB · akun bank'],['e','E · biaya']].map(function(v){
+        [['siap','Kesiapan'],['copo','CO PO'],['s','S · SKU'],['po','PO'],['stok','Stok · opname'],['cb','CB · akun bank'],['e','E · biaya']].map(function(v){
           return '<button class="ais-tab'+(AIS.lihat===v[0]?' on':'')+'" data-v="'+v[0]+'" onclick="aisLihat(this.getAttribute(\'data-v\'))">'+v[1]+'</button>';
         }).join('')+
       '</div>'+
@@ -1977,7 +2147,8 @@
         ? '<select class="ais-saring" onchange="aisSaring(this.value)">'+
             ['<option value="belum"'+(AIS.saring==='belum'?' selected':'')+'>Belum masuk AIS ('+jum.belum+')</option>',
              '<option value="masuk"'+(AIS.saring==='masuk'?' selected':'')+'>Sudah masuk ('+jum.masuk+')</option>',
-             '<option value="semua"'+(AIS.saring==='semua'?' selected':'')+'>Semua</option>'].join('')+
+             '<option value="semua"'+(AIS.saring==='semua'?' selected':'')+'>Semua</option>',
+             '<option value="abaikan"'+(AIS.saring==='abaikan'?' selected':'')+'>Diabaikan ('+jum.abaikan+')</option>'].join('')+
           '</select>'
         : '')+
       aisPilihBulan_()+
@@ -1992,7 +2163,8 @@
       (AIS.lihat === 'copo'
         ? '<button class="cbtn" onclick="aisJualStokBaru(this)" '+
             'title="Barang stok yang terjual - satu baris CO PO saja, dan stoknya berkurang. '+
-            'Cuma ada di tab ini karena cuma di sini barisnya hidup.">+ Jual stok</button>'
+            'SKU-nya dipilih sesudahnya; kalau mau melihat sisa stoknya dulu, pakai tombol Jual '+
+            'di tab Stok.">+ Jual stok</button>'
         : '')+
       (pakaiAntrean
         ? '<button class="cbtn" onclick="aisKeAisTulis(this)" '+
@@ -2021,6 +2193,11 @@
       if(!EX.pernah && !EX.muat && AIS.bulan) exMuat();
       return;
     }
+    if(AIS.lihat === 'stok'){
+      el.innerHTML = h + aisGambarStok_();
+      if(!STK.pernah && !STK.muat) stkMuat();
+      return;
+    }
 
     var kol = AIS_KOL[AIS.lihat];
 
@@ -2035,8 +2212,12 @@
        ditandai supaya tidak ada yang mengetik nomor yang nanti ditimpa. */
     var perlu = aisPerlu_(baris, kol);
     var tanpaWarna = (AIS.lihat === 'copo' || AIS.lihat === 'po') ? aisTanpaWarna_(baris) : [];
+    var belumKirim = baris.filter(function(b){
+      return b.status !== 'masuk' && b.jenisCo !== 'Stok sendiri' && !aisBulan_(b);
+    });
 
     h += '<div class="osub ais-ket">'+aisKet_()+'</div>';
+    if(AIS.kabar) h += '<div class="ais-kabar">'+esc(AIS.kabar)+'</div>';
 
     h += '<div class="ais-perlu">'+
       '<b>'+baris.length+' baris</b> di saringan ini. '+
@@ -2049,6 +2230,14 @@
       'hub mengisinya sendiri waktu menekan <b>→ Tulis ke AIS</b>.'+
     '</div>';
 
+    if(belumKirim.length){
+      h += '<div class="ais-peran"><b>'+belumKirim.length+' baris belum ada Tgl Pengiriman.</b> '+
+        'Laba rugi mengakui penjualan dari tanggal itu, jadi barisnya <b>tidak akan ditulis</b> '+
+        'selama kosong — dan kalau terlanjur ditulis, omsetnya tidak masuk bulan mana pun. '+
+        'Isi tanggalnya begitu barangnya berangkat: '+
+        esc(belumKirim.slice(0,8).map(function(b){ return b.id; }).join(', '))+
+        (belumKirim.length > 8 ? ' …' : '')+'.</div>';
+    }
     if(tanpaWarna.length){
       var bisa = aisUsulWarnaAda_(tanpaWarna);
       h += '<div class="ais-peran"><b>'+tanpaWarna.length+' baris belum ada warnanya.</b> '+
@@ -2084,6 +2273,7 @@
           return '<th style="min-width:'+k.w+'px"><span class="ais-x">'+k.x+'</span>'+esc(k.j)+
             '<span class="pr-t pr-'+(k.r||'opsi')+'" title="'+esc(pr.ket)+'">'+pr.tanda+'</span></th>';
         }).join('')+
+        '<th style="min-width:104px">Abaikan</th>'+
         '<th>Hapus</th>'+
       '</tr></thead><tbody>'+
       baris.map(function(b){
@@ -2134,6 +2324,12 @@
               (perluIni ? ' placeholder="wajib"' : '')+
               ' value="'+esc(tampil)+'" onchange="aisUbah(this)"></td>';
           }).join('')+
+          '<td>'+(String(b.abaikan||'').trim()
+            ? '<span class="ab-tanda" title="'+esc(b.abaikan)+'">'+esc(b.abaikan.slice(0,22))+'</span>'+
+              '<button class="cbtn mini-x" data-id="'+esc(b.id)+'" onclick="aisBatalAbaikan(this)" '+
+                'title="Ikutkan lagi">↺</button>'
+            : '<button class="cbtn mini-x" data-id="'+esc(b.id)+'" onclick="aisAbaikan(this)" '+
+                'title="Jangan pernah tulis order ini ke AIS — dobel, batal, atau salah input">abaikan</button>')+'</td>'+
           '<td>'+(b.jenis==='manual'
             ? '<button class="cbtn mini-x" data-id="'+esc(b.id)+'" onclick="aisHapus(this)">×</button>'
             : '<span class="ksub">—</span>')+'</td>'+
@@ -2251,22 +2447,26 @@
   }
 
   function aisPilihBulan_(){
-    var ada = {}, urut = [];
+    var ada = {}, urut = [], belum = 0;
     AIS.baris.forEach(function(b){
       var m = aisBulan_(b);
-      if(m && !ada[m]){ ada[m] = 1; urut.push(m); }
+      if(!m){ if(b.status !== 'masuk') belum++; return; }
+      if(!ada[m]){ ada[m] = 1; urut.push(m); }
     });
     urut.sort(function(a,b){
       var x = a.split('/'), y = b.split('/');
       return (y[1]-x[1]) || (y[0]-x[0]);
     });
-    return '<select class="ais-saring" onchange="aisUbahBulan(this.value)">'+
-      '<option value="">Semua bulan</option>'+
+    return '<select class="ais-saring" onchange="aisUbahBulan(this.value)" '+
+      'title="Bulan menurut Tgl Pengiriman — itu yang menentukan penjualannya masuk laporan bulan mana">'+
+      '<option value="">Semua bulan kirim</option>'+
       urut.map(function(m){
         var p = m.split('/');
-        return '<option value="'+m+'"'+(AIS.bulan===m?' selected':'')+'>'+
+        return '<option value="'+m+'"'+(AIS.bulan===m?' selected':'')+'>Kirim '+
           (KT_BULAN[Number(p[0])-1]||'?')+' '+p[1]+'</option>';
-      }).join('')+'</select>';
+      }).join('')+
+      (belum ? '<option value="-"'+(AIS.bulan==='-'?' selected':'')+'>Belum terkirim ('+belum+')</option>' : '')+
+      '</select>';
   }
   /* Ganti bulan harus ikut memuat ulang tab yang sedang dibuka. Dulu tidak:
      layarnya masih memperlihatkan bulan sebelumnya sampai ada yang menekan
@@ -2313,6 +2513,285 @@
     return 'Sheet <b>PO</b>. Ini yang memberi COGS ke CO PO — tanpa baris PO, COGS order itu nol. '+
       'Order Price/Unit sudah per satuan. Kolom F–I, M–N dan P rumus. Baris <b>jual stok</b> tidak ada di sini: '+
       'ongkos vendornya sudah dibukukan waktu barangnya diproduksi — kalau diulang, HPP kehitung dua kali.';
+  }
+
+  /* ── Stok · opname dan penjualan langsung ──
+
+     Dua pekerjaan yang sumbernya satu daftar, jadi satu tab.
+
+     OPNAME. Sisa stok di AIS angka hitungan: RR masuk, CO PO keluar, SO
+     penyesuaian. Yang di gudang tidak selalu sama - barang rusak, hilang,
+     salah hitung waktu kirim. Opname mencocokkan dua-duanya, dan selisihnya
+     yang ditulis ke sheet SO.
+
+     Yang ditulis SELISIHNYA, bukan hitungan fisiknya. Kolom Qty di SO itu
+     penyesuaian: fisik dikurangi buku. Menulis hitungan fisik apa adanya akan
+     menambahkannya ke stok yang sudah ada - tiga tas jadi enam.
+
+     Kolom yang DIBIARKAN KOSONG berarti belum dihitung, bukan nol. Ini yang
+     paling penting di seluruh layar ini: opname yang baru setengah jalan,
+     kalau kosong dianggap nol, akan menuliskan penyesuaian negatif untuk
+     seluruh gudang sekaligus. Jadi yang tidak diketik tidak pernah ikut.
+
+     PENJUALAN. Barang yang ada di gudang dan akhirnya terjual - walk-in, atau
+     pesan lewat WA - tombol Jual di barisnya langsung membuat baris penjualan
+     dengan SKU dan harganya sudah terisi. Barisnya masuk antrean, lalu ditulis
+     ke AIS dari tab CO PO seperti order yang lain: satu baris CO PO saja, dan
+     stoknya berkurang dari situ. */
+  var STK = { muat:false, pernah:false, galat:'', baris:[], jumlah:0, cocok:0,
+              semuaSku:0, adaStok:0, cari:'', saring:'ada', tanggal:'',
+              hitung:{}, buku:{}, tunda:0 };
+
+  /* Penyaringan dan pemotongan dikerjakan hub, bukan layar.
+
+     Sheet S isinya 1.446 SKU, dan jawaban selengkap itu lewat dari 100 KB -
+     batas satu kunci CacheService, yang dipakai mekanisme token untuk
+     menyimpan hasil. Lewat batas itu penyimpanannya gagal diam-diam dan
+     layarnya menunggu sampai menyerah. Jadi yang dikirim cuma yang cocok,
+     maksimal 300 baris, dan jumlah yang cocok dilaporkan penuh supaya layar
+     bisa bilang "300 dari 812". */
+  function stkMuat(){
+    STK.muat = true; STK.pernah = true; STK.galat = '';
+    gambarAis();
+    postJson('aisLihatStok', { cari: STK.cari, semua: (STK.saring === 'semua') }, function(res){
+      STK.muat = false;
+      if(!res || !res.ok){ STK.galat = (res&&res.error)||'Gagal membaca sheet S.'; gambarAis(); return; }
+      STK.baris = res.baris || [];
+      STK.jumlah = res.jumlah || STK.baris.length;
+      STK.cocok = res.cocok || STK.jumlah;
+      STK.semuaSku = res.semuaSku || 0;
+      STK.adaStok = res.adaStok || 0;
+      /* Stok buku tiap SKU diingat terpisah. Tanpa itu, hitungan untuk SKU
+         yang keluar dari hasil pencarian berikutnya kehilangan pembandingnya,
+         dan selisihnya tidak pernah ikut ditulis - hilang tanpa bunyi. */
+      STK.baris.forEach(function(b){ STK.buku[b.sku] = Number(b.stok) || 0; });
+      gambarAis();
+    }, 80);
+  }
+
+  /* Diketik dulu, baru dicari - tiap huruf satu panggilan ke hub berarti
+     delapan panggilan untuk satu kata, dan yang terakhir belum tentu yang
+     terakhir sampai. */
+  function stkCari(el){
+    STK.cari = el.value.toLowerCase();
+    if(STK.tunda) clearTimeout(STK.tunda);
+    STK.tunda = setTimeout(function(){ STK.tunda = 0; stkMuat(); }, 450);
+  }
+  function stkSaring(v){
+    STK.saring = v;
+    /* 'ada' dan 'semua' menentukan apa yang dikirim hub, jadi perlu memuat
+       ulang. 'hitung' dan 'beda' cuma menyaring yang sudah ada di layar. */
+    if(v === 'ada' || v === 'semua') stkMuat(); else gambarAis();
+  }
+  function stkTanggal(el){ STK.tanggal = el.value; }
+
+  function stkHitung(el){
+    var sku = el.getAttribute('data-sku');
+    var v = String(el.value).trim();
+    if(v === '') delete STK.hitung[sku];
+    else STK.hitung[sku] = Number(angkaDari_(v));
+    gambarAis();
+  }
+
+  /* Selisih = fisik - buku. Kosong berarti BELUM DIHITUNG, bukan nol. Itu
+     pagar terpenting di layar ini: opname setengah jalan yang kosongnya
+     dianggap nol akan menuliskan penyesuaian negatif untuk seluruh gudang. */
+  function stkSelisih_(sku){
+    if(!(sku in STK.hitung)) return null;
+    var f = Number(STK.hitung[sku]);
+    if(isNaN(f)) return null;
+    var buku = (sku in STK.buku) ? Number(STK.buku[sku]) : null;
+    if(buku === null) return null;
+    return f - buku;
+  }
+
+  function stkTampil_(){
+    return STK.baris.filter(function(b){
+      if(STK.saring === 'hitung' && !(b.sku in STK.hitung)) return false;
+      if(STK.saring === 'beda' && !stkSelisih_(b.sku)) return false;
+      return true;
+    });
+  }
+
+  /* Barang di gudang yang terjual. SKU dan harganya diisikan dari barisnya,
+     jadi tidak ada yang perlu dipilih ulang - SKU yang tidak ada di sheet S
+     akan membuat baris CO PO yang rumusnya kosong semua, dan itu kesalahan
+     yang paling mudah terjadi kalau SKU-nya diketik tangan.
+
+     Harganya diisi harga master. Itu yang betul untuk penjualan tanpa
+     potongan; kalau ada diskon, ubah di tab CO PO - yang ditulis ke AIS
+     selisihnya dengan harga master, sebagai potongan per satuan. */
+  function stkJual(el){
+    var sku = el.getAttribute('data-sku');
+    var b = null;
+    STK.baris.forEach(function(x){ if(x.sku === sku) b = x; });
+    if(!b) return;
+    if(!(Number(b.stok) > 0) &&
+       !confirm('Stok '+sku+' tercatat '+b.stok+'.'+String.fromCharCode(10,10)+
+                'Tetap buat baris penjualannya? Stoknya akan jadi minus di AIS.')) return;
+
+    var n = new Date();
+    var cap = 'J' + String(n.getFullYear()).slice(2) + ('0'+(n.getMonth()+1)).slice(-2) +
+              ('0'+n.getDate()).slice(-2) + '-' + ('0'+n.getHours()).slice(-2) +
+              ('0'+n.getMinutes()).slice(-2) + ('0'+n.getSeconds()).slice(-2);
+    var tgl = ('0'+n.getDate()).slice(-2)+'/'+('0'+(n.getMonth()+1)).slice(-2)+'/'+n.getFullYear();
+    el.disabled = true;
+    postJson('aisSimpan', {
+      id: cap, jenis: 'stok', jenisCo: 'Other Sales', qty: '1',
+      sku: sku, hargaJual: String(b.harga || ''), produk: b.produk,
+      kategori: b.kategori, warna: b.warna, ukuran: b.ukuran,
+      sumber: 'Walk in', pic: 'Timo', diskonPersen: '0',
+      tglTransaksi: tgl, tglKirim: tgl
+    }, function(res){
+      el.disabled = false;
+      if(!res || !res.ok){ alert((res&&res.error)||'Gagal membuat baris penjualan.'); return; }
+      AIS.lihat = 'copo';
+      aisBukaBaris_(tgl, cap, 'Jual stok ' + sku);   // jual stok: diserahkan saat itu juga
+    });
+  }
+
+  function stkTulis(btn){
+    var rows = [];
+    Object.keys(STK.hitung).forEach(function(sku){
+      var s = stkSelisih_(sku);
+      if(s) rows.push({ sku: sku, qty: s, buku: STK.buku[sku], fisik: STK.hitung[sku] });
+    });
+    if(!rows.length){ alert('Belum ada selisih. Isi kolom Hitung fisik dulu.'); return; }
+    var tgl = STK.tanggal;
+    if(!tgl){ alert('Tanggal opname belum diisi.'); return; }
+    var p = String(tgl).split('-');
+    var tglKirim = (p.length === 3 ? p[2]+'/'+p[1]+'/'+p[0] : tgl);
+
+    var pesan = ['Tulis '+rows.length+' penyesuaian ke sheet SO, tanggal '+tglKirim+'?', '',
+                 'Yang ditulis SELISIHNYA (fisik - buku), bukan hitungan fisiknya:', ''];
+    rows.slice(0,15).forEach(function(r){
+      pesan.push('  '+r.sku+'  buku '+r.buku+' → fisik '+r.fisik+'  = '+(r.qty>0?'+':'')+r.qty);
+    });
+    if(rows.length > 15) pesan.push('  … dan '+(rows.length-15)+' lagi');
+    pesan.push('');
+    pesan.push('Yang kolom hitungnya dibiarkan kosong tidak ikut — kosong berarti belum dihitung.');
+    if(!confirm(pesan.join(String.fromCharCode(10)))) return;
+
+    var t = btn.textContent; btn.disabled = true; btn.textContent = 'Menulis…';
+    postJson('aisTulisSo', { rows: rows, tanggal: tglKirim, tulis: true }, function(res){
+      btn.disabled = false; btn.textContent = t;
+      if(!res || !res.ok){ alert((res&&res.error)||'Gagal menulis.'); return; }
+      var q = [(res.ditulis||0)+' penyesuaian ditulis'];
+      if(res.mulaiBaris) q.push('baris '+res.mulaiBaris+'–'+(res.sampaiBaris||res.mulaiBaris)+', No. mulai '+res.nomorMulai);
+      if(res.ditolak && res.ditolak.length){
+        q.push('');
+        q.push(res.ditolak.length+' ditolak:');
+        res.ditolak.slice(0,10).forEach(function(x){ q.push('  '+(x.sku||'(tanpa SKU)')+' — '+x.sebab); });
+      }
+      STK.hitung = {};
+      alert(q.join(String.fromCharCode(10)));
+      stkMuat();
+    }, 80);
+  }
+
+  function aisGambarStok_(){
+    var h = '<div class="osub ais-ket">Sisa stok di AIS angka hitungan: RR masuk, CO PO keluar, '+
+      'SO penyesuaian. Yang di gudang belum tentu sama — barang rusak, hilang, salah hitung waktu kirim. '+
+      '<b>Opname</b> mencocokkan dua-duanya: isi <b>Hitung fisik</b>, selisihnya dihitung sendiri, '+
+      'lalu ditulis ke sheet SO. Yang ditulis <b>selisihnya</b>, bukan hitungan fisiknya — kolom Qty di SO '+
+      'itu penyesuaian, dan menulis hitungan fisik apa adanya akan menambahkannya ke stok yang sudah ada.</div>'+
+      '<div class="ais-peran">Kolom <b>Hitung fisik</b> yang dibiarkan kosong berarti <b>belum dihitung</b>, '+
+      'bukan nol — barisnya tidak ikut ditulis. Jadi opname boleh dicicil: hitung sebagian, tulis, '+
+      'lanjut lain hari.</div>'+
+      '<div class="osub ais-ket">Tombol <b>Jual</b> di tiap baris untuk barang gudang yang terjual — '+
+      'walk-in atau pesan lewat WA. SKU dan harganya langsung terisi, barisnya masuk antrean, '+
+      'lalu ditulis ke AIS dari tab <b>CO PO</b>: satu baris CO PO saja, dan stoknya berkurang dari situ.</div>';
+
+    /* Dihitung dari STK.hitung, bukan dari baris yang sedang tampil: hitungan
+       untuk SKU yang sudah keluar dari hasil pencarian tetap ikut terbawa. */
+    var adaBeda = 0, adaHitung = 0;
+    Object.keys(STK.hitung).forEach(function(sku){
+      adaHitung++;
+      if(stkSelisih_(sku)) adaBeda++;
+    });
+
+    h += '<div class="ais-salin">'+
+      '<button class="cbtn" onclick="stkMuat()" title="Baca ulang sisa stok dari sheet S">↻ Muat dari S</button>'+
+      (STK.pernah && !STK.muat
+        ? '<input class="ais-in tgl" type="date" value="'+esc(STK.tanggal)+'" onchange="stkTanggal(this)" '+
+            'title="Tanggal opname — dipakai sebagai tanggal penyesuaian di sheet SO" style="width:150px">'+
+          '<input class="ais-cari" placeholder="cari SKU / produk / warna" value="'+esc(STK.cari)+'" oninput="stkCari(this)">'+
+          '<select class="ais-saring" onchange="stkSaring(this.value)">'+
+            ['<option value="ada"'+(STK.saring==='ada'?' selected':'')+'>Ada stoknya</option>',
+             '<option value="semua"'+(STK.saring==='semua'?' selected':'')+'>Semua SKU ('+STK.jumlah+')</option>',
+             '<option value="hitung"'+(STK.saring==='hitung'?' selected':'')+'>Sudah dihitung ('+adaHitung+')</option>',
+             '<option value="beda"'+(STK.saring==='beda'?' selected':'')+'>Ada selisih ('+adaBeda+')</option>'].join('')+
+          '</select>'+
+          (adaBeda ? '<button class="cbtn" onclick="stkTulis(this)">→ Tulis penyesuaian ke SO ('+adaBeda+')</button>' : '')+
+          (adaHitung ? '<button class="cbtn" onclick="stkKosongkan()" title="Batalkan semua hitungan yang belum ditulis">↺ Kosongkan hitungan</button>' : '')
+        : '')+
+      '<span class="kt-info">'+(STK.muat ? 'memuat…' : (STK.galat
+        ? '<span style="color:#d97a7a">'+esc(STK.galat)+'</span>'
+        : (STK.pernah ? STK.jumlah+' SKU' : 'belum dimuat')))+'</span>'+
+    '</div>';
+
+    if(STK.muat) return h + '<div class="kt-kosong">Membaca sisa stok dari sheet S…</div>';
+    if(!STK.pernah) return h + '<div class="kt-kosong">Tekan <b>↻ Muat dari S</b> untuk mulai.</div>';
+    if(!STK.baris.length) return h + '<div class="kt-kosong">Sheet S tidak punya baris SKU.</div>';
+
+    var tampil = stkTampil_();
+    if(adaHitung){
+      var luar = stkDiLuarLayar_();
+      h += '<div class="ais-perlu">'+adaHitung+' SKU sudah dihitung, '+
+        (adaBeda ? '<b>'+adaBeda+' di antaranya ada selisih</b>' : 'tidak ada yang berselisih')+'. '+
+        'Yang selisihnya nol tidak perlu ditulis — bukunya memang sudah benar.'+
+        (luar.length ? ' <b>'+luar.length+' di antaranya sedang tidak tampil</b> di saringan ini, '+
+          'tapi tetap ikut waktu ditulis.' : '')+'</div>';
+    }
+
+    if(!tampil.length){
+      return h + '<div class="kt-kosong">Tidak ada SKU di saringan ini.'+
+        (STK.cari ? ' Coba kata kunci lain, atau pilih <b>Semua SKU</b>.' : '')+'</div>';
+    }
+
+
+    h += '<div class="table-scroll"><table class="mini ais-tab"><thead><tr>'+
+        '<th style="min-width:170px">SKU</th><th style="min-width:150px">Produk</th>'+
+        '<th>Warna</th><th>Ukuran</th><th class="num">Harga</th>'+
+        '<th class="num">Stok buku <span class="ais-x">K</span></th>'+
+        '<th class="num" style="min-width:92px">Hitung fisik</th>'+
+        '<th class="num">Selisih</th><th></th>'+
+      '</tr></thead><tbody>'+
+      tampil.map(function(b){
+        var s = stkSelisih_(b.sku);
+        var isi = (b.sku in STK.hitung) ? String(STK.hitung[b.sku]) : '';
+        return '<tr'+(s ? ' class="stk-beda"' : '')+'>'+
+          '<td class="ais-id">'+esc(b.sku)+'</td>'+
+          '<td>'+esc(b.produk||'-')+'</td>'+
+          '<td>'+esc(b.warna||'-')+'</td>'+
+          '<td>'+esc(b.ukuran||'-')+'</td>'+
+          '<td class="num">'+(b.harga ? rp(b.harga) : '-')+'</td>'+
+          '<td class="num">'+b.stok+'</td>'+
+          '<td><input class="ais-in num" data-sku="'+esc(b.sku)+'" value="'+esc(isi)+
+            '" placeholder="—" onchange="stkHitung(this)" title="Kosong berarti belum dihitung"></td>'+
+          '<td class="num">'+(s === null ? '<span class="ksub">—</span>'
+            : (s === 0 ? '<span class="pr-aman">0</span>'
+            : '<b class="'+(s>0?'stk-plus':'stk-minus')+'">'+(s>0?'+':'')+s+'</b>'))+'</td>'+
+          '<td><button class="cbtn mini-x" data-sku="'+esc(b.sku)+'" onclick="stkJual(this)" '+
+            'title="Buat baris penjualan untuk barang ini — SKU dan harganya langsung terisi">Jual</button></td>'+
+        '</tr>';
+      }).join('')+'</tbody></table></div>'+
+      (STK.cocok > STK.jumlah
+        ? '<div class="osub ais-ket">Ditampilkan '+STK.jumlah+' dari '+STK.cocok+
+          ' SKU yang cocok. Pakai kotak cari untuk mempersempit — hitungan yang sudah '+
+          'diketik tidak hilang waktu saringan atau pencariannya diganti.</div>'
+        : '');
+
+    return h;
+  }
+
+  function stkKosongkan(){ STK.hitung = {}; gambarAis(); }
+
+  // Berapa SKU yang dihitung tapi sedang tidak tampil di saringan ini.
+  function stkDiLuarLayar_(){
+    var tampak = {};
+    STK.baris.forEach(function(b){ tampak[b.sku] = 1; });
+    return Object.keys(STK.hitung).filter(function(s){ return !tampak[s]; });
   }
 
   /* ── Kesiapan · apa yang kurang untuk laporan keuangan sebulan ──
@@ -2562,15 +3041,17 @@
   function exPakai(el){ EX.pilih[el.getAttribute('data-b')] = el.getAttribute('data-a'); gambarAis(); }
 
   function exUsulSemua(){
-    var n = 0, tanpa = 0;
+    var n = 0, tanpa = 0, lemah = 0;
     EX.baris.forEach(function(r){
       if(r.akun || EX.pilih[r.baris]) return;
       var u = EX.usul[r.baris];
       if(!u || !u.length){ tanpa++; return; }
+      if(u[0].yakin !== 'kuat'){ lemah++; return; }
       EX.pilih[r.baris] = u[0].akun; n++;
     });
     gambarAis();
-    alert(n+' baris diisi dari riwayat E.'+
+    alert(n+' baris diisi dari riwayat E — yang usulannya kuat saja.'+
+      (lemah ? String.fromCharCode(10)+lemah+' usulannya tipis, tidak ikut terisi.' : '')+
       (tanpa ? String.fromCharCode(10)+tanpa+' tidak punya preseden — keterangannya belum pernah muncul.' : ''));
   }
 
@@ -2693,12 +3174,7 @@
                 (nilai ? ' style="border-color:#16a34a"' : '')+'>'+exOpsi_(nilai)+'</select>';
           if(usul.length){
             sel += '<div class="cb-usul">'+usul.map(function(u){
-              var bukti = u.kali+' baris serupa pakai akun ini'+
-                (u.cocok && u.cocok.length ? ' · cocok lewat: '+u.cocok.join(', ') : '')+
-                (u.contoh ? ' · contoh baris '+u.contohBaris+': '+u.contoh : '');
-              return '<button class="cb-chip'+(u.akun===nilai?' on':'')+'" title="'+esc(bukti)+
-                     '" data-b="'+r.baris+'" data-a="'+esc(u.akun)+'" onclick="exPakai(this)">⌁ '+
-                     esc(u.akun)+' <i>×'+u.kali+'</i></button>';
+              return usulChip_(u, r.baris, nilai, 'exPakai');
             }).join('')+'</div>';
           }
         }
@@ -2957,12 +3433,7 @@
           }
           if(usul.length){
             sel += '<div class="cb-usul">' + usul.map(function(u){
-              var bukti = u.kali+' baris serupa pakai akun ini'+
-                (u.cocok && u.cocok.length ? ' · cocok lewat: '+u.cocok.join(', ') : '')+
-                (u.contoh ? ' · contoh baris '+u.contohBaris+': '+u.contoh : '');
-              return '<button class="cb-chip'+(u.akun===nilai?' on':'')+
-                     '" title="'+esc(bukti)+'" data-b="'+r.baris+'" data-a="'+esc(u.akun)+
-                     '" onclick="cbPakai(this)">⌁ '+esc(u.akun)+' <i>×'+u.kali+'</i></button>';
+              return usulChip_(u, r.baris, nilai, 'cbPakai');
             }).join('') + '</div>';
           }
           if(hati){
@@ -3026,6 +3497,31 @@
     gambarAis();
   }
 
+  /* Chip usulan, dipakai CB dan E. Tingkat keyakinan ditampilkan, bukan
+     disembunyikan di balik satu angka: "cocok lewat satu kata" dan "cocok
+     lewat tiga kata, besarannya sepadan" dua hal yang sangat berbeda - dan
+     yang pertama itulah yang pernah menaruh Rp 19.000 di Sales Custom Order,
+     cocok lewat kata FAST dari nama saluran BI-FAST. */
+  var USUL_YAKIN = {
+    kuat:   { tanda:'kuat',   ket:'Dua kata penciri atau lebih cocok, calon berikutnya jauh tertinggal, dan ada riwayat yang besarannya sepadan.' },
+    sedang: { tanda:'sedang', ket:'Dua kata penciri cocok, tapi calon berikutnya tidak jauh tertinggal — atau tidak ada riwayat dengan besaran sepadan. Periksa dulu.' },
+    tipis:  { tanda:'tipis',  ket:'Cocok lewat satu kata saja, atau kalah tipis dari calon lain. Jangan dipakai tanpa dilihat.' }
+  };
+  function usulChip_(u, baris, nilai, aksi){
+    var y = USUL_YAKIN[u.yakin] || USUL_YAKIN.tipis;
+    var nl = String.fromCharCode(10);
+    var bukti = y.ket + nl +
+      u.kali+' baris serupa pakai akun ini'+
+      (u.sepadan ? ', '+u.sepadan+' di antaranya besarannya sepadan'
+                 : ', tidak ada yang besarannya sepadan')+
+      (u.cocok && u.cocok.length ? nl+'cocok lewat: '+u.cocok.join(', ') : '')+
+      (u.contoh ? nl+'contoh baris '+u.contohBaris+': '+u.contoh : '');
+    return '<button class="cb-chip yk-'+(u.yakin||'tipis')+(u.akun===nilai?' on':'')+
+      '" title="'+esc(bukti)+'" data-b="'+baris+'" data-a="'+esc(u.akun)+
+      '" onclick="'+aksi+'(this)">⌁ '+esc(u.akun)+
+      ' <i>×'+u.kali+' · '+y.tanda+'</i></button>';
+  }
+
   function cbPilih(el){ cbSebar_(el.getAttribute('data-b'), el.value); gambarAis(); }
   function cbPakai(el){ cbSebar_(el.getAttribute('data-b'), el.getAttribute('data-a')); gambarAis(); }
   function cbNo(el){ CB.no[el.getAttribute('data-b')] = el.value; }
@@ -3035,11 +3531,16 @@
      marketplace yang usulannya akun Sales - itu satu-satunya tempat di sheet
      ini yang salahnya tidak kelihatan dan nilainya belasan juta. */
   function cbUsulSemua(){
-    var kKet = cbKol_('keterangan'), n = 0, lewat = [], tanpa = 0;
+    var kKet = cbKol_('keterangan'), n = 0, lewat = [], tanpa = 0, lemah = 0;
     CB.baris.forEach(function(r){
       if(r.akun || CB.pilih[r.baris]) return;
       var u = CB.usul[r.baris];
       if(!u || !u.length){ tanpa++; return; }
+      /* Hanya yang 'kuat'. Yang tipis tetap tampil di barisnya masing-masing,
+         tapi tidak ikut terisi sekali tekan - itu yang menaruh akun salah di
+         belasan baris sekaligus, dan salah yang tertulis tidak kelihatan di
+         mana pun. */
+      if(u[0].yakin !== 'kuat'){ lemah++; return; }
       var ket = String(kKet >= 0 ? (r.isi[kKet]||'') : '');
       if(CB_HATI.test(ket) && /^sales\b/i.test(u[0].akun)){
         lewat.push(r.baris+' — '+u[0].akun);
@@ -3050,7 +3551,8 @@
     });
     CB.baruIkut = {};
     gambarAis();
-    var p = [n+' baris diisi dari riwayat CB.'];
+    var p = [n+' baris diisi dari riwayat CB — yang usulannya kuat saja.'];
+    if(lemah) p.push(lemah+' usulannya tipis atau sedang, tidak ikut terisi. Lihat chip ⌁ di barisnya.');
     if(tanpa) p.push(tanpa+' tidak punya preseden — keterangannya belum pernah muncul, pilih sendiri.');
     if(lewat.length){
       p.push('');
@@ -3179,6 +3681,47 @@
     });
   }
 
+  /* Menandai order supaya tidak pernah ditulis ke AIS.
+
+     Dibutuhkan untuk yang tidak bisa dibedakan aturan apa pun: order yang
+     tercatat DUA KALI, yang batal, yang salah input. RI-030 dan RI-041 itu
+     order Gastone yang sama - tidak ada kategori, tanggal atau nilai yang
+     memisahkannya, cuma orang yang tahu.
+
+     Alasannya wajib diisi. Enam bulan lagi, yang melihat order hilang dari
+     laporan perlu tahu kenapa, dan "dobel dengan RI-041" menjawabnya
+     sementara tanda centang tidak. Itu juga yang muncul di daftar "dilewati"
+     waktu penulisan dilihat dulu. */
+  function aisAbaikan(btn){
+    var id = btn.getAttribute('data-id');
+    var sebab = prompt('Kenapa order '+id+' tidak boleh masuk AIS?'+
+      String.fromCharCode(10,10)+
+      'Alasannya ikut tercatat dan muncul tiap kali penulisan dilihat.'+
+      String.fromCharCode(10)+'Contoh: dobel dengan RI-041 / batal / salah input', '');
+    if(sebab === null) return;
+    sebab = String(sebab).trim();
+    if(!sebab){ alert('Alasannya harus diisi.'); return; }
+    btn.disabled = true;
+    postJson('aisSimpan', { id: id, jenis: 'order', abaikan: sebab }, function(res){
+      btn.disabled = false;
+      if(!res || !res.ok){ alert((res&&res.error)||'Gagal menandai.'); return; }
+      AIS.kabar = id+' diabaikan: '+sebab+'. Ada di saringan "Diabaikan" kalau mau dibatalkan.';
+      muatAis();
+    });
+  }
+
+  function aisBatalAbaikan(btn){
+    var id = btn.getAttribute('data-id');
+    if(!confirm('Ikutkan lagi order '+id+' ke AIS?')) return;
+    btn.disabled = true;
+    postJson('aisSimpan', { id: id, jenis: 'order', abaikan: '' }, function(res){
+      btn.disabled = false;
+      if(!res || !res.ok){ alert((res&&res.error)||'Gagal membatalkan.'); return; }
+      AIS.kabar = id+' diikutkan lagi.';
+      muatAis();
+    });
+  }
+
   function aisTandai(el){
     var id = el.getAttribute('data-id'), on = el.checked;
     jsonp(WEB_APP_URL+'?page=admin&action=aisTandai&id='+encodeURIComponent(id)+
@@ -3195,19 +3738,52 @@
   /* Penjualan walk-in dan offline tidak pernah jadi kartu Trello, jadi tidak
      punya order ID. Dibuatkan sendiri di sini - huruf M supaya kelihatan
      bedanya dari RI-xxx. */
+  /* Baris baru selalu bertanggal HARI INI, dan saringan bulan tidak ikut
+     pindah - jadi kalau layarnya sedang menyaring November, baris yang dibuat
+     bulan Desember langsung tersaring keluar. Dibuat, tersimpan, tapi tidak
+     kelihatan di mana pun, dan tombolnya terlihat seperti tidak bekerja.
+
+     Saringan dipindahkan ke bulan baris itu, lalu disebutkan di baris
+     keterangan atas. Tanggalnya TIDAK dikarang mengikuti bulan yang sedang
+     dipilih: tanggal itu yang menentukan penjualannya mendarat di bulan mana
+     di laba rugi, dan menebaknya lebih buruk daripada memindahkan saringan. */
+  function aisBukaBaris_(tglKirim, id, apa){
+    AIS.saring = 'belum';
+    var p = String(tglKirim || '').split('/');
+    var bln = (p.length === 3) ? p[1] + '/' + p[2] : '-';
+
+    if(bln === '-'){
+      /* Penjualan manual dibuat tanpa tanggal kirim - barangnya belum tentu
+         sudah diserahkan. Jadi barisnya masuk kelompok "Belum terkirim", dan
+         itu disebutkan: selama tanggal kirimnya kosong, barisnya memang tidak
+         akan ditulis ke AIS, karena laba rugi mengakui dari tanggal itu. */
+      AIS.kabar = apa + ' ' + id + ' dibuat, tapi <b>belum punya Tgl Pengiriman</b> — '+
+                  'laba rugi mengakui penjualan dari tanggal itu, jadi barisnya belum akan '+
+                  'ditulis ke AIS. Isi tanggal kirimnya di tab CO PO begitu barangnya berangkat.';
+      AIS.bulan = '-';
+    } else if(AIS.bulan && AIS.bulan !== bln){
+      AIS.kabar = apa + ' ' + id + ' terkirim ' + tglKirim + ', jadi saringan dipindah ke kirim ' +
+                  bln + ' supaya barisnya kelihatan. Ubah tanggalnya kalau memang bulan lain.';
+      AIS.bulan = bln;
+    } else {
+      AIS.kabar = apa + ' ' + id + ' dibuat — lengkapi isiannya, lalu Tulis ke AIS.';
+    }
+    muatAis();
+  }
+
   function aisManualBaru(btn){
     var n = new Date();
     var cap = 'M' + String(n.getFullYear()).slice(2) + ('0'+(n.getMonth()+1)).slice(-2) +
               ('0'+n.getDate()).slice(-2) + '-' + ('0'+n.getHours()).slice(-2) + ('0'+n.getMinutes()).slice(-2);
+    var tglM = ('0'+n.getDate()).slice(-2)+'/'+('0'+(n.getMonth()+1)).slice(-2)+'/'+n.getFullYear();
     btn.disabled = true;
     postJson('aisSimpan', {
       id: cap, jenis: 'manual', jenisCo: 'Custom Order', sumber: 'Walk in', qty: '1',
-      tglTransaksi: ('0'+n.getDate()).slice(-2)+'/'+('0'+(n.getMonth()+1)).slice(-2)+'/'+n.getFullYear(),
-      pic: 'Timo'
+      tglTransaksi: tglM, pic: 'Timo'
     }, function(res){
       btn.disabled = false;
       if(!res || !res.ok){ alert((res&&res.error)||'Gagal membuat baris.'); return; }
-      AIS.saring = 'belum'; muatAis();
+      aisBukaBaris_('', cap, 'Penjualan manual');   // manual: belum ada tgl kirim
     });
   }
 
@@ -3257,7 +3833,7 @@
     }, function(res){
       btn.disabled = false;
       if(!res || !res.ok){ alert((res&&res.error)||'Gagal membuat baris.'); return; }
-      AIS.saring = 'belum'; muatAis();
+      aisBukaBaris_((dari && dari.tglKirim) || tgl, cap, dari ? 'Barang kedua' : 'Jual stok');
     });
   }
 
