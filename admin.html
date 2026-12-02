@@ -906,7 +906,7 @@
     <h1>Revolt Industry · Admin</h1>
     <div class="kanan">
       <div class="ts" id="ts"></div>
-      <button class="segar" onclick="loadData()" title="Perbarui data" aria-label="Perbarui data">↻</button>
+      <button class="segar" onclick="segarkan()" title="Muat ulang halaman dan datanya — termasuk versi hub yang baru terbit" aria-label="Muat ulang">↻</button>
     </div>
   </div>
   <div class="wrap">
@@ -919,6 +919,45 @@
   // Key TIDAK ditanam (biar aman di-host publik): dari ?key= URL, atau sesi, atau minta sekali.
   var ADMIN_KEY = (new URLSearchParams(location.search)).get('key') || sessionStorage.getItem('rvlt_admin_key') || (window.prompt('Masukkan Admin Key:') || '');
   if (ADMIN_KEY) sessionStorage.setItem('rvlt_admin_key', ADMIN_KEY);
+
+  /* Tombol ↻ di pojok kanan atas dulu cuma memanggil loadData(): menarik ulang
+     angka dashboard, tapi TIDAK memuat ulang halamannya. Jadi versi hub yang
+     baru terbit tidak pernah sampai lewat tombol itu, berapa kali pun ditekan -
+     yang berganti datanya, kodenya tetap yang lama di cache browser dan di CDN
+     GitHub Pages.
+
+     Sekarang halamannya betul-betul dimuat ulang, dengan penanda waktu di URL.
+     Penanda itu yang melewati dua-duanya; location.reload() saja sering
+     dilayani dari cache yang sama.
+
+     Admin key tidak ikut hilang: tersimpan di sessionStorage, dan itu bertahan
+     selama tabnya tidak ditutup.
+
+     Yang belum ditulis ke AIS memang hilang - pilihan akun, daftar tunggu
+     biaya. Isian di tab order tidak, karena yang itu tersimpan begitu diketik.
+     Jadi disebutkan dulu apa saja yang akan hilang, bukan sekadar "yakin?". */
+  function segarkan(){
+    var sisa = [];
+    try {
+      if (typeof CB !== 'undefined' && Object.keys(CB.pilih || {}).length)
+        sisa.push(Object.keys(CB.pilih).length + ' akun CB dipilih, belum ditulis');
+      if (typeof CB !== 'undefined' && Object.keys(CB.no || {}).length)
+        sisa.push(Object.keys(CB.no).length + ' No. CO PO diisi, belum ditulis');
+      if (typeof EX !== 'undefined') {
+        if ((EX.antre || []).length) sisa.push(EX.antre.length + ' baris biaya di daftar tunggu');
+        if (Object.keys(EX.pilih || {}).length)
+          sisa.push(Object.keys(EX.pilih).length + ' akun biaya dipilih, belum ditulis');
+      }
+    } catch (e) {}
+
+    if (sisa.length) {
+      var nl = String.fromCharCode(10);
+      if (!confirm('Muat ulang halaman?' + nl + nl + 'Yang belum ditulis ke AIS akan hilang:' + nl +
+                   '  ' + sisa.join(nl + '  '))) return;
+    }
+    var u = location.href.split('#')[0].replace(/([?&])_r=[0-9]+&?/, '$1').replace(/[?&]$/, '');
+    location.replace(u + (u.indexOf('?') >= 0 ? '&' : '?') + '_r=' + Date.now());
+  }
 
   /* ── Library PDF dimuat saat dibutuhkan ──
 
