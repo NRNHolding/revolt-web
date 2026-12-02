@@ -1912,31 +1912,59 @@
     var jum = { belum:0, masuk:0 };
     AIS.baris.forEach(function(b){ jum[b.status==='masuk'?'masuk':'belum']++; });
 
+    /* Tiga tab menggambar antrean order; dua lagi membaca sheetnya sendiri,
+       dan Kesiapan cuma menghitung. Tombol antrean hanya untuk yang tiga. */
+    var pakaiAntrean = (AIS.lihat === 'copo' || AIS.lihat === 's' || AIS.lihat === 'po');
+
     var h = '<div class="ais-atas">'+
       '<div class="ais-lihat">'+
         [['siap','Kesiapan'],['copo','CO PO'],['s','S · Stock'],['po','PO'],['cb','CB · akun bank'],['e','E · biaya']].map(function(v){
           return '<button class="ais-tab'+(AIS.lihat===v[0]?' on':'')+'" data-v="'+v[0]+'" onclick="aisLihat(this.getAttribute(\'data-v\'))">'+v[1]+'</button>';
         }).join('')+
       '</div>'+
-      '<select class="ais-saring" onchange="aisSaring(this.value)">'+
-        ['<option value="belum"'+(AIS.saring==='belum'?' selected':'')+'>Belum masuk AIS ('+jum.belum+')</option>',
-         '<option value="masuk"'+(AIS.saring==='masuk'?' selected':'')+'>Sudah masuk ('+jum.masuk+')</option>',
-         '<option value="semua"'+(AIS.saring==='semua'?' selected':'')+'>Semua</option>'].join('')+
-      '</select>'+
+
+      /* Tombol atas disesuaikan tabnya.
+
+         Dulu semuanya tampil di mana saja, dan "+ Jual stok" jadi menyesatkan:
+         baris jual stok cuma punya SATU baris di AIS, di CO PO, jadi dia juga
+         cuma muncul di tab itu. Menekannya dari tab S atau PO membuat baris
+         yang langsung hilang dari layar - tidak ada yang salah di datanya,
+         tapi tidak ada tanda apa pun ke mana perginya.
+
+         Saringan, pencarian dan penanda juga cuma berlaku untuk antrean
+         order. CB dan E membaca sheetnya langsung, dan "Belum masuk AIS (9)"
+         di atas tabel mutasi bank tidak menerangkan apa-apa. */
+      (pakaiAntrean
+        ? '<select class="ais-saring" onchange="aisSaring(this.value)">'+
+            ['<option value="belum"'+(AIS.saring==='belum'?' selected':'')+'>Belum masuk AIS ('+jum.belum+')</option>',
+             '<option value="masuk"'+(AIS.saring==='masuk'?' selected':'')+'>Sudah masuk ('+jum.masuk+')</option>',
+             '<option value="semua"'+(AIS.saring==='semua'?' selected':'')+'>Semua</option>'].join('')+
+          '</select>'
+        : '')+
       aisPilihBulan_()+
-      '<input class="ais-cari" placeholder="cari order / client / SKU" value="'+esc(AIS.cari)+'" oninput="aisCari(this)">'+
-      '<button class="cbtn" onclick="aisTandaiSemua(this)" title="Tandai semua baris yang sedang tampil">'+
-        (AIS.saring==='masuk' ? '☐ Batal tandai tampil' : '✓ Tandai semua tampil')+'</button>'+
-      '<button class="cbtn" onclick="muatAis()" title="Tarik ulang dari sheet">↻</button>'+
-      '<button class="cbtn" onclick="aisManualBaru(this)">+ Penjualan manual</button>'+
-      '<button class="cbtn" onclick="aisJualStokBaru(this)" '+
-        'title="Barang stok yang terjual - satu baris CO PO, stoknya berkurang">+ Jual stok</button>'+
-      '<button class="cbtn" onclick="aisKeAisTulis(this)" '+
-        'title="Tulis baris yang tampil ke spreadsheet AIS - dilihat dulu, baru ditulis">'+
-        '→ Tulis ke AIS</button>'+
-      '<span class="kt-info">'+(AIS.muat ? 'memuat…' : (AIS.galat
-        ? '<span style="color:#d97a7a">'+esc(AIS.galat)+'</span>'
-        : baris.length+' baris'))+'</span>'+
+      (pakaiAntrean
+        ? '<input class="ais-cari" placeholder="cari order / client / SKU" value="'+esc(AIS.cari)+'" oninput="aisCari(this)">'+
+          '<button class="cbtn" onclick="aisTandaiSemua(this)" title="Tandai semua baris yang sedang tampil">'+
+            (AIS.saring==='masuk' ? '☐ Batal tandai tampil' : '✓ Tandai semua tampil')+'</button>'+
+          '<button class="cbtn" onclick="muatAis()" title="Tarik ulang antrean dari sheet">↻</button>'+
+          '<button class="cbtn" onclick="aisManualBaru(this)" '+
+            'title="Penjualan yang tidak pernah jadi kartu Trello - walk-in, offline">+ Penjualan manual</button>'
+        : '')+
+      (AIS.lihat === 'copo'
+        ? '<button class="cbtn" onclick="aisJualStokBaru(this)" '+
+            'title="Barang stok yang terjual - satu baris CO PO saja, dan stoknya berkurang. '+
+            'Cuma ada di tab ini karena cuma di sini barisnya hidup.">+ Jual stok</button>'
+        : '')+
+      (pakaiAntrean
+        ? '<button class="cbtn" onclick="aisKeAisTulis(this)" '+
+            'title="Tulis baris yang tampil ke spreadsheet AIS - dilihat dulu, baru ditulis">'+
+            '→ Tulis ke AIS</button>'
+        : '')+
+      (pakaiAntrean
+        ? '<span class="kt-info">'+(AIS.muat ? 'memuat…' : (AIS.galat
+            ? '<span style="color:#d97a7a">'+esc(AIS.galat)+'</span>'
+            : baris.length+' baris'))+'</span>'
+        : '')+
     '</div>';
 
     if(AIS.lihat === 'siap'){
