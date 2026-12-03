@@ -8318,6 +8318,17 @@
      kapan dibayar, dokumen apa saja yang sudah terbit, dan tombol-tombolnya -
      dikumpulkan di sini. Ini yang menggantikan kolom-kolom tabel lama. */
   var KARTU_ID = '';
+  /* Order yang sudah dikirim tidak ada di DATA.orders - bentuknya disamakan
+     sekali waktu kartunya dibuka, lalu dipegang di sini. Sebelum ini ketiga
+     fungsi uang mencari sendiri ke DATA.orders, tidak ketemu, lalu berhenti
+     diam-diam: tombol Ubah di order terkirim kelihatan hidup tapi tidak
+     melakukan apa-apa, dan tidak ada pesan apa pun yang menjelaskan kenapa. */
+  var KARTU_OBJ = null;
+  function orderKartu_(){
+    var o=null;
+    ((DATA&&DATA.orders)||[]).forEach(function(x){ if(String(x.orderId)===String(KARTU_ID)) o=x; });
+    return o || (KARTU_OBJ && String(KARTU_OBJ.orderId)===String(KARTU_ID) ? KARTU_OBJ : null);
+  }
 
   function bukaKartu(orderId){
     var o=null; ((DATA&&DATA.orders)||[]).forEach(function(x){ if(String(x.orderId)===String(orderId)) o=x; });
@@ -8348,6 +8359,7 @@
     }
     if(!o){ alert('Order tidak ditemukan.'); return; }
     KARTU_ID = orderId;
+    KARTU_OBJ = o;
     document.getElementById('kartuJudul').innerHTML =
       esc(o.orderId)+' <span style="color:#888;font-weight:400">· '+esc(o.customer||'-')+'</span>';
     document.getElementById('kartuBody').innerHTML = isiKartu(o);
@@ -8502,7 +8514,7 @@
   }
 
   function ubahUang(){
-    var o=null; ((DATA&&DATA.orders)||[]).forEach(function(x){ if(x.orderId===KARTU_ID) o=x; });
+    var o=orderKartu_();
     if(!o) return;
     var tdp=String(o.tglDP||'').trim(), tln=String(o.tglLunas||'').trim();
     function inp(id,val,ph){
@@ -8544,7 +8556,7 @@
     else { kolom.disabled=false; kolom.style.opacity=1; kolom.placeholder = dp ? 'dd/mm/yyyy' : 'kosongkan bila belum'; }
   }
   function batalUang(){
-    var o=null; ((DATA&&DATA.orders)||[]).forEach(function(x){ if(x.orderId===KARTU_ID) o=x; });
+    var o=orderKartu_();
     if(o) document.getElementById('kboxUang').innerHTML = isiUang(o);
   }
   function isiHariIni(){
@@ -8568,7 +8580,7 @@
       function(res){
         btn.disabled=false; btn.textContent=teks;
         if(!res||!res.ok){ msg.innerHTML='<span style="color:#d97a7a">'+esc((res&&res.error)||'Gagal menyimpan.')+'</span>'; return; }
-        var o=null; ((DATA&&DATA.orders)||[]).forEach(function(x){ if(x.orderId===id) o=x; });
+        var o=orderKartu_();
         if(o){
           o.hargaJual=Number(v('uHj').replace(/[^0-9]/g,''))||0;
           o.hpp=Number(v('uHpp').replace(/[^0-9]/g,''))||0;
