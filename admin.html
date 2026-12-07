@@ -3200,6 +3200,28 @@
   /* Dropdown pendek digambar sebagai select; yang panjang (listSKU 1.400-an)
      sebagai datalist, supaya bisa diketik sebagian. Select dengan 1.400 baris
      tidak bisa dicari, cuma bisa di-scroll. */
+  /* Akun dikelompokkan per kategori, sama seperti di panel CB. Kategori itu
+     yang menentukan akun mendarat di baris mana di laba rugi, jadi melihatnya
+     sambil memilih lebih berguna daripada 56 nama berderet. Kategorinya datang
+     dari sheet m kolom C, ikut dikirim bersama spesifikasi. */
+  function frmOpsiAkun_(opsi, terpilih){
+    var kat = {};
+    ((FRM.spec && FRM.spec.coa) || []).forEach(function(x){
+      if(x && x.akun) kat[x.akun] = x.kategori || 'Lainnya';
+    });
+    var grup = {}, urut = [];
+    opsi.forEach(function(a){
+      var g = kat[a] || 'Lainnya';
+      if(!grup[g]){ grup[g] = []; urut.push(g); }
+      grup[g].push(a);
+    });
+    return '<option value="">— pilih —</option>' + urut.map(function(g){
+      return '<optgroup label="'+esc(g)+'">' + grup[g].map(function(a){
+        return '<option value="'+esc(a)+'"'+(String(a)===String(terpilih)?' selected':'')+'>'+esc(a)+'</option>';
+      }).join('') + '</optgroup>';
+    }).join('');
+  }
+
   function frmMedan_(k, tab){
     var id = 'frm_' + tab + '_' + k.judul.replace(/[^A-Za-z0-9]/g, '_');
     var nilai = frmNilai_(k);
@@ -3207,11 +3229,14 @@
     var opsi = k.opsi || [];
 
     if(opsi.length && opsi.length <= 60){
+      var pakaiKategori = (k.sumber === 'listCOA') &&
+                          FRM.spec && FRM.spec.coa && FRM.spec.coa.length;
       return '<select class="frm-in"'+umum+'>'+
-        '<option value="">\u2014 pilih \u2014</option>'+
-        opsi.map(function(o){
-          return '<option value="'+esc(o)+'"'+(String(o)===String(nilai)?' selected':'')+'>'+esc(o)+'</option>';
-        }).join('')+
+        (pakaiKategori ? frmOpsiAkun_(opsi, nilai) :
+          '<option value="">— pilih —</option>'+
+          opsi.map(function(o){
+            return '<option value="'+esc(o)+'"'+(String(o)===String(nilai)?' selected':'')+'>'+esc(o)+'</option>';
+          }).join(''))+
       '</select>';
     }
     if(opsi.length){
@@ -3577,24 +3602,88 @@
     return ('0'+(n.getMonth()+1)).slice(-2)+'/'+n.getFullYear();
   }
 
+  /* Dulu panel ini membaca salinan AIS di Google Sheets, dan menulis balik ke
+     sana juga. Salinan itu ditinggalkan 7 Desember 2026 - tiga puluh satu akun
+     yang diisi lewat sini tidak pernah sampai ke berkas yang sebenarnya, dan
+     tidak ada satu pun pesan salah yang muncul.
+
+     Sekarang barisnya datang dari spesifikasi - titipan dari laptop yang
+     membaca berkas Dropbox-nya langsung - dan pilihannya pulang lewat antrean
+     yang sama dengan formulir. Tampilan dan cara mengisinya tidak berubah;
+     yang berubah dari mana datangnya dan ke mana perginya. */
   function muatCb(){
     CB.bulan = AIS.bulan || CB.bulan || cbBulanIni_();
-    CB.muat = true; CB.pernah = true; CB.galat = '';
+    CB.pernah = true; CB.galat = '';
+    /* Ganti bulan tidak menarik ulang: satu titipan memuat baris semua bulan,
+       yang berubah cuma saringannya. Tombol Muat yang menarik ulang. */
+    if(!FRM.spec){
+      CB.muat = true; gambarAis();
+      frmMuat(function(){ CB.muat = false; cbSusun_(); });
+      return;
+    }
+    cbSusun_();
+  }
+
+  function cbSusun_(){
+    CB.judul = []; CB.baris = []; CB.opsi = []; CB.kategori = []; CB.asing = [];
+    CB.usul = {}; CB.grup = {}; CB.riwayat = 0; CB.sisa = 0; CB.bulanAda = 0;
+    CB.lain = []; CB.catatan = '';
+    CB.pilih = {}; CB.no = {}; CB.baruIkut = {};
+
+    var tb = FRM.spec && FRM.spec.tab && FRM.spec.tab.CB;
+    var lg = tb && tb.lengkapi;
+    if(!lg || !lg.baris){
+      CB.galat = 'Titipan spesifikasinya belum memuat daftar baris CB. '+
+                 'Jalankan di laptop: .\Kirim-Spec.ps1 -Kirim';
+      gambarAis(); return;
+    }
+    CB.kolom = lg.kolom || ['Akun'];
+    CB.kunciKol = lg.kunci || ['Tanggal','Keterangan','Jumlah'];
+    CB.catatan = lg.catatan || '';
+    CB.riwayat = lg.riwayatBerakun || 0;
+    CB.sisa = lg.sisa || 0;
+
+    /* Pilihan akunnya dari daftar validasi kolomnya sendiri - yang diterima
+       Excel itu yang ini, bukan seluruh bagan akun. Kategorinya ditempelkan
+       dari bagan akun supaya pengelompokan di dropdown tetap jalan; akun yang
+       tidak punya kategori ditandai asing, bukan disembunyikan. */
+    var kat = {};
+    ((FRM.spec && FRM.spec.coa) || []).forEach(function(x){ kat[x.akun] = x.kategori || ''; });
+    CB.opsi = (lg.opsi || []).slice();
+    CB.kategori = CB.opsi.map(function(a){ return { akun:a, kategori: kat[a] || '' }; });
+    CB.asing = CB.opsi.filter(function(a){ return !kat[a]; });
+
+    var bk = siapKunci_(CB.bulan);
+    CB.judul = CB.kunciKol.concat([lg.kolomArah || 'CR/DB']);
+    var iT = CB.kunciKol.indexOf('Tanggal'), iK = CB.kunciKol.indexOf('Keterangan'),
+        iJ = CB.kunciKol.indexOf('Jumlah');
+    var lain = {};
+    (lg.baris || []).forEach(function(b){
+      var bl = String(b.tanggal||'').slice(0,7);
+      if(bk && bl !== bk){ if(bl) lain[bl] = (lain[bl]||0) + 1; return; }
+      var isi = [];
+      isi[iT >= 0 ? iT : 0] = b.tanggal || '';
+      isi[iK >= 0 ? iK : 1] = b.ket || '';
+      isi[iJ >= 0 ? iJ : 2] = b.jumlah;
+      isi[CB.judul.length - 1] = b.arah || '';
+      var pun = b.isi || {};
+      var r = {
+        baris: b.baris, tanggal: b.tanggal || '', isi: isi,
+        akun: pun[lg.kolomAkun || 'Akun'] || '',
+        noCoPo: pun['No. CO PO'] || '',
+        kunci: {}
+      };
+      CB.kunciKol.forEach(function(j, i){
+        r.kunci[j] = (i === iJ) ? String(b.jumlah === null || b.jumlah === undefined ? '' : b.jumlah)
+                                : String(isi[i] === undefined ? '' : isi[i]);
+      });
+      CB.baris.push(r);
+      if(b.usul && b.usul.length) CB.usul[b.baris] = b.usul;
+      if(b.grup) CB.grup[b.baris] = b.grup;
+    });
+    CB.lain = Object.keys(lain).sort().reverse().map(function(k){ return k+' ('+lain[k]+')'; });
+    CB.bulanAda = (tb.bulan && tb.bulan[bk]) || 0;
     gambarAis();
-    postJson('aisLihatCb', { bulan: CB.bulan }, function(res){
-      CB.muat = false;
-      if(!res || !res.ok){ CB.galat = (res&&res.error)||'Gagal membaca sheet CB.'; gambarAis(); return; }
-      CB.judul = res.judul || [];
-      CB.baris = res.baris || [];
-      CB.opsi  = res.opsiAkun || [];
-      CB.kategori = res.akunKategori || [];
-      CB.asing = res.akunAsing || [];
-      CB.usul = res.usul || {};
-      CB.grup = res.grup || {};
-      CB.riwayat = res.riwayatBerakun || 0;
-      CB.pilih = {}; CB.no = {}; CB.baruIkut = {};
-      gambarAis();
-    }, 80);
   }
 
   /* Dikelompokkan per kategori, persis kategori di sheet m kolom C - itu yang
@@ -3719,17 +3808,21 @@
       (CB.baris.length
         ? '<button class="cbtn" onclick="cbUsulSemua()" title="Pakai usulan teratas untuk tiap baris yang belum berakun. Pencairan marketplace dilewati — itu harus dilihat sendiri.">⌁ Pakai semua usulan</button>'+
           '<button class="cbtn" onclick="cbKosongkan()" title="Batalkan semua pilihan yang belum ditulis">↺ Kosongkan pilihan</button>'+
-          '<button class="cbtn" onclick="cbTulis(this)">→ Tulis Akun ke AIS</button>'
+          '<button class="cbtn" onclick="cbTulis(this)" title="Masuk antrean dulu. Yang memindahkannya ke berkas AIS: Isi AIS.cmd di laptop.">→ Masukkan ke antrean</button>'
         : '')+
       '<span class="kt-info">'+(CB.muat ? 'memuat…' : (CB.galat
         ? '<span style="color:#d97a7a">'+esc(CB.galat)+'</span>'
-        : (CB.pernah ? CB.bulan+' · '+CB.baris.length+' mutasi' : 'belum dimuat')))+'</span>'+
+        : (CB.pernah
+            ? CB.bulan+' · '+CB.baris.length+' belum berakun'+
+              (FRM.dikirim ? ' · berkas AIS per '+esc(FRM.dikirim) : '')
+            : 'belum dimuat')))+'</span>'+
     '</div>';
 
-    if(CB.muat) return h + '<div class="kt-kosong">Membaca sheet CB dan mencocokkan riwayatnya…</div>';
+    if(CB.muat) return h + '<div class="kt-kosong">Mengambil titipan spesifikasi dari laptop…</div>';
     if(!CB.baris.length){
       return h + '<div class="kt-kosong">'+(CB.pernah && !CB.galat
-        ? 'Tidak ada mutasi bank di bulan '+esc(CB.bulan)+'.'
+        ? 'Semua mutasi bulan '+esc(CB.bulan)+' sudah berakun.'+
+          (CB.lain.length ? ' Yang masih kosong ada di bulan '+esc(CB.lain.join(', '))+'.' : '')
         : 'Pilih bulannya di atas, lalu tekan Muat dari CB.')+'</div>';
     }
 
@@ -3742,8 +3835,14 @@
     });
 
     return h +
-      '<div class="osub ais-ket">'+belum+' dari '+CB.baris.length+' mutasi belum berakun'+
-        (siap ? ' · <b>'+siap+' sudah dipilih, belum ditulis</b>' : '')+'.</div>'+
+      '<div class="osub ais-ket">'+belum+' mutasi belum berakun'+
+        (CB.bulanAda ? ' dari '+CB.bulanAda+' di bulan '+esc(CB.bulan) : '')+
+        (siap ? ' · <b>'+siap+' sudah dipilih, belum dikirim</b>' : '')+'.'+
+        (CB.lain.length ? ' Bulan lain yang masih kosong: '+esc(CB.lain.join(', '))+'.' : '')+
+        (CB.sisa ? ' <b>'+CB.sisa+' baris lagi tidak ikut dikirim</b> — titipannya dibatasi; '+
+                   'lengkapi yang ini dulu lalu muat ulang.' : '')+
+        (CB.catatan ? '<div class="cb-hati" style="margin-top:6px">'+esc(CB.catatan)+'</div>' : '')+
+      '</div>'+
       '<div class="table-scroll"><table class="mini ais-tab"><thead><tr>'+
         '<th>Baris</th><th>Tanggal <span class="ais-x">C</span></th>'+
         '<th style="min-width:250px">Keterangan <span class="ais-x">D</span></th>'+
@@ -3905,29 +4004,40 @@
     alert(p.join(String.fromCharCode(10)));
   }
 
+  /* Pilihannya masuk ANTREAN, bukan langsung ke berkasnya. Hub tidak memegang
+     berkas Dropbox-nya dan tidak akan pernah memegang; yang memindahkan
+     Isi AIS.cmd di laptop.
+
+     Barisnya dikenali lewat tanggal + keterangan + jumlah, bukan lewat nomor
+     barisnya. Nomor baris bukan identitas: satu baris disisipkan di tengah dan
+     semua nomor di bawahnya bergeser, lalu akunnya mendarat di mutasi orang
+     lain. Nomor barisnya tetap ikut dikirim, tapi cuma supaya kelihatan di
+     daftar antrean - penulisnya tidak memakainya. */
   function cbTulis(btn){
-    var akun = {}, no = {}, n = 0;
-    Object.keys(CB.pilih).forEach(function(b){ if(CB.pilih[b]){ akun[b] = CB.pilih[b]; n++; } });
-    Object.keys(CB.no).forEach(function(b){ if(String(CB.no[b]).trim()) no[b] = CB.no[b]; });
-    var nNo = Object.keys(no).length;
-    if(!n && !nNo){ alert('Belum ada akun yang dipilih.'); return; }
-    if(!confirm('Tulis ke sheet CB bulan '+CB.bulan+'?'+String.fromCharCode(10,10)+
-                n+' akun'+(nNo ? ', '+nNo+' No. CO PO' : '')+String.fromCharCode(10)+
-                'Baris yang sudah berisi tidak ditimpa.')) return;
-    var t = btn.textContent; btn.disabled = true; btn.textContent = 'Menulis…';
-    postJson('aisTulisAkunCb', { bulan: CB.bulan, akun: akun, noCoPo: no, tulis: true }, function(res){
+    var kirim = [], n = 0, nNo = 0;
+    CB.baris.forEach(function(r){
+      var a = r.akun ? '' : (CB.pilih[r.baris] || '');
+      var no = r.noCoPo ? '' : String(CB.no[r.baris] || '').trim();
+      if(!a && !no) return;
+      var nilai = {};
+      CB.kunciKol.forEach(function(j){ nilai[j] = r.kunci[j]; });
+      if(a){ nilai['Akun'] = a; n++; }
+      if(no){ nilai['No. CO PO'] = no; nNo++; }
+      kirim.push(nilai);
+    });
+    if(!kirim.length){ alert('Belum ada akun yang dipilih.'); return; }
+    if(!confirm('Masukkan '+kirim.length+' baris CB ke antrean?'+String.fromCharCode(10,10)+
+                n+' akun'+(nNo ? ', '+nNo+' No. CO PO' : '')+String.fromCharCode(10,10)+
+                'Belum masuk AIS. Yang memindahkannya Isi AIS.cmd di laptop, dan '+
+                'baris yang sudah ada isinya tidak akan ditimpa.')) return;
+    var t = btn.textContent; btn.disabled = true; btn.textContent = 'Menyimpan…';
+    postJson('aisAntreTambah', { tab: 'CB', jenis: 'ubah', baris: kirim }, function(res){
       btn.disabled = false; btn.textContent = t;
-      if(!res || !res.ok){ alert((res&&res.error)||'Gagal menulis.'); return; }
-      var p = [(res.ditulis||0)+' akun ditulis'];
-      if(res.ditulisNoCoPo) p.push((res.ditulisNoCoPo)+' No. CO PO ditulis');
-      if(res.dilewati && res.dilewati.length) p.push(res.dilewati.length+' dilewati (sudah ada isinya)');
-      if(res.ditolak && res.ditolak.length){
-        p.push('');
-        p.push(res.ditolak.length+' ditolak:');
-        res.ditolak.slice(0,10).forEach(function(x){ p.push('  baris '+x.baris+' — '+x.sebab); });
-      }
-      alert(p.join(String.fromCharCode(10)));
-      muatCb();
+      if(!res || !res.ok){ alert((res&&res.error)||'Gagal menyimpan ke antrean.'); return; }
+      CB.pilih = {}; CB.no = {}; CB.baruIkut = {};
+      alert((res.ditambah||kirim.length)+' baris masuk antrean.'+String.fromCharCode(10,10)+
+            'Belum masuk AIS — dobel-klik Isi AIS.cmd di laptop untuk memindahkannya.');
+      gambarAis();
     }, 80);
   }
 
@@ -8386,7 +8496,26 @@
     })();
   }
   // POST payload JSON + ambil hasil via token
+  /* Keempat aksi ini menulis ke salinan AIS di Google Sheets (AIS_SS_ID),
+     bukan ke berkas Dropbox yang dipakai. Salinan itu ditinggalkan 7 Desember
+     2026: menulis ke sana membuat pekerjaannya kelihatan selesai di layar tapi
+     tidak pernah sampai ke laporan - dan untuk CO PO lebih buruk lagi, ordernya
+     ikut ditandai "masuk" sehingga Isi AIS.cmd melewatkannya.
+
+     Dimatikan di SATU tempat, bukan di lima tombol, supaya tidak ada yang
+     terlewat waktu panelnya ditambah. Pratinjau (tanpa tulis:true) tetap
+     jalan - membaca salinan itu tidak merusak apa pun. */
+  var AIS_AKSI_TULIS_MATI = { aisTulisSo:1, aisTulisE:1, aisTulisAkunCb:1, aisTulisCoPo:1 };
+  var AIS_PESAN_TULIS_MATI =
+    'Penulisan lewat panel ini dimatikan. Tujuannya salinan Google Sheets yang ' +
+    'sudah ditinggalkan, bukan berkas AIS di Dropbox. Isi lewat tab ' +
+    '"Isian · formulir", lalu dobel-klik "Isi AIS.cmd" di laptop.';
+
   function postJson(action, payload, done, maksCoba){
+    if(AIS_AKSI_TULIS_MATI[action] && payload && payload.tulis){
+      if(typeof done === 'function') done({ ok:false, error: AIS_PESAN_TULIS_MATI });
+      return;
+    }
     var token='t'+Date.now()+Math.floor(Math.random()*9999);
     var frameName=postFrame_();
     var form=document.createElement('form'); form.method='POST'; form.action=WEB_APP_URL; form.target=frameName;
