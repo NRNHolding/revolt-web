@@ -2837,27 +2837,82 @@
      Satu hal yang sering jadi sebab: baris CB tanpa akun. Uangnya tetap
      terhitung di arus kas tapi tidak pernah sampai ke laba rugi. Tiga puluh
      satu mutasi dan laba rugi nol itu bukan dua masalah, satu. */
-  var SIAP = { bulan:'', muat:false, pernah:false, galat:'', sumber:[] };
+  var SIAP = { bulan:'', muat:false, pernah:false, galat:'', sumber:[], dikirim:'' };
 
   /* Nama tab yang mengisi tiap sumber. Yang tidak ada tabnya di hub
      dibiarkan kosong - lebih baik tidak ada tombol daripada tombol yang
      membuka tab yang salah. */
   var SIAP_TAB = {
-    'CO PO': { tab:'copo', tombol:'Isi antreannya' },
-    'CB':    { tab:'cb',  tombol:'Isi akunnya' },
-    'E':     { tab:'e',   tombol:'Isi biayanya' }
+    'COPO': { tab:'copo', tombol:'Isi antreannya' },
+    'CB':   { tab:'cb',   tombol:'Isi akunnya' },
+    'E':    { tab:'form', tombol:'Isi biayanya' }
   };
 
-  function siapMuat(){
+  /* Tombol yang menuju panel formulir sekalian memilih tabnya. Tanpa ini
+     tombolnya membuka formulir tab lain yang kebetulan terpilih terakhir. */
+  function siapIsi_(kode, tab){
+    if(tab === 'form'){
+      FRM.tab = kode; FRM.draf = {}; FRM.antre = [];
+      FRM.pesan = ''; FRM.pesanBuruk = false;
+    }
+    aisLihat(tab);
+    if(tab === 'form') frmMuatAntre();
+  }
+
+  /* Angkanya dibaca dari spesifikasi yang dikirim dari laptop, dan spesifikasi
+     itu dibaca langsung dari berkas AIS di Dropbox.
+
+     Dulu panel ini memanggil aisSiapLk, yang membaca salinan AIS di Google
+     Sheets. Salinan itu ditinggalkan 7 Desember 2026 dan sudah lama tidak sama
+     dengan berkasnya: layar menunjukkan tujuh centang hijau untuk November
+     padahal di berkas yang betulan cuma CB dan Sa yang terisi. Panel yang
+     salah tapi meyakinkan lebih berbahaya daripada panel yang tidak ada. */
+  function siapMuat(segar){
     SIAP.bulan = AIS.bulan || SIAP.bulan || cbBulanIni_();
-    SIAP.muat = true; SIAP.pernah = true; SIAP.galat = '';
+    SIAP.pernah = true; SIAP.galat = '';
+    /* Ganti bulan tidak perlu menarik ulang - spesifikasinya sama, yang
+       berubah cuma kolom mana yang dibaca. Tombolnya yang menarik ulang. */
+    if(!FRM.spec || segar){
+      SIAP.muat = true; gambarAis();
+      frmMuat(function(){ SIAP.muat = false; siapSusun_(); });
+      return;
+    }
+    siapSusun_();
+  }
+
+  function siapKunci_(bulan){
+    var m = String(bulan || '').match(/^(\d{1,2})\/(\d{4})$/);
+    if(!m) return '';
+    return m[2] + '-' + (m[1].length < 2 ? '0' + m[1] : m[1]);
+  }
+
+  function siapSusun_(){
+    SIAP.sumber = [];
+    SIAP.dikirim = FRM.dikirim || '';
+    if(!FRM.spec || !FRM.spec.tab){
+      SIAP.galat = FRM.galat ||
+        'Spesifikasi belum pernah dikirim dari laptop. Jalankan Kirim-Spec.ps1 -Kirim.';
+      gambarAis(); return;
+    }
+    var kunci = siapKunci_(SIAP.bulan);
+    if(!kunci){ SIAP.galat = 'Sebutkan bulannya dulu di atas, bentuk 11/2026.'; gambarAis(); return; }
+    var baris = [];
+    Object.keys(FRM.spec.tab).forEach(function(k){
+      var t = FRM.spec.tab[k];
+      if(!t || !t.kesiapan) return;
+      var n = (t.bulan && t.bulan[kunci]) || 0;
+      var r = { kode:k, urut:t.kesiapan.urut || 99, nama:t.kesiapan.nama || k, baris:n };
+      if(t.kesiapan.kolomAkun){
+        var kosong = (t.bulanTanpaAkun && t.bulanTanpaAkun[kunci]) || 0;
+        r.tanpaAkun = kosong;
+        r.berakun = n - kosong;
+        r.barisTanpaAkun = (t.barisTanpaAkun && t.barisTanpaAkun[kunci]) || [];
+      }
+      baris.push(r);
+    });
+    baris.sort(function(a, b){ return a.urut - b.urut; });
+    SIAP.sumber = baris;
     gambarAis();
-    postJson('aisSiapLk', { bulan: SIAP.bulan }, function(res){
-      SIAP.muat = false;
-      if(!res || !res.ok){ SIAP.galat = (res&&res.error)||'Gagal memeriksa.'; gambarAis(); return; }
-      SIAP.sumber = res.sumber || [];
-      gambarAis();
-    }, 60);
   }
 
   /* Antrean hub untuk bulan yang sama: berapa order belum masuk AIS, dan
@@ -2891,10 +2946,10 @@
     }
     else { tanda = '✔'; kelas = 'siap-hijau'; }
 
-    var lembar = String(x.nama || '').split(' —')[0].trim();
-    var aksi = SIAP_TAB[lembar];
+    var aksi = SIAP_TAB[x.kode];
     var tombol = (aksi && (x.tanpaAkun || !x.baris))
-      ? '<button class="cbtn mini-x" onclick="aisLihat(\'' + aksi.tab + '\')">' + aksi.tombol + ' →</button>'
+      ? '<button class="cbtn mini-x" onclick="siapIsi_(' + "'" + x.kode + "','" + aksi.tab + "'" + ')">' +
+        aksi.tombol + ' →</button>'
       : '';
 
     return '<tr class="'+kelas+'">'+
@@ -2912,17 +2967,22 @@
       'di atas. Yang <b>○</b> belum ada isinya; yang <b>⚠</b> ada barisnya tapi belum berakun — '+
       'baris tanpa akun tetap terhitung di arus kas tapi tidak pernah sampai ke laba rugi, dan itu '+
       'sebab paling sering laba rugi sebulan terbaca nol padahal mutasinya puluhan. '+
-      'Tombolnya membuka tab yang mengisinya.</div>';
+      'Tombolnya membuka tab yang mengisinya.<br>'+
+      '<b>Angkanya dari berkas AIS di Dropbox</b>, bukan dari hub — lewat spesifikasi yang '+
+      'dikirim <code>Kirim-Spec.ps1 -Kirim</code>. Jadi yang terbaca di sini keadaan berkasnya '+
+      '<b>waktu spesifikasi itu dikirim</b>, bukan detik ini.</div>';
 
     h += '<div class="ais-salin">'+
-      '<button class="cbtn" onclick="siapMuat()">↻ Periksa kesiapan'+
+      '<button class="cbtn" onclick="siapMuat(true)">↻ Periksa kesiapan'+
         (AIS.bulan ? ' ('+esc(AIS.bulan)+')' : '')+'</button>'+
       '<span class="kt-info">'+(SIAP.muat ? 'memeriksa…' : (SIAP.galat
         ? '<span style="color:#d97a7a">'+esc(SIAP.galat)+'</span>'
-        : (SIAP.pernah ? SIAP.bulan : 'belum diperiksa')))+'</span>'+
+        : (SIAP.pernah
+            ? esc(SIAP.bulan) + (SIAP.dikirim ? ' · berkas AIS per ' + esc(SIAP.dikirim) : '')
+            : 'belum diperiksa')))+'</span>'+
     '</div>';
 
-    if(SIAP.muat) return h + '<div class="kt-kosong">Membaca tujuh sheet…</div>';
+    if(SIAP.muat) return h + '<div class="kt-kosong">Mengambil spesifikasi berkas AIS…</div>';
     if(!SIAP.sumber.length){
       return h + '<div class="kt-kosong">Pilih bulannya di atas, lalu tekan Periksa kesiapan.</div>';
     }
@@ -3015,14 +3075,16 @@
   var FRM = { spec:null, dikirim:'', muat:false, galat:'', tab:'',
               draf:{}, antre:[], antreMuat:false, simpan:false, pesan:'', pesanBuruk:false };
 
-  function frmMuat(){
+  function frmMuat(lanjut){
     FRM.muat = true; FRM.galat = ''; gambarAis();
     jsonp(WEB_APP_URL+'?page=admin&action=aisSpecAmbil&key='+encodeURIComponent(ADMIN_KEY)+'&_='+Date.now(),
       function(res){
         FRM.muat = false;
         if(!res || !res.ok){
           FRM.galat = (res && res.error) || 'Gagal mengambil spesifikasi.';
-          gambarAis(); return;
+          gambarAis();
+          if(typeof lanjut === 'function') lanjut();
+          return;
         }
         FRM.spec = res.spec || null;
         FRM.dikirim = res.dikirim || '';
@@ -3032,6 +3094,7 @@
         }
         gambarAis();
         if(FRM.tab) frmMuatAntre();
+        if(typeof lanjut === 'function') lanjut();
       });
   }
 
