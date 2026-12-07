@@ -740,6 +740,29 @@
       border-radius:5px;cursor:pointer}
     .ais-tab:hover{color:#d8d8c8}
     .ais-tab.on{background:#2a2a1c;color:#e8e4d0}
+      /* ── Isian · formulir yang dirakit dari spesifikasi ── */
+    .frm-kepala{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:0 0 10px}
+    .frm-nota{background:#17170f;border:1px solid #2a2a22;border-left:3px solid #6a6a3c;
+      border-radius:7px;padding:9px 12px;margin:0 0 14px;color:#b8b8a4;font-size:11.5px;line-height:1.6}
+    .frm-nota.frm-buruk{border-left-color:#d97a7a;color:#d9a7a7}
+    .frm-kisi{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px;margin:0 0 14px}
+    .frm-baris{display:flex;flex-direction:column;gap:4px}
+    .frm-label{font-size:12px;color:#d8d8c8}
+    .frm-wajib{color:#c9a227;font-size:10px;text-transform:uppercase;letter-spacing:.04em}
+    .frm-opsional{color:#6a6a5c;font-size:10px}
+    .frm-in{background:#12120c;border:1px solid #2a2a22;border-radius:6px;color:#e8e4d0;
+      font:inherit;font-size:12px;padding:7px 9px;width:100%;box-sizing:border-box}
+    .frm-in:focus{outline:none;border-color:#6a6a3c}
+    .frm-bantu{font-size:11px;color:#8a8a7c;line-height:1.55}
+    .frm-asli{font-size:10px;color:#55554a}
+    .frm-tombol{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:0 0 18px}
+    .frm-pesan{font-size:11.5px;color:#9ac29a}
+    .frm-pesan.frm-buruk{color:#d97a7a}
+    .frm-antre-judul{font-size:11.5px;color:#9a9a8c;margin:0 0 7px}
+    .frm-tabel{width:100%;border-collapse:collapse;font-size:11.5px}
+    .frm-tabel th,.frm-tabel td{text-align:left;padding:6px 9px;border-bottom:1px solid #22221a;vertical-align:top}
+    .frm-tabel th{color:#8a8a7c;font-weight:500}
+    .frm-kecil{color:#6a6a5c;white-space:nowrap}
     .ais-saring,.ais-cari{background:#17170f;border:1px solid #2a2a22;color:#d8d8c8;border-radius:6px;
       padding:5px 8px;font:inherit;font-size:11.5px}
     .ais-cari{min-width:190px}
@@ -2112,7 +2135,7 @@
     var el = document.getElementById('aisBody'); if(!el) return;
     var baris = aisTampil_().filter(function(b){
       if(AIS.lihat === 'cb' || AIS.lihat === 'siap' || AIS.lihat === 'e' ||
-         AIS.lihat === 'stok') return true;
+         AIS.lihat === 'stok' || AIS.lihat === 'form') return true;
       return aisPunyaLembar_(b, AIS.lihat);
     });
     var jum = { belum:0, masuk:0, abaikan:0 };
@@ -2127,7 +2150,7 @@
 
     var h = '<div class="ais-atas">'+
       '<div class="ais-lihat">'+
-        [['siap','Kesiapan'],['copo','CO PO'],['s','S · SKU'],['po','PO'],['stok','Stok · opname'],['cb','CB · akun bank'],['e','E · biaya']].map(function(v){
+        [['siap','Kesiapan'],['copo','CO PO'],['s','S · SKU'],['po','PO'],['form','Isian · formulir'],['stok','Stok · opname'],['cb','CB · akun bank'],['e','E · biaya']].map(function(v){
           return '<button class="ais-tab'+(AIS.lihat===v[0]?' on':'')+'" data-v="'+v[0]+'" onclick="aisLihat(this.getAttribute(\'data-v\'))">'+v[1]+'</button>';
         }).join('')+
       '</div>'+
@@ -2191,6 +2214,11 @@
     if(AIS.lihat === 'e'){
       el.innerHTML = h + aisGambarE_();
       if(!EX.pernah && !EX.muat && AIS.bulan) exMuat();
+      return;
+    }
+    if(AIS.lihat === 'form'){
+      el.innerHTML = h + aisGambarForm_();
+      if(!FRM.spec && !FRM.muat && !FRM.galat) frmMuat();
       return;
     }
     if(AIS.lihat === 'stok'){
@@ -2968,6 +2996,255 @@
       EX.pilih = {};
       gambarAis();
     }, 60);
+  }
+
+  /* ── Isian · formulir yang dirakit dari spesifikasi ────────────────────────
+     Satu panel untuk semua tab yang diisi tangan, bukan satu panel per tab.
+     Daftar kolomnya tidak ada di berkas ini: dititipkan dari laptop oleh
+     Kirim-Spec.ps1, yang membacanya langsung dari berkas AIS di Dropbox.
+
+     Akibatnya yang penting: hub tidak bisa menawarkan kolom yang nanti ditolak
+     penulisnya, dan menambah tab baru tidak perlu menyentuh berkas ini sama
+     sekali. Kalau kolom di AIS berubah, formulirnya ikut berubah sendiri
+     begitu spesifikasinya dikirim ulang.
+
+     Yang disimpan tombol di bawah cuma masuk ANTREAN. Tidak ada yang menyentuh
+     berkas AIS dari sini - Apps Script jalan di server Google dan tidak bisa
+     membaca folder Dropbox. Yang memindahkannya: dobel-klik Isi AIS.cmd. */
+
+  var FRM = { spec:null, dikirim:'', muat:false, galat:'', tab:'',
+              draf:{}, antre:[], antreMuat:false, simpan:false, pesan:'', pesanBuruk:false };
+
+  function frmMuat(){
+    FRM.muat = true; FRM.galat = ''; gambarAis();
+    jsonp(WEB_APP_URL+'?page=admin&action=aisSpecAmbil&key='+encodeURIComponent(ADMIN_KEY)+'&_='+Date.now(),
+      function(res){
+        FRM.muat = false;
+        if(!res || !res.ok){
+          FRM.galat = (res && res.error) || 'Gagal mengambil spesifikasi.';
+          gambarAis(); return;
+        }
+        FRM.spec = res.spec || null;
+        FRM.dikirim = res.dikirim || '';
+        if(!FRM.tab){
+          var bisa = frmTabBisa_();
+          FRM.tab = bisa.length ? bisa[0][0] : '';
+        }
+        gambarAis();
+        if(FRM.tab) frmMuatAntre();
+      });
+  }
+
+  /* Hanya tab yang memang diisi tangan. Yang 'hub-order' sudah punya panelnya
+     sendiri (CO PO, S, PO); yang 'admin' diketik langsung di Excel; yang
+     'unduhan' datang dari berkas export, bukan diketik baris demi baris. */
+  function frmTabBisa_(){
+    if(!FRM.spec || !FRM.spec.tab) return [];
+    var out = [];
+    Object.keys(FRM.spec.tab).forEach(function(k){
+      var t = FRM.spec.tab[k];
+      if(t && t.pengisi === 'hub-formulir') out.push([k, t.apa || k]);
+    });
+    return out;
+  }
+
+  function frmMuatAntre(){
+    if(!FRM.tab) return;
+    FRM.antreMuat = true; gambarAis();
+    jsonp(WEB_APP_URL+'?page=admin&action=aisAntreList&tab='+encodeURIComponent(FRM.tab)+
+          '&key='+encodeURIComponent(ADMIN_KEY)+'&_='+Date.now(),
+      function(res){
+        FRM.antreMuat = false;
+        FRM.antre = (res && res.ok && res.baris) ? res.baris : [];
+        gambarAis();
+      });
+  }
+
+  function frmPilihTab(v){
+    FRM.tab = v; FRM.draf = {}; FRM.antre = []; FRM.pesan = ''; FRM.pesanBuruk = false;
+    gambarAis(); frmMuatAntre();
+  }
+
+  function frmUbah(el){
+    FRM.draf[el.getAttribute('data-k')] = el.value;
+    // Sengaja tidak gambar ulang: menggambar ulang di tiap ketikan membuang
+    // tempat kursor, dan di kolom panjang itu bikin orang mengetik mundur.
+  }
+
+  function frmKosongkan(){
+    FRM.draf = {}; FRM.pesan = ''; FRM.pesanBuruk = false; gambarAis();
+  }
+
+  /* Satu sumber nilai untuk tiap medan. Yang digambar dan yang dikirim wajib
+     lewat sini: kalau dua-duanya baca tempat yang beda, orang melihat angka di
+     layar tapi yang terkirim kosong. */
+  function frmNilai_(k){
+    if(Object.prototype.hasOwnProperty.call(FRM.draf, k.judul)) return String(FRM.draf[k.judul] || '');
+    if(k.nomorBerikut !== undefined && k.nomorBerikut !== null){
+      /* Nomor urut disodorkan, bukan ditebak: angkanya dari berkas AIS, plus
+         yang sudah mengantre tapi belum masuk - supaya dua baris tidak dapat
+         nomor sama lalu salah satunya ditolak sebagai kembar. */
+      return String(k.nomorBerikut + (FRM.antre ? FRM.antre.length : 0));
+    }
+    return '';
+  }
+
+  function frmSimpan(btn){
+    var def = FRM.spec && FRM.spec.tab ? FRM.spec.tab[FRM.tab] : null;
+    if(!def) return;
+    var kurang = [];
+    (def.isian || []).forEach(function(k){
+      if(!k.wajib) return;
+      var v = frmNilai_(k).trim();
+      if(!v) kurang.push(k.tanya || k.judul);
+    });
+    if(kurang.length){
+      FRM.pesan = 'Masih kosong: ' + kurang.join(', ');
+      FRM.pesanBuruk = true; gambarAis(); return;
+    }
+    var nilai = {};
+    (def.isian || []).forEach(function(k){
+      var v = frmNilai_(k).trim();
+      if(v) nilai[k.judul] = v;
+    });
+    FRM.simpan = true; FRM.pesan = ''; FRM.pesanBuruk = false; gambarAis();
+    postJson('aisAntreTambah', { tab: FRM.tab, baris: [nilai] }, function(res){
+      FRM.simpan = false;
+      if(!res || !res.ok){
+        FRM.pesan = (res && res.error) || 'Gagal menyimpan ke antrean.';
+        FRM.pesanBuruk = true; gambarAis(); return;
+      }
+      FRM.draf = {};
+      FRM.pesan = 'Masuk antrean. Belum masuk AIS \u2014 dobel-klik Isi AIS.cmd di laptop untuk memindahkannya.';
+      FRM.pesanBuruk = false;
+      gambarAis(); frmMuatAntre();
+    }, 40);
+  }
+
+  function frmHapus(btn){
+    var id = btn.getAttribute('data-id');
+    if(!id) return;
+    if(!confirm('Buang baris ini dari antrean? Belum masuk AIS, jadi aman.')) return;
+    btn.disabled = true;
+    jsonp(WEB_APP_URL+'?page=admin&action=aisAntreHapus&ids='+encodeURIComponent(id)+
+          '&key='+encodeURIComponent(ADMIN_KEY)+'&_='+Date.now(),
+      function(res){
+        if(!res || !res.ok){ btn.disabled = false; alert((res&&res.error)||'Gagal membuang.'); return; }
+        frmMuatAntre();
+      });
+  }
+
+  /* Dropdown pendek digambar sebagai select; yang panjang (listSKU 1.400-an)
+     sebagai datalist, supaya bisa diketik sebagian. Select dengan 1.400 baris
+     tidak bisa dicari, cuma bisa di-scroll. */
+  function frmMedan_(k, tab){
+    var id = 'frm_' + tab + '_' + k.judul.replace(/[^A-Za-z0-9]/g, '_');
+    var nilai = frmNilai_(k);
+    var umum = ' data-k="'+esc(k.judul)+'" id="'+id+'" oninput="frmUbah(this)" onchange="frmUbah(this)"';
+    var opsi = k.opsi || [];
+
+    if(opsi.length && opsi.length <= 60){
+      return '<select class="frm-in"'+umum+'>'+
+        '<option value="">\u2014 pilih \u2014</option>'+
+        opsi.map(function(o){
+          return '<option value="'+esc(o)+'"'+(String(o)===String(nilai)?' selected':'')+'>'+esc(o)+'</option>';
+        }).join('')+
+      '</select>';
+    }
+    if(opsi.length){
+      var dl = id + '_dl';
+      return '<input class="frm-in" list="'+dl+'" value="'+esc(nilai)+'" placeholder="ketik untuk mencari\u2026"'+umum+'>'+
+        '<datalist id="'+dl+'">'+opsi.map(function(o){ return '<option value="'+esc(o)+'">'; }).join('')+'</datalist>';
+    }
+    if(k.jenis === 'tanggal'){
+      // type=date memberi yyyy-mm-dd. Itu disengaja: bentuk itu tidak mungkin
+      // terbaca terbalik hari-bulan, beda dengan 05/10/2026.
+      return '<input type="date" class="frm-in" value="'+esc(nilai)+'"'+umum+'>';
+    }
+    if(k.jenis === 'angka'){
+      return '<input type="number" step="any" class="frm-in" value="'+esc(nilai)+'"'+
+             (k.bolehMinus ? '' : ' min="0"')+umum+'>';
+    }
+    return '<input type="text" class="frm-in" value="'+esc(nilai)+'"'+umum+'>';
+  }
+
+  function aisGambarForm_(){
+    if(FRM.muat) return '<div class="kt-kosong">memuat spesifikasi\u2026</div>';
+    if(FRM.galat){
+      return '<div class="kt-kosong" style="color:#d97a7a">'+esc(FRM.galat)+'<br><br>'+
+        'Spesifikasi kolom dibaca dari berkas AIS di laptop, bukan dari sini. '+
+        'Jalankan <code>.\\Kirim-Spec.ps1 -Kirim</code> di folder <code>ais</code>, lalu muat ulang.'+
+        '<br><br><button class="cbtn" onclick="frmMuat()">\u21bb Coba lagi</button></div>';
+    }
+    if(!FRM.spec) return '<div class="kt-kosong"><button class="cbtn" onclick="frmMuat()">Muat formulir</button></div>';
+
+    var bisa = frmTabBisa_();
+    if(!bisa.length) return '<div class="kt-kosong">Tidak ada tab yang diisi lewat formulir.</div>';
+    var def = FRM.spec.tab[FRM.tab];
+    if(!def) return '<div class="kt-kosong">Pilih tabnya dulu.</div>';
+
+    var bulanAda = def.bulan || {};
+    var bulanKunci = Object.keys(bulanAda).sort().reverse().slice(0, 3);
+
+    var h = '<div class="frm-kepala">'+
+      '<select class="ais-saring" onchange="frmPilihTab(this.value)">'+
+        bisa.map(function(v){
+          return '<option value="'+esc(v[0])+'"'+(FRM.tab===v[0]?' selected':'')+'>'+esc(v[0]+' \u00b7 '+v[1])+'</option>';
+        }).join('')+
+      '</select>'+
+      '<span class="kt-info">'+esc(def.tabel)+' \u00b7 '+def.barisSekarang+' baris di AIS'+
+        (bulanKunci.length ? ' \u00b7 terakhir: '+bulanKunci.map(function(b){ return esc(b)+' ('+bulanAda[b]+')'; }).join(', ') : '')+
+      '</span>'+
+      '<button class="cbtn" onclick="frmMuat()" title="Tarik ulang spesifikasi dari hub">\u21bb</button>'+
+      (FRM.dikirim ? '<span class="kt-info">spesifikasi dititipkan '+esc(FRM.dikirim)+'</span>' : '')+
+    '</div>';
+
+    h += '<div class="frm-nota">Yang disimpan di sini masuk <b>antrean</b>, belum masuk AIS. '+
+         'Yang memindahkannya ke berkas AIS: dobel-klik <b>Isi AIS.cmd</b> di laptop. '+
+         'Sebelum itu, apa pun masih bisa dibuang.</div>';
+
+    if((def.peringatan || []).length){
+      h += '<div class="frm-nota frm-buruk">Berkas AIS berubah sejak spesifikasi ini dibuat: '+
+           esc(def.peringatan.join('; '))+'. Kirim ulang spesifikasinya dari laptop.</div>';
+    }
+
+    h += '<div class="frm-kisi">';
+    (def.isian || []).forEach(function(k){
+      var bantu = k.bantu || k.catatan || '';
+      h += '<div class="frm-baris">'+
+        '<label class="frm-label" for="frm_'+esc(FRM.tab)+'_'+esc(k.judul.replace(/[^A-Za-z0-9]/g,'_'))+'">'+
+          esc(k.tanya || k.judul)+(k.wajib ? ' <span class="frm-wajib">wajib</span>' : ' <span class="frm-opsional">boleh kosong</span>')+
+        '</label>'+
+        frmMedan_(k, FRM.tab)+
+        (bantu ? '<div class="frm-bantu">'+esc(bantu)+'</div>' : '')+
+        '<div class="frm-asli">kolom di AIS: '+esc(k.judul)+'</div>'+
+      '</div>';
+    });
+    h += '</div>';
+
+    h += '<div class="frm-tombol">'+
+      '<button class="cbtn" onclick="frmSimpan(this)"'+(FRM.simpan?' disabled':'')+'>'+
+        (FRM.simpan ? 'menyimpan\u2026' : '+ Masukkan ke antrean')+'</button>'+
+      '<button class="cbtn" onclick="frmKosongkan()">Kosongkan</button>'+
+      (FRM.pesan ? '<span class="frm-pesan'+(FRM.pesanBuruk?' frm-buruk':'')+'">'+esc(FRM.pesan)+'</span>' : '')+
+    '</div>';
+
+    h += '<div class="frm-antre-judul">Mengantre untuk '+esc(FRM.tab)+
+         (FRM.antreMuat ? ' \u2014 memuat\u2026' : ' \u2014 '+FRM.antre.length+' baris')+'</div>';
+    if(!FRM.antreMuat && !FRM.antre.length){
+      h += '<div class="kt-kosong">Belum ada yang mengantre.</div>';
+    } else if(FRM.antre.length){
+      h += '<table class="frm-tabel"><thead><tr><th>Dibuat</th><th>Isi</th><th></th></tr></thead><tbody>';
+      FRM.antre.forEach(function(b){
+        var ringkas = Object.keys(b.nilai || {}).map(function(k){
+          return '<b>'+esc(k)+'</b> '+esc(String(b.nilai[k]));
+        }).join(' \u00b7 ');
+        h += '<tr><td class="frm-kecil">'+esc(b.dibuat)+'</td><td>'+ringkas+'</td>'+
+             '<td><button class="cbtn mini-x" data-id="'+esc(b.id)+'" onclick="frmHapus(this)" title="buang dari antrean">\u00d7</button></td></tr>';
+      });
+      h += '</tbody></table>';
+    }
+    return h;
   }
 
   /* Akun yang sudah pernah dipakai di E ditaruh di kelompok teratas, berikut
