@@ -2900,7 +2900,8 @@
     'PO':     { tab:'po',     tombol:'Lihat antreannya' },
     'RR':     { catat:'Ikut antrean order — tidak diisi sendiri. Tiap baris PO yang '+
                       'ditulis Isi AIS.cmd selalu diikuti satu baris RR.' },
-    'AP':     { tab:'form',   tombol:'Isi hutangnya' }
+    'AP':     { tab:'form',   tombol:'Isi hutangnya' },
+    'AR':     { tab:'form',   tombol:'Isi piutangnya' }
   };
 
   /* Tombol yang menuju panel formulir sekalian memilih tabnya. Tanpa ini
@@ -3024,7 +3025,7 @@
   }
 
   function aisGambarSiap_(){
-    var h = '<div class="osub ais-ket">Sepuluh sumber angka laporan, dihitung untuk bulan yang dipilih '+
+    var h = '<div class="osub ais-ket">Sebelas sumber angka laporan, dihitung untuk bulan yang dipilih '+
       'di atas. Yang <b>○</b> belum ada isinya; yang <b>⚠</b> ada barisnya tapi belum berakun — '+
       'baris tanpa akun tetap terhitung di arus kas tapi tidak pernah sampai ke laba rugi, dan itu '+
       'sebab paling sering laba rugi sebulan terbaca nol padahal mutasinya puluhan. '+
