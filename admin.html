@@ -2135,7 +2135,7 @@
     var el = document.getElementById('aisBody'); if(!el) return;
     var baris = aisTampil_().filter(function(b){
       if(AIS.lihat === 'cb' || AIS.lihat === 'siap' || AIS.lihat === 'e' ||
-         AIS.lihat === 'stok' || AIS.lihat === 'form') return true;
+         AIS.lihat === 'stok' || AIS.lihat === 'form' || AIS.lihat === 'shopee') return true;
       return aisPunyaLembar_(b, AIS.lihat);
     });
     var jum = { belum:0, masuk:0, abaikan:0 };
@@ -2150,7 +2150,7 @@
 
     var h = '<div class="ais-atas">'+
       '<div class="ais-lihat">'+
-        [['siap','Kesiapan'],['copo','CO PO'],['s','S · SKU'],['po','PO'],['form','Isian · formulir'],['stok','Stok · opname'],['cb','CB · akun bank'],['e','E · biaya']].map(function(v){
+        [['siap','Kesiapan'],['copo','CO PO'],['s','S · SKU'],['po','PO'],['form','Isian · formulir'],['stok','Stok · opname'],['cb','CB · akun bank'],['e','E · biaya'],['shopee','Shopee · tarif']].map(function(v){
           return '<button class="ais-tab'+(AIS.lihat===v[0]?' on':'')+'" data-v="'+v[0]+'" onclick="aisLihat(this.getAttribute(\'data-v\'))">'+v[1]+'</button>';
         }).join('')+
       '</div>'+
@@ -2190,9 +2190,9 @@
             'di tab Stok.">+ Jual stok</button>'
         : '')+
       (pakaiAntrean
-        ? '<button class="cbtn" onclick="aisKeAisTulis(this)" '+
-            'title="Tulis baris yang tampil ke spreadsheet AIS - dilihat dulu, baru ditulis">'+
-            '→ Tulis ke AIS</button>'
+        ? '<button class="cbtn" onclick="aisCaraTulis()" '+
+            'title="Baris order tidak ditulis dari hub - yang menulisnya Isi AIS.cmd di laptop">'+
+            '? Cara menulisnya</button>'
         : '')+
       (pakaiAntrean
         ? '<span class="kt-info">'+(AIS.muat ? 'memuat…' : (AIS.galat
@@ -2224,6 +2224,11 @@
     if(AIS.lihat === 'stok'){
       el.innerHTML = h + aisGambarStok_();
       if(!STK.pernah && !STK.muat) stkMuat();
+      return;
+    }
+    if(AIS.lihat === 'shopee'){
+      el.innerHTML = h + aisGambarShp_();
+      if(!SHP.pernah && !SHP.muat) shpMuat();
       return;
     }
 
@@ -2481,10 +2486,35 @@
       if(!m){ if(b.status !== 'masuk') belum++; return; }
       if(!ada[m]){ ada[m] = 1; urut.push(m); }
     });
-    urut.sort(function(a,b){
+    function turun_(a,b){
       var x = a.split('/'), y = b.split('/');
       return (y[1]-x[1]) || (y[0]-x[0]);
-    });
+    }
+    urut.sort(turun_);
+
+    /* Bulan yang cuma ada di berkas AIS, bukan di antrean order.
+
+       Daftar ini dulu dibangun HANYA dari antrean order, dan akibatnya bulan
+       yang tidak punya satu pun order tidak bisa dipilih sama sekali. Padahal
+       empat panel - Kesiapan, CB, E dan Shopee - semuanya bekerja per bulan.
+       Jadi bulan tanpa order jadi bulan yang tidak bisa diisi, dan tidak ada
+       tanda apa pun bahwa bulannya memang tidak ada di kotak ini. */
+    var lain = [];
+    if(FRM.spec && FRM.spec.tab){
+      var pun = {};
+      Object.keys(FRM.spec.tab).forEach(function(k){
+        var b = FRM.spec.tab[k] && FRM.spec.tab[k].bulan;
+        if(!b) return;
+        Object.keys(b).forEach(function(kk){
+          var m = String(kk).match(/^(\d{4})-(\d{2})$/);
+          if(!m) return;
+          var v = m[2] + '/' + m[1];
+          if(!ada[v]) pun[v] = 1;
+        });
+      });
+      lain = Object.keys(pun).sort(turun_);
+    }
+
     return '<select class="ais-saring" onchange="aisUbahBulan(this.value)" '+
       'title="Bulan menurut Tgl Pengiriman — itu yang menentukan penjualannya masuk laporan bulan mana">'+
       '<option value="">Semua bulan kirim</option>'+
@@ -2494,6 +2524,14 @@
           (KT_BULAN[Number(p[0])-1]||'?')+' '+p[1]+'</option>';
       }).join('')+
       (belum ? '<option value="-"'+(AIS.bulan==='-'?' selected':'')+'>Belum terkirim ('+belum+')</option>' : '')+
+      (lain.length
+        ? '<optgroup label="Bulan di berkas AIS (tanpa order)">'+
+          lain.map(function(m){
+            var p = m.split('/');
+            return '<option value="'+m+'"'+(AIS.bulan===m?' selected':'')+'>'+
+              (KT_BULAN[Number(p[0])-1]||'?')+' '+p[1]+'</option>';
+          }).join('')+'</optgroup>'
+        : '')+
       '</select>';
   }
   /* Ganti bulan harus ikut memuat ulang tab yang sedang dibuka. Dulu tidak:
@@ -2503,9 +2541,10 @@
     AIS.bulan = v;
     gambarAis();
     if(!v) return;
-    if(AIS.lihat === 'cb')   muatCb();
-    if(AIS.lihat === 'e')    exMuat();
-    if(AIS.lihat === 'siap') siapMuat();
+    if(AIS.lihat === 'cb')     muatCb();
+    if(AIS.lihat === 'e')      exMuat();
+    if(AIS.lihat === 'siap')   siapMuat();
+    if(AIS.lihat === 'shopee') shpMuat();
   }
 
   /* Waktu tab ini pertama dibuka, semua order lama ikut terdaftar sebagai
@@ -2842,10 +2881,26 @@
   /* Nama tab yang mengisi tiap sumber. Yang tidak ada tabnya di hub
      dibiarkan kosong - lebih baik tidak ada tombol daripada tombol yang
      membuka tab yang salah. */
+  /* Tiap baris Kesiapan harus punya pintu. Dulu cuma tiga dari tujuh yang
+     punya tombol, jadi empat baris bisa menyala merah tanpa satu pun jalan
+     keluar dari layar itu - dan yang tidak punya panel sama sekali (OLS, RR)
+     tidak pernah bilang dari mana datangnya.
+
+     Yang tidak punya panel diberi 'catat', bukan tombol. Tombol yang membuka
+     tab kosong lebih buruk daripada satu baris keterangan. */
   var SIAP_TAB = {
-    'COPO': { tab:'copo', tombol:'Isi antreannya' },
-    'CB':   { tab:'cb',   tombol:'Isi akunnya' },
-    'E':    { tab:'form', tombol:'Isi biayanya' }
+    'COPO':   { tab:'copo',   tombol:'Isi antreannya' },
+    'OLS':    { catat:'Dari unduhan Olsera. Di laptop: Impor-Ais.ps1 -Tab OLS -Dari "<berkas>", '+
+                      'lalu Kirim-Ais.ps1 -Tab OLS (pratinjau) dan -Tulis.' },
+    'Shopee': { tab:'shopee', tombol:'Isi tarifnya' },
+    'CB':     { tab:'cb',     tombol:'Isi akunnya' },
+    'E':      { tab:'form',   tombol:'Isi biayanya' },
+    'Sa':     { tab:'form',   tombol:'Isi upahnya' },
+    'SO':     { tab:'form',   tombol:'Isi opnamenya' },
+    'PO':     { tab:'po',     tombol:'Lihat antreannya' },
+    'RR':     { catat:'Ikut antrean order — tidak diisi sendiri. Tiap baris PO yang '+
+                      'ditulis Isi AIS.cmd selalu diikuti satu baris RR.' },
+    'AP':     { tab:'form',   tombol:'Isi hutangnya' }
   };
 
   /* Tombol yang menuju panel formulir sekalian memilih tabnya. Tanpa ini
@@ -2856,7 +2911,8 @@
       FRM.pesan = ''; FRM.pesanBuruk = false;
     }
     aisLihat(tab);
-    if(tab === 'form') frmMuatAntre();
+    if(tab === 'form')   frmMuatAntre();
+    if(tab === 'shopee') shpMuat();
   }
 
   /* Angkanya dibaca dari spesifikasi yang dikirim dari laptop, dan spesifikasi
@@ -2947,10 +3003,15 @@
     else { tanda = '✔'; kelas = 'siap-hijau'; }
 
     var aksi = SIAP_TAB[x.kode];
-    var tombol = (aksi && (x.tanpaAkun || !x.baris))
-      ? '<button class="cbtn mini-x" onclick="siapIsi_(' + "'" + x.kode + "','" + aksi.tab + "'" + ')">' +
-        aksi.tombol + ' →</button>'
-      : '';
+    var tombol = '';
+    if(aksi && (x.tanpaAkun || !x.baris)){
+      if(aksi.tab){
+        tombol = '<button class="cbtn mini-x" onclick="siapIsi_(' + "'" + x.kode + "','" + aksi.tab + "'" + ')">' +
+                 aksi.tombol + ' →</button>';
+      } else if(aksi.catat){
+        tombol = '<span class="ais-x">' + esc(aksi.catat) + '</span>';
+      }
+    }
 
     return '<tr class="'+kelas+'">'+
       '<td class="siap-tanda">'+tanda+'</td>'+
@@ -2963,7 +3024,7 @@
   }
 
   function aisGambarSiap_(){
-    var h = '<div class="osub ais-ket">Tujuh sumber angka laba rugi, dihitung untuk bulan yang dipilih '+
+    var h = '<div class="osub ais-ket">Sepuluh sumber angka laporan, dihitung untuk bulan yang dipilih '+
       'di atas. Yang <b>○</b> belum ada isinya; yang <b>⚠</b> ada barisnya tapi belum berakun — '+
       'baris tanpa akun tetap terhitung di arus kas tapi tidak pernah sampai ke laba rugi, dan itu '+
       'sebab paling sering laba rugi sebulan terbaca nol padahal mutasinya puluhan. '+
@@ -4044,66 +4105,449 @@
     }, 80);
   }
 
-  /* ── menulis antrean ke AIS ──
+  /* ── Shopee · tarif ────────────────────────────────────────────────────────
 
-     Dulu barisnya disalin per blok kolom dari tab CO PO / S / PO, lalu
-     ditempel dari laptop yang memegang berkas Excel. Sekarang hub menulis
-     sendiri ke spreadsheet - dan selalu dua langkah: dilihat dulu apa yang
-     akan dikerjakan, baru ditulis.
+     Tab Shopee BUKAN daftar penjualan - penjualan Shopee masuk di OLS. Dia
+     tabel TARIF: satu baris = satu produk di satu bulan, dan Qty-nya 1 di
+     seluruh 310 baris sejak Januari 2023. Yang dibaca tab lain cuma %Total-nya
+     (Admin + Layanan dibagi HJ Bersih), dirata-rata per bulan di
+     tservicefeeshopee, lalu dipakai OLS buat memotong tiap pesanan Shopee.
+     Bulan yang kosong berarti potongannya NOL - omset Shopee masuk penuh tanpa
+     biaya marketplace sepeser pun, dan tidak ada yang kelihatan salah.
 
-     Bulannya wajib dipilih. Tanpa itu saringan "belum masuk AIS" berisi
-     seluruh order sejak awal - termasuk yang sudah lama diketik tangan di
-     Excel tapi nomornya tidak pernah dicatat di antrean - dan menulisnya
-     berarti ratusan baris kembar. */
-  function aisKeAisTulis(btn){
-    if(!AIS.bulan){
-      alert('Pilih bulannya dulu di kotak bulan di atas.'+String.fromCharCode(10,10)+
-            'Tanpa bulan, saringan ini berisi seluruh order sejak awal — termasuk yang sudah lama '+
-            'ada di AIS tapi nomornya tidak tercatat di antrean. Menulisnya akan menggandakan barisnya.');
+     Dua hal datang dari berkasnya sendiri, bukan dari kode ini:
+
+     1. DAFTAR PRODUKNYA dari penjualan Shopee di tab OLS bulan itu. Menebaknya
+        dari bulan lalu berarti tarif untuk barang yang tidak laku, sementara
+        yang laku tidak punya tarif. Kalau OLS bulan itu masih kosong, daftar
+        bulan contoh dipakai sebagai cadangan - dan itu dibilang di layar,
+        karena urutan yang betul memang OLS dulu, tarif belakangan.
+
+     2. TARIFNYA diturunkan dari bulan terakhir yang sudah terisi: dua baris
+        berharga beda sudah cukup untuk memisahkan bagian persen dari bagian
+        rupiah tetap. Oktober 2026 keluar sebagai 12% x HJ + Rp 1.250 untuk
+        Admin dan 0,5% untuk Layanan, tepat di ketiga barisnya. Jadi begitu
+        satu bulan diisi dari laporan penghasilan Shopee yang asli, bulan
+        sesudahnya ikut tarif asli itu - bukan angka karangan yang menua
+        diam-diam di dalam kode hub.
+
+     Nama produk TIDAK dicocokkan secara mirip-miripan. Nama di OLS bervarian
+     ("Riding Gloves III - Navy - XL") jadi dipotong di pemisah pertama, lalu
+     dicocokkan PERSIS sesudah dinormalkan ke daftar nama yang pernah dipakai
+     tab ini. Yang tidak cocok ditandai "nama baru" dan disodorkan daftar
+     pilihannya - bukan dibetulkan sendiri. Sebabnya jarak-huruf tidak aman di
+     data ini: "Belt II" dan "Belt III" cuma beda satu huruf, begitu juga
+     "Riding Gloves II" dan "Riding Gloves III". Satu salah tebak berarti tarif
+     mendarat di produk yang salah, dan tidak ada yang akan melihatnya. */
+  var SHP = { muat:false, pernah:false, galat:'', bulan:'', contoh:'', dari:'',
+              kolBiaya:[], rumus:{}, kenal:[], baris:[], mati:{}, harga:{}, nama:{},
+              sudah:[], baru:[], catatan:'' };
+
+  function shpMuat(segar){
+    SHP.bulan = AIS.bulan || SHP.bulan || cbBulanIni_();
+    SHP.pernah = true; SHP.galat = '';
+    if(!FRM.spec || segar){
+      SHP.muat = true; gambarAis();
+      frmMuat(function(){ SHP.muat = false; shpSusun_(); });
       return;
     }
-    var baris = aisTampil_().filter(function(b){ return b.status !== 'masuk'; });
-    if(!baris.length){ alert('Tidak ada baris yang belum masuk AIS di saringan ini.'); return; }
-    var ids = baris.map(function(b){ return b.id; });
-    var t = btn.textContent; btn.disabled = true; btn.textContent = 'Memeriksa…';
+    shpSusun_();
+  }
 
-    postJson('aisTulisCoPo', { ids: ids, skuOtomatis: true }, function(res){
-      btn.disabled = false; btn.textContent = t;
-      if(!res || !res.ok){ alert((res&&res.error)||'Gagal memeriksa.'); return; }
-      var p = [];
-      p.push('CO PO  : '+res.coPo.akanDitambah+' baris baru'+
-             (res.coPo.akanDitambah ? ' (No. Order mulai '+(res.coPo.nomorTerakhir+1)+')' : ''));
-      if((res.tambal||[]).length) p.push('Tambal : '+res.tambal.length+' tanggal pada baris yang sudah ada');
-      if(res.s.akanDitambah){
-        p.push('S      : '+res.s.akanDitambah+' SKU baru');
-        (res.s.sku||[]).slice(0,10).forEach(function(x){ p.push('           '+x); });
-      }
-      if(res.po.akanDitambah) p.push('PO     : '+res.po.akanDitambah+' baris ongkos vendor');
-      if(res.rr.akanDitambah) p.push('RR     : '+res.rr.akanDitambah+' baris barang diterima');
-      if((res.lewat||[]).length){
-        p.push('');
-        p.push('Dilewati '+res.lewat.length+':');
-        res.lewat.slice(0,14).forEach(function(x){ p.push('  '+x.id+' — '+x.sebab); });
-        if(res.lewat.length > 14) p.push('  … dan '+(res.lewat.length-14)+' lagi');
-      }
-      if(!res.coPo.akanDitambah && !(res.tambal||[]).length){
-        alert('Tidak ada yang bisa ditulis.'+String.fromCharCode(10,10)+p.join(String.fromCharCode(10)));
+  /* a x harga + b, dari dua baris yang harganya paling jauh di bulan contoh.
+     Satu harga saja tidak bisa memisahkan persen dari rupiah tetap - di situ
+     dianggap persen murni, dan itu dibilang terang-terangan di layar. */
+  function shpRumus_(baris, kolom){
+    var pts = [];
+    (baris || []).forEach(function(r){
+      var h = Number(r.harga);
+      var v = r.biaya ? r.biaya[kolom] : null;
+      if(h > 0 && typeof v === 'number') pts.push([h, v]);
+    });
+    if(!pts.length) return null;
+    var lo = pts[0], hi = pts[0];
+    pts.forEach(function(x){ if(x[0] < lo[0]) lo = x; if(x[0] > hi[0]) hi = x; });
+    if(hi[0] === lo[0]) return { a: lo[1]/lo[0], b: 0, n: pts.length, cocok: pts.length, satuHarga: true };
+    var a = (hi[1] - lo[1]) / (hi[0] - lo[0]);
+    var b = lo[1] - a * lo[0];
+    var cocok = 0;
+    pts.forEach(function(x){ if(Math.abs(a*x[0] + b - x[1]) <= 1) cocok++; });
+    return { a:a, b:b, n:pts.length, cocok:cocok, satuHarga:false };
+  }
+
+  function shpBiaya_(harga, kolom){
+    var r = SHP.rumus[kolom];
+    if(!r || !(harga > 0)) return 0;
+    return Math.round(r.a * harga + r.b);
+  }
+  function shpPeriode_(){ return SHP.bulan ? '01/' + SHP.bulan : ''; }
+  function shpAngka_(v){ return Number(String(v == null ? '' : v).replace(/[^0-9]/g, '')) || 0; }
+  function shpNorm_(x){ return String(x == null ? '' : x).toLowerCase().replace(/[^a-z0-9]+/g, ''); }
+
+  function shpSusun_(){
+    SHP.baris = []; SHP.sudah = []; SHP.rumus = {}; SHP.contoh = ''; SHP.dari = '';
+    SHP.kolBiaya = []; SHP.catatan = ''; SHP.kenal = [];
+    var tb = FRM.spec && FRM.spec.tab ? FRM.spec.tab.Shopee : null;
+    var tf = tb && tb.tarif;
+    if(!tf){
+      SHP.galat = 'Spesifikasi belum punya blok tarif Shopee. Di laptop: Kirim-Spec.ps1 -Kirim.';
+      gambarAis(); return;
+    }
+    var kunci = siapKunci_(SHP.bulan);
+    if(!kunci){ SHP.galat = 'Sebutkan bulannya dulu di kotak bulan di atas.'; gambarAis(); return; }
+    SHP.galat = '';
+    SHP.kolBiaya = (tf.kolomBiaya || []).slice();
+    SHP.catatan = String(tf.catatan || '');
+    SHP.kenal = (tf.namaDikenal || []).slice();
+
+    var per = tf.periode || {};
+    var ada = Object.keys(per).sort().reverse();
+    SHP.sudah = (per[kunci] || []).slice();
+
+    /* Contoh = periode terisi terakhir SEBELUM bulan yang dituju. Bukan yang
+       terakhir saja: mengisi Oktober sesudah November ada isinya berarti
+       contohnya November, dan tarifnya mundur satu bulan tanpa ada yang tahu. */
+    var contoh = '';
+    for(var i = 0; i < ada.length; i++){ if(ada[i] < kunci){ contoh = ada[i]; break; } }
+    if(!contoh){
+      SHP.galat = 'Tidak ada bulan terisi sebelum ' + SHP.bulan + ' yang bisa dijadikan contoh tarif.';
+      gambarAis(); return;
+    }
+    SHP.contoh = contoh;
+    var cb = per[contoh] || [];
+    SHP.kolBiaya.forEach(function(k){ SHP.rumus[k] = shpRumus_(cb, k); });
+
+    // Harga bulan contoh per nama ternormalkan, untuk dibandingkan.
+    var hargaContoh = {};
+    cb.forEach(function(r){ hargaContoh[shpNorm_(r.produk)] = Number(r.harga) || 0; });
+    var sudahNama = {};
+    SHP.sudah.forEach(function(r){ sudahNama[shpNorm_(r.produk)] = 1; });
+    var kenalPeta = {};
+    SHP.kenal.forEach(function(n){ kenalPeta[shpNorm_(n)] = n; });
+
+    var pj = tf.penjualan && tf.penjualan.periode ? tf.penjualan.periode[kunci] : null;
+    if(pj && pj.length){
+      SHP.dari = 'ols';
+      pj.forEach(function(r){
+        var asli = String(r.produk || '').trim();
+        if(!asli) return;
+        var nm = shpNorm_(asli);
+        var kanon = kenalPeta[nm] || '';
+        SHP.baris.push({
+          produk:      kanon || asli,
+          namaAsli:    asli,
+          namaBaru:    !kanon,
+          harga:       Number(r.harga) || 0,
+          hargaContoh: hargaContoh[nm] === undefined ? 0 : hargaContoh[nm],
+          n:           Number(r.n) || 0,
+          lain:        (r.hargaLain || []).length > 1 ? r.hargaLain.slice() : [],
+          sudahAda:    !!sudahNama[nm]
+        });
+      });
+    } else {
+      SHP.dari = 'contoh';
+      cb.forEach(function(r){
+        var pr = String(r.produk || '').trim();
+        if(!pr) return;
+        var nm = shpNorm_(pr);
+        SHP.baris.push({ produk:pr, namaAsli:pr, namaBaru:false,
+                         harga:Number(r.harga)||0, hargaContoh:Number(r.harga)||0,
+                         n:0, lain:[], sudahAda: !!sudahNama[nm] });
+      });
+    }
+    gambarAis();
+  }
+
+  function shpHarga_(i){
+    var v = SHP.harga[i];
+    if(v === undefined || String(v) === '') return Number((SHP.baris[i]||{}).harga) || 0;
+    return shpAngka_(v);
+  }
+  function shpNama_(i){
+    var v = SHP.nama[i];
+    if(v === undefined || String(v).trim() === '') return String((SHP.baris[i]||{}).produk || '').trim();
+    return String(v).trim();
+  }
+  function shpCentang(el){
+    var i = el.getAttribute('data-i');
+    if(el.checked) delete SHP.mati[i]; else SHP.mati[i] = 1;
+    gambarAis();
+  }
+  /* onchange, bukan oninput: menggambar ulang di tiap ketikan membuang fokus
+     dari kotak yang sedang diketik, dan angkanya jadi tidak bisa diketik
+     sampai habis. */
+  function shpUbahHarga(el){ SHP.harga[el.getAttribute('data-i')] = el.value; gambarAis(); }
+  function shpUbahNama(el){ SHP.nama[el.getAttribute('data-i')] = el.value; gambarAis(); }
+  function shpTambah(){ SHP.baru.push({ produk:'', harga:'' }); gambarAis(); }
+  function shpBaruKetik(el){
+    var i = Number(el.getAttribute('data-i'));
+    if(SHP.baru[i]) SHP.baru[i][el.getAttribute('data-k')] = el.value;
+  }
+  function shpBaruUbah(el){ shpBaruKetik(el); gambarAis(); }
+  function shpBaruBuang(el){ SHP.baru.splice(Number(el.getAttribute('data-i')), 1); gambarAis(); }
+  function shpKosongkan(){ SHP.mati = {}; SHP.harga = {}; SHP.nama = {}; SHP.baru = []; gambarAis(); }
+
+  function shpKirim_(){
+    var out = [];
+    SHP.baris.forEach(function(r, i){
+      if(r.sudahAda || SHP.mati[i]) return;
+      var harga = shpHarga_(i), nama = shpNama_(i);
+      if(nama && harga > 0) out.push({ produk: nama, harga: harga });
+    });
+    SHP.baru.forEach(function(b){
+      var pr = String(b.produk || '').trim();
+      var harga = shpAngka_(b.harga);
+      if(pr && harga > 0) out.push({ produk: pr, harga: harga });
+    });
+    return out;
+  }
+
+  /* Angka yang sebenarnya dipakai laporan: rata-rata %Total bulan ini. Itu yang
+     mendarat di tservicefeeshopee, dan itu yang memotong tiap pesanan Shopee di
+     OLS. Jadi dia yang ditampilkan besar, bukan rupiah per barisnya. */
+  function shpRata_(){
+    var k = shpKirim_();
+    if(!k.length) return 0;
+    var j = 0;
+    k.forEach(function(x){
+      var t = 0;
+      SHP.kolBiaya.forEach(function(c){ t += shpBiaya_(x.harga, c); });
+      j += t / x.harga;
+    });
+    return j / k.length;
+  }
+
+  function shpTulis(btn){
+    var k = shpKirim_();
+    if(!k.length){ alert('Belum ada produk yang dicentang, atau harga/namanya masih kosong.'); return; }
+    /* Kunci anti-kembar tab ini Periode + Produk. Dua baris produk sama di satu
+       kiriman berarti yang kedua pasti ditolak penulisnya - lebih baik ketahuan
+       di sini, sebelum ada yang menunggu hasil yang tidak akan datang. */
+    var nama = {};
+    for(var i = 0; i < k.length; i++){
+      var n = shpNorm_(k[i].produk);
+      if(nama[n]){
+        alert('Produk kembar di daftar: ' + k[i].produk + String.fromCharCode(10,10) +
+              'Kunci tab ini Periode + Produk, jadi baris keduanya pasti ditolak. Buang dulu salah satu.');
         return;
       }
-      if(!confirm('Tulis ke spreadsheet AIS?'+String.fromCharCode(10,10)+p.join(String.fromCharCode(10)))) return;
-
-      btn.disabled = true; btn.textContent = 'Menulis…';
-      postJson('aisTulisCoPo', { ids: ids, skuOtomatis: true, tulis: true }, function(r2){
-        btn.disabled = false; btn.textContent = t;
-        if(!r2 || !r2.ok){ alert((r2&&r2.error)||'Gagal menulis.'); return; }
-        alert('Selesai.'+String.fromCharCode(10,10)+
-              'CO PO  : '+(r2.coPo.ditulis||0)+' baris'+
-                (r2.coPo.nomorMulai ? ' (No. Order '+r2.coPo.nomorMulai+' ke atas)' : '')+String.fromCharCode(10)+
-              'Tambal : '+(r2.ditambal||0)+' tanggal'+String.fromCharCode(10)+
-              'S '+(r2.s.ditulis||0)+' · PO '+(r2.po.ditulis||0)+' · RR '+(r2.rr.ditulis||0));
-        muatAis();
-      }, 160);
+      nama[n] = 1;
+    }
+    var kirim = k.map(function(x){
+      var nilai = { 'Periode': shpPeriode_(), 'Produk': x.produk,
+                    'HJ Satuan': String(x.harga), 'Qty': '1', 'Diskon': '0' };
+      SHP.kolBiaya.forEach(function(c){ nilai[c] = String(shpBiaya_(x.harga, c)); });
+      return nilai;
+    });
+    var L = String.fromCharCode(10);
+    if(!confirm('Masukkan ' + kirim.length + ' baris tarif Shopee periode ' + shpPeriode_() + ' ke antrean?' + L + L +
+                'Daftar produknya dari ' + (SHP.dari === 'ols' ? 'penjualan Shopee di OLS bulan ini' :
+                  'bulan contoh ' + SHP.contoh + ' (OLS bulan ini masih kosong)') + '.' + L +
+                'Tarifnya diturunkan dari ' + SHP.contoh + '. Rata-rata %Total: ' +
+                (shpRata_()*100).toFixed(4) + '% — itu yang akan dipakai OLS memotong pesanan Shopee bulan ini.' + L + L +
+                'Belum masuk AIS. Yang memindahkannya Isi AIS.cmd di laptop, dan baris yang ' +
+                'kuncinya sudah ada tidak akan ditulis dua kali.')) return;
+    var t = btn.textContent; btn.disabled = true; btn.textContent = 'Menyimpan…';
+    postJson('aisAntreTambah', { tab:'Shopee', jenis:'baru', baris:kirim }, function(res){
+      btn.disabled = false; btn.textContent = t;
+      if(!res || !res.ok){ alert((res&&res.error)||'Gagal menyimpan ke antrean.'); return; }
+      shpKosongkan();
+      alert((res.ditambah||kirim.length) + ' baris masuk antrean.' + L + L +
+            'Belum masuk AIS — dobel-klik Isi AIS.cmd di laptop untuk memindahkannya.');
+      gambarAis();
+      if(FRM.tab === 'Shopee') frmMuatAntre();
     }, 80);
+  }
+
+  function aisGambarShp_(){
+    var h = '<div class="osub ais-ket">Sheet <b>Shopee</b>. Ini <b>bukan</b> daftar penjualan — '+
+      'penjualan Shopee masuk di OLS. Tab ini tabel <b>tarif</b>: satu baris satu produk satu bulan, '+
+      'Qty selalu 1. Yang dipakai laporan cuma <b>%Total</b>-nya, dirata-rata per bulan, lalu OLS '+
+      'memotong tiap pesanan Shopee dengan persen itu. Bulan yang kosong berarti potongannya '+
+      '<b>nol</b> — omset Shopee masuk penuh tanpa biaya marketplace sepeser pun, dan tidak ada '+
+      'yang kelihatan salah di laporannya.<br>'+
+      'Daftar produknya dari <b>penjualan Shopee di OLS</b> bulan itu; tarifnya <b>diturunkan dari '+
+      'bulan terakhir yang sudah terisi</b> di berkas AIS. Dua-duanya dari berkasnya sendiri, bukan '+
+      'ditulis di hub — jadi kalau satu bulan kamu isi dari laporan penghasilan Shopee yang asli, '+
+      'bulan sesudahnya ikut tarif asli itu sendiri.</div>';
+
+    h += '<div class="ais-salin">'+
+      '<button class="cbtn" onclick="shpMuat(1)" title="Tarik ulang titipan spesifikasi dari laptop">'+
+        '↻ Muat tarif'+(AIS.bulan ? ' ('+esc(AIS.bulan)+')' : '')+'</button>'+
+      ((SHP.baris.length || SHP.baru.length)
+        ? '<button class="cbtn" onclick="shpTambah()" title="Produk yang laku bulan ini tapi tidak ada di daftar">+ Produk</button>'+
+          '<button class="cbtn" onclick="shpKosongkan()" title="Batalkan semua perubahan yang belum dikirim">↺ Kosongkan</button>'+
+          '<button class="cbtn" onclick="shpTulis(this)" title="Masuk antrean dulu. Yang memindahkannya ke berkas AIS: Isi AIS.cmd di laptop.">→ Masukkan ke antrean</button>'
+        : '')+
+      '<span class="kt-info">'+(SHP.muat ? 'memuat…' : (SHP.galat
+        ? '<span style="color:#d97a7a">'+esc(SHP.galat)+'</span>'
+        : (SHP.pernah
+            ? 'periode '+esc(shpPeriode_())+(SHP.contoh ? ' · tarif dari '+esc(SHP.contoh) : '')+
+              (FRM.dikirim ? ' · berkas AIS per '+esc(FRM.dikirim) : '')
+            : 'belum dimuat')))+'</span>'+
+    '</div>';
+
+    if(SHP.muat)    return h + '<div class="kt-kosong">Mengambil titipan spesifikasi dari laptop…</div>';
+    if(SHP.galat)   return h + '<div class="kt-kosong">'+esc(SHP.galat)+'</div>';
+    if(!SHP.pernah) return h + '<div class="kt-kosong">Pilih bulannya di atas, lalu tekan Muat tarif.</div>';
+
+    var rum = SHP.kolBiaya.map(function(c){
+      var r = SHP.rumus[c];
+      if(!r) return '<li><b>'+esc(c)+'</b>: tidak bisa diturunkan — bulan contohnya tidak punya angka '+esc(c)+'.</li>';
+      var pst = (r.a*100).toFixed(4).replace(/0+$/,'').replace(/\.$/,'');
+      var txt = pst+'% × HJ Satuan'+(Math.abs(r.b) >= 1 ? ' + '+rp(Math.round(r.b)) : '');
+      var cat = r.satuHarga
+        ? ' <span class="ais-x">cuma satu harga di bulan contoh, jadi bagian rupiah tetapnya tidak bisa dipisah — dianggap persen murni</span>'
+        : (r.cocok === r.n
+            ? ' <span class="ais-x">pas di '+r.n+'/'+r.n+' baris bulan contoh</span>'
+            : ' <span style="color:#d9a07a">cuma pas di '+r.cocok+'/'+r.n+' baris bulan contoh — bulan itu campur beberapa tarif, periksa angkanya dulu</span>');
+      return '<li><b>'+esc(c)+'</b> = '+txt+cat+'</li>';
+    }).join('');
+
+    var kirim = shpKirim_();
+    var nBaru = 0, nBeda = 0;
+    SHP.baris.forEach(function(r, i){
+      if(r.sudahAda || SHP.mati[i]) return;
+      if(r.namaBaru && shpNorm_(shpNama_(i)) === shpNorm_(r.namaAsli)) nBaru++;
+      var hc = Number(r.hargaContoh) || 0, hh = shpHarga_(i);
+      if(hc > 0 && hh > 0 && Math.abs(hh - hc) / hc > 0.02) nBeda++;
+    });
+
+    h += '<div class="osub ais-ket">'+
+      (SHP.dari === 'ols'
+        ? 'Daftar produk dari <b>penjualan Shopee di OLS periode '+esc(shpPeriode_())+'</b>.'
+        : '<b>OLS bulan ini belum ada penjualan Shopee-nya</b>, jadi daftarnya memakai bulan contoh '+
+          esc(SHP.contoh)+' sebagai cadangan. Urutan yang betul OLS dulu — isi OLS bulan ini, '+
+          'muat ulang panel ini, baru daftarnya tepat.')+
+      '<br>Tarif turunan dari <b>'+esc(SHP.contoh)+'</b>:'+
+      '<ul style="margin:4px 0 0 18px;padding:0">'+rum+'</ul>'+
+      (kirim.length
+        ? '<div style="margin-top:6px">'+kirim.length+' produk akan dikirim · rata-rata <b>%Total '+
+          (shpRata_()*100).toFixed(4)+'%</b> — itu yang mendarat di Service Fee Rate bulan ini.</div>'
+        : '<div style="margin-top:6px">Belum ada produk yang akan dikirim.</div>')+
+      (nBaru ? '<div class="cb-hati" style="margin-top:6px"><b>'+nBaru+' nama belum pernah dipakai tab ini.</b> '+
+               'Nama di OLS kadang salah ketik ("Ridig Gloves VIII"), dan nama baru berarti baris baru yang '+
+               'kembar dengan yang lama. Betulkan di kotak namanya — daftar nama lama ada di dalamnya.</div>' : '')+
+      (nBeda ? '<div class="cb-hati" style="margin-top:6px"><b>'+nBeda+' harga beda dari bulan contoh.</b> '+
+               'Harga di OLS kadang bukan harga satuan — pesanan dua potong tercatat qty 1 berharga ganda. '+
+               'Periksa yang bertanda.</div>' : '')+
+      (SHP.sudah.length
+        ? '<div style="margin-top:6px"><b>'+SHP.sudah.length+' baris periode '+esc(shpPeriode_())+
+          ' sudah ada di AIS</b> ('+esc(SHP.sudah.map(function(r){ return r.produk; }).slice(0,6).join(', '))+
+          (SHP.sudah.length > 6 ? ', …' : '')+'). Yang sudah ada tidak ditawarkan lagi.</div>'
+        : '')+
+      '</div>';
+
+    h += '<datalist id="shpNamaOpsi">'+
+      SHP.kenal.map(function(n){ return '<option value="'+esc(n)+'"></option>'; }).join('')+
+      '</datalist>';
+
+    h += '<div class="table-scroll"><table class="mini ais-tab"><thead><tr>'+
+      '<th style="width:34px">Isi</th>'+
+      '<th style="min-width:210px">Produk <span class="ais-x">C</span></th>'+
+      '<th class="num">HJ Satuan <span class="ais-x">E</span></th>'+
+      SHP.kolBiaya.map(function(c){ return '<th class="num">'+esc(c)+'</th>'; }).join('')+
+      '<th class="num">%Total</th><th></th>'+
+    '</tr></thead><tbody>';
+
+    h += SHP.baris.map(function(r, i){
+      var harga = shpHarga_(i), nama = shpNama_(i);
+      var pakai = !r.sudahAda && !SHP.mati[i] && harga > 0 && nama;
+      var jum = 0;
+      var sel = SHP.kolBiaya.map(function(c){
+        var v = shpBiaya_(harga, c); jum += v;
+        return '<td class="num">'+(harga > 0 ? rp(v) : '—')+'</td>';
+      }).join('');
+      var hc = Number(r.hargaContoh) || 0;
+      var beda = hc > 0 && harga > 0 && Math.abs(harga - hc) / hc > 0.02;
+      var masihBaru = r.namaBaru && shpNorm_(nama) === shpNorm_(r.namaAsli);
+      var catat = [];
+      if(r.sudahAda) catat.push('sudah di AIS');
+      else {
+        if(SHP.dari === 'ols' && r.n) catat.push(r.n+' pesanan');
+        else catat.push('dari '+SHP.contoh);
+        if(masihBaru) catat.push('<b style="color:#d9a07a">nama baru</b>');
+        if(beda) catat.push('<b style="color:#d9a07a">contoh '+rp(hc)+'</b>');
+        if(r.lain.length) catat.push('<span title="harga lain di OLS bulan ini">'+r.lain.length+' harga</span>');
+      }
+      return '<tr'+(r.sudahAda ? ' class="ais-sudah"' : (pakai ? '' : ' style="opacity:.45"'))+'>'+
+        '<td>'+(r.sudahAda
+          ? '✔'
+          : '<input type="checkbox" data-i="'+i+'" onchange="shpCentang(this)"'+(SHP.mati[i] ? '' : ' checked')+'>')+'</td>'+
+        '<td>'+(r.sudahAda
+          ? esc(r.produk)
+          : '<input class="ais-in" list="shpNamaOpsi" data-i="'+i+'" value="'+esc(nama)+
+            '" onchange="shpUbahNama(this)" style="width:98%'+(masihBaru ? ';border-color:#d9a07a' : '')+'">'+
+            (r.namaAsli !== nama ? '<div class="ais-x">OLS: '+esc(r.namaAsli)+'</div>' : ''))+'</td>'+
+        '<td class="num">'+(r.sudahAda
+          ? rp(r.harga)
+          : '<input class="ais-in num" data-i="'+i+'" value="'+esc(harga || '')+
+            '" onchange="shpUbahHarga(this)" style="width:92px;text-align:right'+(beda ? ';border-color:#d9a07a' : '')+'">')+'</td>'+
+        sel+
+        '<td class="num">'+(harga > 0 ? (jum/harga*100).toFixed(4)+'%' : '—')+'</td>'+
+        '<td class="ais-x">'+catat.join(' · ')+'</td>'+
+      '</tr>';
+    }).join('');
+
+    h += SHP.baru.map(function(b, i){
+      var harga = shpAngka_(b.harga);
+      var jum = 0;
+      var sel = SHP.kolBiaya.map(function(c){
+        var v = shpBiaya_(harga, c); jum += v;
+        return '<td class="num">'+(harga > 0 ? rp(v) : '—')+'</td>';
+      }).join('');
+      return '<tr>'+
+        '<td>+</td>'+
+        '<td><input class="ais-in" list="shpNamaOpsi" data-i="'+i+'" data-k="produk" value="'+esc(b.produk)+
+            '" oninput="shpBaruKetik(this)" placeholder="nama produk seperti di tab Shopee" style="width:98%"></td>'+
+        '<td class="num"><input class="ais-in num" data-i="'+i+'" data-k="harga" value="'+esc(b.harga)+
+            '" onchange="shpBaruUbah(this)" style="width:92px;text-align:right"></td>'+
+        sel+
+        '<td class="num">'+(harga > 0 ? (jum/harga*100).toFixed(4)+'%' : '—')+'</td>'+
+        '<td><button class="cbtn mini-x" data-i="'+i+'" onclick="shpBaruBuang(this)">buang</button></td>'+
+      '</tr>';
+    }).join('');
+
+    h += '</tbody></table></div>';
+    return h;
+  }
+
+  /* ── baris order: siapa yang menulisnya ──
+
+     Dulu di sini ada tombol "→ Tulis ke AIS" dan fungsi aisKeAisTulis: dia
+     memanggil aisTulisCoPo, yang menulis ke salinan AIS di Google Sheets.
+     Salinan itu ditinggalkan 7 Desember 2026, jadi aksinya dimatikan di
+     postJson - tapi pesan matinya menyuruh orang ke tab "Isian · formulir",
+     dan tab itu tidak punya CO PO sama sekali. Tombol yang mati sambil
+     menunjuk ke tempat yang salah lebih buruk daripada tidak ada tombol.
+
+     Jalan yang betulan sudah ada, dan bukan lewat hub: Isi AIS.cmd di laptop
+     menarik antrean order ini sendiri, lalu mengisi empat tab sekaligus - S
+     (kalau SKU-nya baru), PO, RR dan CO PO - langsung ke berkas Dropbox.
+     Nomor urutnya diambil dari nomor tertinggi yang sudah ada di berkasnya.
+
+     Jadi tombolnya sekarang menerangkan itu, dan menyebut berapa baris yang
+     siap, bukan menjanjikan tulisan yang tidak akan terjadi. */
+  function aisCaraTulis(){
+    var tampil = aisTampil_();
+    var siap = [], tanpaSku = [];
+    tampil.forEach(function(b){
+      if(b.status === 'masuk') return;
+      if(String(b.abaikan || '').trim()) return;
+      if(String(b.sku || '').trim()) siap.push(b); else tanpaSku.push(b);
+    });
+    var L = String.fromCharCode(10);
+    alert('Baris order tidak ditulis dari hub.' + L + L +
+      'Yang menulisnya: dobel-klik "Isi AIS.cmd" di laptop. Dia menarik antrean ini sendiri, ' +
+      'lalu mengisi empat tab sekaligus — S (kalau SKU-nya baru), PO, RR dan CO PO. ' +
+      'No. PO, No. RR dan No. Order diambil dari nomor tertinggi yang sudah ada di berkasnya, ' +
+      'jadi tidak akan kembar.' + L + L +
+      'Di saringan ini' + (AIS.bulan ? ' (bulan ' + AIS.bulan + ')' : ' (semua bulan)') + ':' + L +
+      '  siap diproses : ' + siap.length + ' baris' + L +
+      '  belum ada SKU : ' + tanpaSku.length + ' baris — tidak ikut sampai kolom SKU-nya diisi' +
+      (tanpaSku.length ? L + L + 'Yang belum ada SKU: ' +
+        tanpaSku.slice(0, 8).map(function(b){ return b.id; }).join(', ') +
+        (tanpaSku.length > 8 ? ', …' : '') : ''));
   }
 
   function aisUbah(el){
