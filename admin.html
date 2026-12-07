@@ -3611,12 +3611,14 @@
      membaca berkas Dropbox-nya langsung - dan pilihannya pulang lewat antrean
      yang sama dengan formulir. Tampilan dan cara mengisinya tidak berubah;
      yang berubah dari mana datangnya dan ke mana perginya. */
-  function muatCb(){
+  function muatCb(segar){
     CB.bulan = AIS.bulan || CB.bulan || cbBulanIni_();
     CB.pernah = true; CB.galat = '';
     /* Ganti bulan tidak menarik ulang: satu titipan memuat baris semua bulan,
-       yang berubah cuma saringannya. Tombol Muat yang menarik ulang. */
-    if(!FRM.spec){
+       yang berubah cuma saringannya. Tombol Muat yang menarik ulang - dan dia
+       HARUS menarik ulang: sesudah Isi AIS.cmd jalan, laptop mengirim titipan
+       baru, dan yang di tangan layar sudah menunjukkan keadaan sebelumnya. */
+    if(!FRM.spec || segar){
       CB.muat = true; gambarAis();
       frmMuat(function(){ CB.muat = false; cbSusun_(); });
       return;
@@ -3803,7 +3805,7 @@
         : '');
 
     h += '<div class="ais-salin">'+
-      '<button class="cbtn" onclick="muatCb()" title="Baca ulang sheet CB untuk bulan yang dipilih di atas">'+
+      '<button class="cbtn" onclick="muatCb(1)" title="Tarik ulang titipan dari laptop untuk bulan yang dipilih di atas">'+
         '↻ Muat dari CB'+(AIS.bulan ? ' ('+esc(AIS.bulan)+')' : '')+'</button>'+
       (CB.baris.length
         ? '<button class="cbtn" onclick="cbUsulSemua()" title="Pakai usulan teratas untuk tiap baris yang belum berakun. Pencairan marketplace dilewati — itu harus dilihat sendiri.">⌁ Pakai semua usulan</button>'+
@@ -4038,6 +4040,7 @@
       alert((res.ditambah||kirim.length)+' baris masuk antrean.'+String.fromCharCode(10,10)+
             'Belum masuk AIS — dobel-klik Isi AIS.cmd di laptop untuk memindahkannya.');
       gambarAis();
+      if(FRM.tab === 'CB') frmMuatAntre();
     }, 80);
   }
 
