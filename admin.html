@@ -4468,7 +4468,11 @@
         else catat.push('dari '+SHP.contoh);
         if(masihBaru) catat.push('<b style="color:#d9a07a">nama baru</b>');
         if(beda) catat.push('<b style="color:#d9a07a">contoh '+rp(hc)+'</b>');
-        if(r.lain.length) catat.push('<span title="harga lain di OLS bulan ini">'+r.lain.length+' harga</span>');
+        /* Harga yang dipakai itu MODUS - harga yang paling sering muncul di OLS
+           bulan itu. Kalau produknya pernah didiskon, ada beberapa harga, dan
+           yang terbanyak belum tentu yang dimaksud. Jadi semuanya disebut. */
+        if(r.lain.length) catat.push('<span title="harga lain di OLS bulan ini: '+
+          esc(r.lain.map(function(x){ return rp(x); }).join(', '))+'">'+r.lain.length+' harga</span>');
       }
       return '<tr'+(r.sudahAda ? ' class="ais-sudah"' : (pakai ? '' : ' style="opacity:.45"'))+'>'+
         '<td>'+(r.sudahAda
