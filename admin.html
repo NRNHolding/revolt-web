@@ -763,6 +763,27 @@
     .frm-tabel th,.frm-tabel td{text-align:left;padding:6px 9px;border-bottom:1px solid #22221a;vertical-align:top}
     .frm-tabel th{color:#8a8a7c;font-weight:500}
     .frm-kecil{color:#6a6a5c;white-space:nowrap}
+    /* ── Kasir · OLS ── */
+    .ksr-detail{margin:0 0 14px;font-size:11.5px;color:#9a9a8c}
+    .ksr-detail summary{cursor:pointer;margin:0 0 10px}
+    .ksr-pilih{background:#13130d;border:1px solid #2a2a22;border-radius:8px;padding:10px;margin:0 0 14px}
+    .ksr-cari{margin:0 0 10px}
+    .ksr-chips{display:flex;flex-wrap:wrap;gap:6px}
+    .ksr-v{background:#1d1d14;border:1px solid #33332a;color:#d8d8c8;border-radius:5px;padding:4px 8px;
+      font:inherit;font-size:11.5px;cursor:pointer;white-space:nowrap}
+    .ksr-v:hover{border-color:#6a6a3c;color:#f0ecd8}
+    .ksr-daftar{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:6px}
+    .ksr-p{display:flex;flex-direction:column;align-items:flex-start;gap:2px;text-align:left;background:#1a1a12;
+      border:1px solid #2a2a22;border-radius:6px;padding:7px 9px;color:#e8e4d0;font:inherit;font-size:12px;cursor:pointer}
+    .ksr-p span{font-size:10.5px;color:#8a8a7c}
+    .ksr-p:hover{border-color:#6a6a3c}
+    .ksr-produk-judul{display:flex;align-items:center;gap:8px;margin:0 0 8px;flex-wrap:wrap}
+    .ksr-kisi{border-collapse:collapse;font-size:11.5px}
+    .ksr-kisi th,.ksr-kisi td{padding:4px 6px;text-align:left;border-bottom:1px solid #22221a}
+    .ksr-kisi th{color:#8a8a7c;font-weight:500}
+    .ksr-warna{color:#d8d8c8;white-space:nowrap}
+    .ksr-keranjang td{vertical-align:middle}
+    .ksr-total td{border-top:1px solid #3a3a2e;color:#e8e4d0}
     .ais-saring,.ais-cari{background:#17170f;border:1px solid #2a2a22;color:#d8d8c8;border-radius:6px;
       padding:5px 8px;font:inherit;font-size:11.5px}
     .ais-cari{min-width:190px}
@@ -2135,7 +2156,8 @@
     var el = document.getElementById('aisBody'); if(!el) return;
     var baris = aisTampil_().filter(function(b){
       if(AIS.lihat === 'cb' || AIS.lihat === 'siap' || AIS.lihat === 'e' ||
-         AIS.lihat === 'stok' || AIS.lihat === 'form' || AIS.lihat === 'shopee') return true;
+         AIS.lihat === 'stok' || AIS.lihat === 'form' || AIS.lihat === 'shopee' ||
+         AIS.lihat === 'kasir') return true;
       return aisPunyaLembar_(b, AIS.lihat);
     });
     var jum = { belum:0, masuk:0, abaikan:0 };
@@ -2150,7 +2172,7 @@
 
     var h = '<div class="ais-atas">'+
       '<div class="ais-lihat">'+
-        [['siap','Kesiapan'],['copo','CO PO'],['s','S · SKU'],['po','PO'],['form','Isian · formulir'],['stok','Stok · opname'],['cb','CB · akun bank'],['e','E · biaya'],['shopee','Shopee · tarif']].map(function(v){
+        [['siap','Kesiapan'],['copo','CO PO'],['kasir','Kasir · OLS'],['s','S · SKU'],['po','PO'],['form','Isian · formulir'],['stok','Stok · opname'],['cb','CB · akun bank'],['e','E · biaya'],['shopee','Shopee · tarif']].map(function(v){
           return '<button class="ais-tab'+(AIS.lihat===v[0]?' on':'')+'" data-v="'+v[0]+'" onclick="aisLihat(this.getAttribute(\'data-v\'))">'+v[1]+'</button>';
         }).join('')+
       '</div>'+
@@ -2224,6 +2246,11 @@
     if(AIS.lihat === 'stok'){
       el.innerHTML = h + aisGambarStok_();
       if(!STK.pernah && !STK.muat) stkMuat();
+      return;
+    }
+    if(AIS.lihat === 'kasir'){
+      el.innerHTML = h + aisGambarKasir_();
+      if(!KSR.pernah) ksrMuat();
       return;
     }
     if(AIS.lihat === 'shopee'){
@@ -2890,8 +2917,7 @@
      tab kosong lebih buruk daripada satu baris keterangan. */
   var SIAP_TAB = {
     'COPO':   { tab:'copo',   tombol:'Isi antreannya' },
-    'OLS':    { catat:'Dari unduhan Olsera. Di laptop: Impor-Ais.ps1 -Tab OLS -Dari "<berkas>", '+
-                      'lalu Kirim-Ais.ps1 -Tab OLS (pratinjau) dan -Tulis.' },
+    'OLS':    { tab:'kasir',  tombol:'Isi penjualannya' },
     'Shopee': { tab:'shopee', tombol:'Isi tarifnya' },
     'CB':     { tab:'cb',     tombol:'Isi akunnya' },
     'E':      { tab:'form',   tombol:'Isi biayanya' },
@@ -3162,7 +3188,8 @@
 
   /* Hanya tab yang memang diisi tangan. Yang 'hub-order' sudah punya panelnya
      sendiri (CO PO, S, PO); yang 'admin' diketik langsung di Excel; yang
-     'unduhan' datang dari berkas export, bukan diketik baris demi baris. */
+     'unduhan' datang dari berkas export, bukan diketik baris demi baris. OLS
+     punya panelnya sendiri: Kasir. */
   function frmTabBisa_(){
     if(!FRM.spec || !FRM.spec.tab) return [];
     var out = [];
@@ -4104,6 +4131,522 @@
       gambarAis();
       if(FRM.tab === 'CB') frmMuatAntre();
     }, 80);
+  }
+
+  /* ── Kasir · penjualan OLS ──────────────────────────────────────────────────
+     Semua penjualan tab OLS - Shopee, Tokopedia, WA, walk-in, event - masuk
+     lewat sini. Produknya DIPILIH dari master SKU (tab S, tabel mStock) yang
+     ikut dikirim di spesifikasi; kodenya tidak pernah diketik. Kode yang tidak
+     ada di master tidak bisa dipilih, jadi tidak bisa salah ketik - dan
+     Isi-AIS.ps1 memeriksanya sekali lagi sebelum menulis.
+
+     Kenapa ini ada: sepuluh bulan baris OLS diketik/di-copas tangan, dan
+     enam bulan terakhir saja ada empat kode terjual yang tidak pernah ada di
+     tab S - misalnya RGG-4-YLM-1-L1, padahal master menulisnya
+     RRG-4-YWM-1-L1. Penjualannya tercatat, HPP-nya nol (VLOOKUP ke mStock
+     gagal), dan tidak ada yang melihat.
+
+     Hati-hati menyebut "salah ketik" dari bentuknya saja: master sendiri
+     memakai RRG-4 untuk Riding Gloves IV warna White dan Yellow Mustard, dan
+     itu kode yang sah. Yang menentukan cuma: ada di mStock atau tidak.
+
+     Custom dan pre-order TIDAK lewat sini - itu tetap CO PO.
+
+     Yang disimpan cuma masuk ANTREAN. Yang menulis ke berkas AIS: Isi AIS.cmd
+     di laptop. */
+  var KSR = { idx:null, pernah:false, cari:'', produk:'', kepala:{}, keranjang:[],
+              antre:[], antreMuat:false, simpan:false, pesan:'', pesanBuruk:false };
+
+  function ksrDef_(){ return (FRM.spec && FRM.spec.tab && FRM.spec.tab.OLS) || null; }
+  function ksrKasir_(){ var d = ksrDef_(); return (d && d.kasir) || null; }
+  function ksrHariIni_(){
+    var n = new Date();
+    return n.getFullYear()+'-'+('0'+(n.getMonth()+1)).slice(-2)+'-'+('0'+n.getDate()).slice(-2);
+  }
+  function ksrRp_(x){ return (Math.round(Number(x)||0)).toLocaleString('id-ID'); }
+
+  /* Angka dari isian: "Rp 499.000", "499000", "11,5". Pemisah terakhir yang
+     diikuti 1-2 digit itu desimal; ribuan selalu bergrup tiga. Sama persis
+     dengan ConvertTo-AisAngka di laptop - dua pembaca yang beda aturan
+     berarti layar menunjukkan angka yang lain dari yang ditulis. */
+  function ksrAngka_(v){
+    var t = String(v == null ? '' : v).trim().replace(/^(rp\.?|idr)\s*/i, '').replace(/\s+/g, '');
+    if(!t) return NaN;
+    var m = t.match(/^(.*)[.,](\d{1,2})$/), des = '';
+    if(m && /^\d/.test(m[1])){ t = m[1]; des = m[2]; }
+    t = t.replace(/[.,]/g, '');
+    if(!/^\d+$/.test(t)) return NaN;
+    return Number(t) + (des ? Number(des) / Math.pow(10, des.length) : 0);
+  }
+
+  function ksrMuat(segar){
+    KSR.pernah = true;
+    if(!FRM.spec || segar){
+      frmMuat(function(){ ksrSiapkan_(); ksrMuatAntre(); });
+      return;
+    }
+    ksrSiapkan_(); ksrMuatAntre();
+  }
+
+  function ksrSiapkan_(){
+    var ks = ksrKasir_();
+    KSR.idx = null;
+    if(ks && ks.katalog && ks.katalog.length){
+      var produk = [], sku = {};
+      ks.katalog.forEach(function(p){
+        var it = { nama:String(p[0]), kat:String(p[1] || ''), varian:[] };
+        (p[2] || []).forEach(function(x){
+          var o = { sku:String(x[0]), warna:String(x[1] || ''), ukuran:String(x[2] || ''),
+                    harga:(typeof x[3] === 'number' ? x[3] : null), produk:it.nama };
+          it.varian.push(o);
+          sku[o.sku.toUpperCase()] = o;
+        });
+        it.cari = (it.nama+' '+it.kat+' '+it.varian.map(function(o){ return o.sku+' '+o.warna; }).join(' ')).toLowerCase();
+        produk.push(it);
+      });
+      KSR.idx = { produk:produk, sku:sku };
+    }
+    if(!KSR.kepala.tgl) KSR.kepala.tgl = ksrHariIni_();
+    gambarAis();
+  }
+
+  function ksrMuatAntre(){
+    KSR.antreMuat = true; gambarAis();
+    jsonp(WEB_APP_URL+'?page=admin&action=aisAntreList&tab=OLS&key='+encodeURIComponent(ADMIN_KEY)+'&_='+Date.now(),
+      function(res){
+        KSR.antreMuat = false;
+        KSR.antre = (res && res.ok && res.baris) ? res.baris : [];
+        gambarAis();
+      });
+  }
+
+  /* Hasil pencarian digambar ke kotaknya sendiri, bukan seluruh panel -
+     menggambar ulang semuanya di tiap ketikan membuang kursor dari kotak cari. */
+  function ksrCari(el){
+    KSR.cari = el.value; KSR.produk = '';
+    var box = document.getElementById('ksrHasil');
+    if(box) box.innerHTML = ksrGambarHasil_();
+  }
+  function ksrPilihProduk(el){
+    KSR.produk = el.getAttribute('data-p') || '';
+    var box = document.getElementById('ksrHasil');
+    if(box) box.innerHTML = ksrGambarHasil_();
+  }
+
+  function ksrTambah(sku){
+    var o = KSR.idx && KSR.idx.sku[String(sku).toUpperCase()];
+    if(!o) return;
+    for(var i = 0; i < KSR.keranjang.length; i++){
+      if(KSR.keranjang[i].sku === o.sku){
+        KSR.keranjang[i].qty = (ksrAngka_(KSR.keranjang[i].qty) || 0) + 1;
+        gambarAis(); return;
+      }
+    }
+    var h = (o.harga != null) ? String(o.harga) : '';
+    KSR.keranjang.push({ sku:o.sku, produk:o.produk, warna:o.warna, ukuran:o.ukuran,
+                         qty:1, harga:h, hargaMaster:o.harga, bayar:h });
+    gambarAis();
+  }
+  function ksrBuang(el){
+    KSR.keranjang.splice(+el.getAttribute('data-i'), 1); gambarAis();
+  }
+  function ksrKosongkanKeranjang(){
+    KSR.keranjang = []; KSR.pesan = ''; gambarAis();
+  }
+
+  /* Isian TIDAK menggambar ulang panel. Menggambar ulang di 'change' membuat
+     klik pertama ke tombol "Masukkan" hilang: change jalan waktu tombolnya
+     ditekan, panelnya diganti, dan klik mendarat di tombol yang sudah tidak
+     ada. Jadi angka-angkanya diperbarui di tempat lewat ksrSegarkan_().
+     Yang menggambar ulang cuma pilihan sumber - dia mengubah medan apa saja
+     yang tampil.
+
+     Dibayar mengikuti harga selama keduanya masih sama - harga dibetulkan,
+     barang tanpa diskon tidak tiba-tiba punya diskon. */
+  function ksrUbahBaris(el){
+    var i = +el.getAttribute('data-i'), b = KSR.keranjang[i]; if(!b) return;
+    var k = el.getAttribute('data-k');
+    if(k === 'harga' && String(b.bayar) === String(b.harga)){
+      b.bayar = el.value;
+      var lain = document.querySelector('input[data-i="'+i+'"][data-k="bayar"]');
+      if(lain) lain.value = el.value;
+    }
+    b[k] = el.value;
+    ksrSegarkan_();
+  }
+  function ksrUbahKepala(el, gambar){
+    KSR.kepala[el.getAttribute('data-k')] = el.value;
+    if(gambar) gambarAis(); else ksrSegarkan_();
+  }
+
+  function ksrIsi_(id, html){ var e = document.getElementById(id); if(e) e.innerHTML = html; }
+
+  function ksrSelBaris_(b, r){
+    if(r.salah) return { d:'<span style="color:#d97a7a">'+esc(r.salah)+'</span>', j:'', s:'', beda:'' };
+    var wajibNo = ((ksrKasir_() || {}).wajibNomor || []).indexOf(String(KSR.kepala.sumber || '')) >= 0;
+    return {
+      d: r.diskon ? 'Rp '+ksrRp_(r.diskon)+' <span class="frm-kecil">('+r.pct+'%)</span>' : '—',
+      j: (r.jenis === 'Employee' && wajibNo)
+           ? '<span style="color:#c9a227" title="Rumus Sales Type di Excel: diskon persis 50% = Employee">Employee ⚠</span>'
+           : esc(r.jenis),
+      s: 'Rp '+ksrRp_(r.subtotal),
+      beda: (b.hargaMaster != null && r.harga !== b.hargaMaster) ? 'master: Rp '+ksrRp_(b.hargaMaster) : ''
+    };
+  }
+  function ksrTotal_(p){
+    var t = { qty:0, gross:0, diskon:0, nett:0 };
+    p.hit.forEach(function(r){
+      if(r.salah) return;
+      t.qty += r.qty; t.gross += r.qty*r.harga; t.diskon += r.qty*r.diskon; t.nett += r.subtotal;
+    });
+    return t;
+  }
+  function ksrBulanTeks_(p){
+    var tg = p.kirim || KSR.kepala.tgl || '';
+    return /^\d{4}-\d{2}/.test(tg) ? 'Masuk laporan bulan '+tg.slice(5,7)+'/'+tg.slice(0,4)+'.' : '';
+  }
+  function ksrNoBantu_(p){
+    if(p.wajibNo) return 'Tempel persis dari seller center. Ini kunci anti-kembar.';
+    return p.sumber ? 'Boleh kosong — dibuatkan: ' + esc(ksrNomorOtomatis_(p.sumber, KSR.kepala.tgl || ksrHariIni_())) : '';
+  }
+
+  function ksrSegarkan_(){
+    var p = ksrPeriksa_();
+    KSR.keranjang.forEach(function(b, i){
+      var c = ksrSelBaris_(b, p.hit[i]);
+      ksrIsi_('ksrD'+i, c.d); ksrIsi_('ksrJ'+i, c.j); ksrIsi_('ksrS'+i, c.s); ksrIsi_('ksrB'+i, c.beda);
+    });
+    var t = ksrTotal_(p);
+    ksrIsi_('ksrTotQ', String(t.qty)); ksrIsi_('ksrTotG', 'Rp '+ksrRp_(t.gross));
+    ksrIsi_('ksrTotD', 'Rp '+ksrRp_(t.diskon)); ksrIsi_('ksrTotN', '<b>Rp '+ksrRp_(t.nett)+'</b>');
+    ksrIsi_('ksrBulan', ksrBulanTeks_(p));
+    ksrIsi_('ksrNoBantu', ksrNoBantu_(p));
+  }
+
+  /* Salinan rumus Sales Type di tOlsera - SR dan DSR membelah penjualan
+     memakai kolom itu. Ditampilkan supaya kejutan 50% = Employee kelihatan
+     SEBELUM masuk, bukan sesudah laporannya dibaca. */
+  function ksrJenis_(pct){
+    if(pct === 0) return 'Regular';
+    if(pct === 50) return 'Employee';
+    if(pct === 100) return 'Free';
+    return 'Promotion';
+  }
+
+  /* Satu baris keranjang jadi angka. Semua yang digambar dan yang dikirim
+     lewat sini, supaya layar dan antrean tidak bisa berbeda. */
+  function ksrHitung_(b){
+    var qty = ksrAngka_(b.qty), harga = ksrAngka_(b.harga);
+    var bayar = String(b.bayar).trim() === '' ? harga : ksrAngka_(b.bayar);
+    var r = { qty:qty, harga:harga, bayar:bayar, salah:'' };
+    if(!(qty >= 1) || Math.round(qty) !== qty) r.salah = 'qty harus bilangan bulat ≥ 1';
+    else if(!(harga > 0)) r.salah = 'harga kosong';
+    else if(!(bayar >= 0)) r.salah = 'dibayar kosong';
+    else if(bayar > harga) r.salah = 'dibayar lebih besar dari harga';
+    if(r.salah) return r;
+    r.diskon = harga - bayar;
+    r.pct = Math.round(10000 * r.diskon / harga) / 100;
+    r.jenis = ksrJenis_(r.pct);
+    r.subtotal = qty * bayar;
+    return r;
+  }
+
+  function ksrPeriksa_(){
+    var ks = ksrKasir_(), def = ksrDef_(), K = KSR.kepala, salah = [];
+    if(!ks || !def) return { salah:['Spesifikasi belum memuat katalog kasir. Kirim ulang dari laptop: Kirim-Spec.ps1 -Kirim'], hit:[] };
+    var sumber = String(K.sumber || '');
+    var langsung = (ks.langsung || []).indexOf(sumber) >= 0;
+    var wajibNo = (ks.wajibNomor || []).indexOf(sumber) >= 0;
+    if(!sumber || (ks.sumber || []).indexOf(sumber) < 0) salah.push('sumber penjualan belum dipilih');
+    if(!/^\d{4}-\d{2}-\d{2}$/.test(String(K.tgl || ''))) salah.push('tanggal order kosong');
+    var kirim = langsung ? String(K.tgl || '') : String(K.kirim || '');
+    if(sumber && !langsung && !/^\d{4}-\d{2}-\d{2}$/.test(kirim)){
+      salah.push('tanggal kirim wajib untuk ' + sumber + ' — laporan bulanan membaca tanggal kirim, bukan tanggal order');
+    }
+    if(kirim && K.tgl && kirim < K.tgl) salah.push('tanggal kirim lebih awal dari tanggal order');
+    var no = String(K.no || '').trim();
+    if(wajibNo && !no) salah.push('nomor order ' + sumber + ' wajib ditempel — itu yang mencegah satu pesanan tercatat dua kali');
+    if(!KSR.keranjang.length) salah.push('keranjang masih kosong');
+    var hit = KSR.keranjang.map(ksrHitung_);
+    hit.forEach(function(r, i){ if(r.salah) salah.push(KSR.keranjang[i].produk + ': ' + r.salah); });
+    return { salah:salah, sumber:sumber, langsung:langsung, wajibNo:wajibNo, kirim:kirim, no:no, hit:hit };
+  }
+
+  function ksrNomorOtomatis_(sumber, tgl){
+    var ks = ksrKasir_() || {};
+    var kata = sumber.replace(/[^A-Za-z ]/g, '').split(' ').filter(Boolean);
+    var kode = (ks.kodeNomor && ks.kodeNomor[sumber]) ||
+               (kata.length > 1 ? kata.map(function(w){ return w.charAt(0); }).join('') : (kata[0] || 'POS').slice(0, 3)).toUpperCase();
+    var n = new Date();
+    return kode + '-' + String(tgl || '').replace(/-/g, '').slice(2) + '-' +
+           ('0'+n.getHours()).slice(-2) + ('0'+n.getMinutes()).slice(-2);
+  }
+
+  /* Baris antrean dari isi kasir. Dipisah dari ksrSimpan supaya bisa diuji
+     tanpa mengirim apa pun. Hanya judul yang ada di spesifikasi OLS yang
+     dikirim - penulisnya menolak judul asing, jadi yang tidak dikenal
+     dilaporkan di sini, bukan ditolak diam-diam nanti. */
+  function ksrBaris_(p, no){
+    var def = ksrDef_(), K = KSR.kepala, ada = {}, rows = [], hilang = {};
+    (def.isian || []).forEach(function(k){ ada[k.judul] = 1; });
+    KSR.keranjang.forEach(function(b, i){
+      var r = p.hit[i];
+      var v = {
+        'order no': no, 'order date': K.tgl, 'order source': p.sumber,
+        'item name': b.produk, 'item sku': b.sku, 'qty': String(r.qty),
+        'basic_price': String(r.harga), 'price': String(r.harga),
+        'discount amount': String(r.diskon), 'discount percent': String(r.pct),
+        'amount': String(r.subtotal), 'shipping date': p.kirim || K.tgl,
+        'order time': K.jam, 'customer name': K.customer, 'shipping to': K.kota,
+        'payment type': K.bayar, 'shipping courier': K.kurir,
+        'shipping tracking no': K.resi, 'order status': K.status, 'notes': K.catatan
+      };
+      var bersih = {};
+      Object.keys(v).forEach(function(k){
+        var x = String(v[k] == null ? '' : v[k]).trim();
+        if(!x) return;
+        if(!ada[k]){ hilang[k] = 1; return; }
+        bersih[k] = x;
+      });
+      rows.push(bersih);
+    });
+    return { rows:rows, hilang:Object.keys(hilang) };
+  }
+
+  function ksrSimpan(btn){
+    var p = ksrPeriksa_();
+    if(p.salah.length){ KSR.pesan = 'Belum bisa: ' + p.salah.join('; '); KSR.pesanBuruk = true; gambarAis(); return; }
+    var K = KSR.kepala;
+    var no = p.no || ksrNomorOtomatis_(p.sumber, K.tgl);
+    var hasil = ksrBaris_(p, no), rows = hasil.rows;
+    var wajibHilang = ['order no','order date','order source','item sku','qty','basic_price','shipping date']
+      .filter(function(k){ return hasil.hilang.indexOf(k) >= 0; });
+    if(wajibHilang.length){
+      KSR.pesan = 'Kolom ' + wajibHilang.join(', ') + ' tidak ada di spesifikasi OLS. Kirim ulang spesifikasinya dari laptop.';
+      KSR.pesanBuruk = true; gambarAis(); return;
+    }
+    var L = String.fromCharCode(10), tot = 0, peringatan = [];
+    p.hit.forEach(function(r, i){
+      tot += r.subtotal;
+      if(r.pct === 50 && p.wajibNo) peringatan.push(KSR.keranjang[i].produk + ': diskon persis 50% → tercatat Employee di SR');
+    });
+    var tg = p.kirim || K.tgl;
+    if(!confirm('Masukkan ke antrean?' + L + L +
+        p.sumber + ' · ' + no + L +
+        rows.length + ' baris · total Rp ' + ksrRp_(tot) + L +
+        'Masuk laporan bulan ' + tg.slice(5, 7) + '/' + tg.slice(0, 4) + (p.langsung ? ' (tanggal order)' : ' (tanggal kirim)') + L +
+        (peringatan.length ? L + peringatan.join(L) + L : '') + L +
+        'Belum masuk AIS. Yang menulisnya Isi AIS.cmd di laptop, dan pesanan yang nomor + SKU-nya sudah ada tidak akan ditulis dua kali.')) return;
+    KSR.simpan = true; KSR.pesan = ''; gambarAis();
+    postJson('aisAntreTambah', { tab:'OLS', jenis:'baru', baris:rows }, function(res){
+      KSR.simpan = false;
+      if(!res || !res.ok){ KSR.pesan = (res && res.error) || 'Gagal menyimpan ke antrean.'; KSR.pesanBuruk = true; gambarAis(); return; }
+      // Sumber dan tanggal dibiarkan: pesanan berikutnya biasanya dari tempat
+      // dan hari yang sama. Sisanya dikosongkan supaya tidak terbawa.
+      KSR.kepala = { sumber:K.sumber, tgl:K.tgl };
+      KSR.keranjang = []; KSR.cari = ''; KSR.produk = '';
+      KSR.pesan = no + ' masuk antrean (' + rows.length + ' baris). Belum masuk AIS — jalankan Isi AIS.cmd di laptop.';
+      KSR.pesanBuruk = false;
+      ksrMuatAntre();
+    }, 80);
+  }
+
+  function ksrHapusAntre(btn){
+    var ids = btn.getAttribute('data-ids');
+    if(!ids || !confirm('Buang pesanan ini dari antrean? Belum masuk AIS, jadi aman.')) return;
+    btn.disabled = true;
+    jsonp(WEB_APP_URL+'?page=admin&action=aisAntreHapus&ids='+encodeURIComponent(ids)+'&key='+encodeURIComponent(ADMIN_KEY)+'&_='+Date.now(),
+      function(res){
+        if(!res || !res.ok){ btn.disabled = false; alert((res && res.error) || 'Gagal membuang.'); return; }
+        ksrMuatAntre();
+      });
+  }
+
+  function ksrTombolVarian_(o, label){
+    return '<button class="ksr-v" data-sku="'+esc(o.sku)+'" onclick="ksrTambah(this.getAttribute(\'data-sku\'))" '+
+           'title="'+esc(o.sku+(o.harga != null ? ' · Rp '+ksrRp_(o.harga) : ' · harga belum ada di master'))+'">+ '+esc(label)+'</button>';
+  }
+
+  function ksrGambarHasil_(){
+    if(!KSR.idx) return '';
+    var ks = ksrKasir_() || {};
+    // Satu produk terpilih: kisi warna x ukuran.
+    if(KSR.produk){
+      var it = null;
+      KSR.idx.produk.forEach(function(x){ if(x.nama === KSR.produk) it = x; });
+      if(!it) return '';
+      var warna = [], ukuran = [];
+      it.varian.forEach(function(o){
+        if(warna.indexOf(o.warna) < 0) warna.push(o.warna);
+        if(ukuran.indexOf(o.ukuran) < 0) ukuran.push(o.ukuran);
+      });
+      var h = '<div class="ksr-produk-judul"><button class="cbtn" data-p="" onclick="ksrPilihProduk(this)">←</button> '+
+              '<b>'+esc(it.nama)+'</b> <span class="kt-info">'+esc(it.kat)+' · '+it.varian.length+' varian · klik untuk menambah ke keranjang</span></div>';
+      h += '<table class="ksr-kisi"><thead><tr><th></th>'+ukuran.map(function(u){ return '<th>'+esc(u || '—')+'</th>'; }).join('')+'<th>harga</th></tr></thead><tbody>';
+      warna.forEach(function(w){
+        var hg = {};
+        h += '<tr><td class="ksr-warna">'+esc(w || '—')+'</td>';
+        ukuran.forEach(function(u){
+          var o = null;
+          it.varian.forEach(function(x){ if(x.warna === w && x.ukuran === u) o = x; });
+          if(o) hg[o.harga == null ? 'belum ada' : 'Rp '+ksrRp_(o.harga)] = 1;
+          h += '<td>'+(o ? ksrTombolVarian_(o, u || 'tambah') : '')+'</td>';
+        });
+        h += '<td class="kt-info">'+Object.keys(hg).join(' / ')+'</td></tr>';
+      });
+      return h + '</tbody></table>';
+    }
+    var q = String(KSR.cari || '').trim().toLowerCase();
+    if(!q){
+      var sering = Object.keys(ks.sering || {});
+      var bisa = sering.filter(function(s){ return KSR.idx.sku[s.toUpperCase()]; });
+      var asing = sering.length - bisa.length;
+      if(!bisa.length) return '<div class="kt-info">Ketik nama produk, warna, atau SKU.</div>';
+      return '<div class="kt-info" style="margin:0 0 6px">Sering terjual 6 bulan terakhir — klik untuk menambah. Atau ketik untuk mencari.</div>'+
+        '<div class="ksr-chips">'+bisa.slice(0, 30).map(function(s){
+          var o = KSR.idx.sku[s.toUpperCase()];
+          return ksrTombolVarian_(o, o.produk + ' · ' + [o.warna, o.ukuran].filter(Boolean).join(' '));
+        }).join('')+'</div>'+
+        (asing ? '<div class="kt-info" style="margin-top:6px;color:#c9a227">'+asing+' kode yang sering muncul di OLS tidak ada di master, jadi tidak ditawarkan — itu salah ketik dari masa lalu.</div>' : '');
+    }
+    var kata = q.split(/\s+/);
+    var cocok = KSR.idx.produk.filter(function(it){
+      return kata.every(function(k){ return it.cari.indexOf(k) >= 0; });
+    });
+    var persis = KSR.idx.sku[q.toUpperCase()];
+    if(!cocok.length && !persis) return '<div class="kt-info">Tidak ada produk yang cocok dengan “'+esc(KSR.cari)+'”. Kalau produknya memang baru, daftarkan dulu di tab S.</div>';
+    var h2 = '';
+    if(persis) h2 += '<div style="margin:0 0 6px">SKU persis: '+ksrTombolVarian_(persis, persis.produk+' · '+[persis.warna, persis.ukuran].filter(Boolean).join(' '))+'</div>';
+    h2 += '<div class="ksr-daftar">'+cocok.slice(0, 40).map(function(it){
+      var hs = it.varian.map(function(o){ return o.harga; }).filter(function(x){ return x != null; });
+      var rng = hs.length ? (Math.min.apply(null, hs) === Math.max.apply(null, hs) ? 'Rp '+ksrRp_(hs[0]) :
+                'Rp '+ksrRp_(Math.min.apply(null, hs))+' – '+ksrRp_(Math.max.apply(null, hs))) : 'harga belum ada';
+      return '<button class="ksr-p" data-p="'+esc(it.nama)+'" onclick="ksrPilihProduk(this)">'+
+             '<b>'+esc(it.nama)+'</b><span>'+esc(it.kat)+' · '+it.varian.length+' varian · '+rng+'</span></button>';
+    }).join('')+'</div>'+
+    (cocok.length > 40 ? '<div class="kt-info">'+(cocok.length-40)+' produk lagi — persempit kata carinya.</div>' : '');
+    return h2;
+  }
+
+  function aisGambarKasir_(){
+    if(FRM.muat) return '<div class="kt-kosong">memuat katalog…</div>';
+    if(FRM.galat) return '<div class="kt-kosong" style="color:#d97a7a">'+esc(FRM.galat)+'<br><br><button class="cbtn" onclick="ksrMuat(true)">↻ Coba lagi</button></div>';
+    if(!FRM.spec) return '<div class="kt-kosong"><button class="cbtn" onclick="ksrMuat()">Muat kasir</button></div>';
+    var ks = ksrKasir_();
+    if(!ks || !KSR.idx){
+      return '<div class="kt-kosong">Spesifikasi yang dititipkan belum membawa katalog kasir.<br><br>'+
+             'Di laptop: <code>.\\Kirim-Spec.ps1 -Kirim</code> di folder <code>ais</code>, lalu '+
+             '<button class="cbtn" onclick="ksrMuat(true)">↻ muat ulang</button></div>';
+    }
+    var K = KSR.kepala, p = ksrPeriksa_();
+    var sumber = String(K.sumber || '');
+
+    var h = '<div class="frm-nota">Semua penjualan OLS — marketplace dan offline. Produknya <b>dipilih</b> dari master SKU '+
+      '('+KSR.idx.produk.length+' produk, '+Object.keys(KSR.idx.sku).length+' SKU), tidak diketik. '+
+      'Custom dan pre-order tetap lewat CO PO. Yang disimpan masuk <b>antrean</b>; yang menulis ke AIS: <b>Isi AIS.cmd</b>.'+
+      (FRM.dikirim ? ' <span class="kt-info">Katalog per '+esc(FRM.dikirim)+'.</span>' : '')+
+      ' <button class="cbtn" onclick="ksrMuat(true)" title="Tarik ulang katalog dari hub">↻</button></div>';
+
+    // ── kepala pesanan ──
+    function medan(label, k, attr, wajib, bantu, idBantu){
+      return '<div class="frm-baris"><label class="frm-label">'+esc(label)+
+        (wajib ? ' <span class="frm-wajib">wajib</span>' : ' <span class="frm-opsional">boleh kosong</span>')+'</label>'+
+        '<input class="frm-in" data-k="'+k+'" value="'+esc(K[k] || '')+'" oninput="ksrUbahKepala(this)" onchange="ksrUbahKepala(this)" '+attr+'>'+
+        ((bantu || idBantu) ? '<div class="frm-bantu"'+(idBantu ? ' id="'+idBantu+'"' : '')+'>'+bantu+'</div>' : '')+'</div>';
+    }
+    h += '<div class="frm-kisi">';
+    h += '<div class="frm-baris"><label class="frm-label">Sumber penjualan <span class="frm-wajib">wajib</span></label>'+
+      '<select class="frm-in" data-k="sumber" onchange="ksrUbahKepala(this,1)"><option value="">— pilih —</option>'+
+      (ks.sumber || []).map(function(s){ return '<option'+(s === sumber ? ' selected' : '')+'>'+esc(s)+'</option>'; }).join('')+
+      '</select></div>';
+    h += medan('Nomor order', 'no', 'type="text" placeholder="'+(p.wajibNo ? 'tempel dari '+esc(sumber) : 'kosongkan → dibuatkan')+'"', p.wajibNo,
+               ksrNoBantu_(p), 'ksrNoBantu');
+    h += medan('Tanggal order', 'tgl', 'type="date"', true, '');
+    if(sumber && !p.langsung){
+      h += medan('Tanggal kirim', 'kirim', 'type="date"', true,
+                 'Laporan bulanan memakai tanggal ini untuk '+esc(sumber)+', bukan tanggal order.');
+    }
+    h += '</div>';
+    var adaDetail = K.customer || K.resi || K.kurir || K.jam || K.status || K.bayar || K.kota || K.catatan;
+    h += '<details class="ksr-detail"'+(adaDetail ? ' open' : '')+'>'+
+         '<summary>Detail lain (boleh kosong): jam, customer, kota, kurir, resi, status, pembayaran, catatan</summary><div class="frm-kisi">'+
+         medan('Jam order', 'jam', 'type="text" placeholder="13:04"', false, '')+
+         medan('Nama customer', 'customer', 'type="text"', false, '')+
+         medan('Kota tujuan', 'kota', 'type="text"', false, 'Kota saja. Alamat lengkap dan nomor telepon sengaja tidak dicatat.')+
+         medan('Kurir', 'kurir', 'type="text"', false, '')+
+         medan('No. resi', 'resi', 'type="text"', false, '')+
+         medan('Status', 'status', 'type="text" placeholder="Selesai"', false, '')+
+         medan('Pembayaran', 'bayar', 'type="text"', false, '')+
+         medan('Catatan', 'catatan', 'type="text"', false, '')+
+         '</div></details>';
+
+    // ── pemilih produk ──
+    h += '<div class="ksr-pilih"><input class="frm-in ksr-cari" placeholder="cari produk, warna, atau SKU…" value="'+esc(KSR.cari)+'" oninput="ksrCari(this)">'+
+         '<div id="ksrHasil">'+ksrGambarHasil_()+'</div></div>';
+
+    // ── keranjang ──
+    if(KSR.keranjang.length){
+      h += '<table class="frm-tabel ksr-keranjang"><thead><tr><th>Produk</th><th>Qty</th><th>Harga / unit</th><th>Dibayar / unit</th>'+
+           '<th>Diskon</th><th>Jenis di SR</th><th>Subtotal</th><th></th></tr></thead><tbody>';
+      KSR.keranjang.forEach(function(b, i){
+        var r = p.hit[i];
+        function inp(k, w){
+          return '<input class="frm-in" style="width:'+w+'" inputmode="decimal" data-i="'+i+'" data-k="'+k+'" value="'+esc(b[k])+'" '+
+                 'oninput="ksrUbahBaris(this)">';
+        }
+        var c = ksrSelBaris_(b, r);
+        h += '<tr><td><b>'+esc(b.produk)+'</b><div class="frm-kecil">'+esc([b.warna, b.ukuran].filter(Boolean).join(' · '))+' · '+esc(b.sku)+'</div></td>'+
+          '<td>'+inp('qty', '54px')+'</td>'+
+          '<td>'+inp('harga', '110px')+'<div class="frm-bantu" id="ksrB'+i+'">'+c.beda+'</div></td>'+
+          '<td>'+inp('bayar', '110px')+'</td>'+
+          '<td id="ksrD'+i+'">'+c.d+'</td><td id="ksrJ'+i+'">'+c.j+'</td><td id="ksrS'+i+'">'+c.s+'</td>'+
+          '<td><button class="cbtn mini-x" data-i="'+i+'" onclick="ksrBuang(this)" title="buang dari keranjang">×</button></td></tr>';
+      });
+      var tot = ksrTotal_(p);
+      h += '<tr class="ksr-total"><td>Total</td><td id="ksrTotQ">'+tot.qty+'</td><td id="ksrTotG">Rp '+ksrRp_(tot.gross)+'</td><td></td>'+
+           '<td id="ksrTotD">Rp '+ksrRp_(tot.diskon)+'</td><td></td><td id="ksrTotN"><b>Rp '+ksrRp_(tot.nett)+'</b></td><td></td></tr>';
+      h += '</tbody></table>';
+      h += '<div class="frm-bantu" style="margin:4px 0 12px">Dibayar = harga sesudah diskon, per unit. Dari Shopee: Subtotal Pesanan ÷ Jumlah. '+
+           'Dari Tokopedia: SKU Subtotal After Discount ÷ Quantity.</div>';
+    } else {
+      h += '<div class="kt-kosong" style="padding:14px">Keranjang kosong — pilih produk di atas.</div>';
+    }
+
+    h += '<div class="frm-tombol">'+
+      '<button class="cbtn" onclick="ksrSimpan(this)"'+(KSR.simpan ? ' disabled' : '')+'>'+(KSR.simpan ? 'menyimpan…' : '+ Masukkan ke antrean')+'</button>'+
+      '<button class="cbtn" onclick="ksrKosongkanKeranjang()">Kosongkan keranjang</button>'+
+      '<span class="kt-info" id="ksrBulan">'+ksrBulanTeks_(p)+'</span>'+
+      (KSR.pesan ? '<span class="frm-pesan'+(KSR.pesanBuruk ? ' frm-buruk' : '')+'">'+esc(KSR.pesan)+'</span>' : '')+
+    '</div>';
+
+    // ── antrean OLS, dikelompokkan per nomor order ──
+    var grup = {}, urut = [];
+    KSR.antre.forEach(function(b){
+      var n = (b.nilai && b.nilai['order no']) || b.id;
+      if(!grup[n]){ grup[n] = []; urut.push(n); }
+      grup[n].push(b);
+    });
+    h += '<div class="frm-antre-judul">Mengantre untuk OLS'+(KSR.antreMuat ? ' — memuat…' : ' — '+urut.length+' pesanan, '+KSR.antre.length+' baris')+
+         ' <button class="cbtn" onclick="ksrMuatAntre()" title="Tarik ulang antrean">↻</button></div>';
+    if(urut.length){
+      h += '<table class="frm-tabel"><thead><tr><th>Pesanan</th><th>Isi</th><th>Total</th><th></th></tr></thead><tbody>';
+      urut.forEach(function(n){
+        var bs = grup[n], v0 = bs[0].nilai || {}, tot2 = 0;
+        var isi = bs.map(function(b){
+          var v = b.nilai || {};
+          tot2 += ksrAngka_(v.amount) || 0;
+          return esc(v['item name'] || '')+' <span class="frm-kecil">'+esc(v['item sku'] || '')+' ×'+esc(v.qty || '')+'</span>';
+        }).join('<br>');
+        h += '<tr><td><b>'+esc(n)+'</b><div class="frm-kecil">'+esc(v0['order source'] || '')+' · '+esc(v0['order date'] || '')+
+             (v0['shipping date'] && v0['shipping date'] !== v0['order date'] ? ' · kirim '+esc(v0['shipping date']) : '')+'</div></td>'+
+             '<td>'+isi+'</td><td>Rp '+ksrRp_(tot2)+'</td>'+
+             '<td><button class="cbtn mini-x" data-ids="'+esc(bs.map(function(b){ return b.id; }).join(','))+'" onclick="ksrHapusAntre(this)" title="buang pesanan ini dari antrean">×</button></td></tr>';
+      });
+      h += '</tbody></table>';
+    } else if(!KSR.antreMuat){
+      h += '<div class="kt-kosong">Belum ada yang mengantre.</div>';
+    }
+    return h;
   }
 
   /* ── Shopee · tarif ────────────────────────────────────────────────────────
