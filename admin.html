@@ -784,6 +784,10 @@
     .ksr-warna{color:#d8d8c8;white-space:nowrap}
     .ksr-keranjang td{vertical-align:middle}
     .ksr-total td{border-top:1px solid #3a3a2e;color:#e8e4d0}
+    .ksr-ringkas{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;margin:0 0 14px}
+    .ksr-ringkas div{background:#17170f;border:1px solid #2a2a22;border-radius:7px;padding:8px 10px;display:flex;flex-direction:column;gap:2px}
+    .ksr-ringkas b{font-size:14px;color:#e8e4d0}
+    .ksr-ringkas span{font-size:10.5px;color:#8a8a7c}
     .ksr-rekap-kepala{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:22px 0 10px;padding-top:14px;border-top:1px solid #2a2a22;font-size:13px;color:#e8e4d0}
     .ais-saring,.ais-cari{background:#17170f;border:1px solid #2a2a22;color:#d8d8c8;border-radius:6px;
       padding:5px 8px;font:inherit;font-size:11.5px}
@@ -4130,39 +4134,41 @@
     }, 80);
   }
 
-  /* ── PAGE 8: Kasir (POS) ─────────────────────────────────────────────────────
-     Mencatat penjualan seperti Olsera: Shopee, Tokopedia, WA, walk-in, event.
-     Produknya DIPILIH dari master SKU (tab S, tabel mStock) yang ikut dikirim
-     di spesifikasi AIS; kodenya tidak pernah diketik, jadi tidak bisa salah.
+  /* ── PAGE 8: Kasir ───────────────────────────────────────────────────────────
+     Aplikasi kasir seperti Olsera: jual, riwayat, ekspor. Data awalnya -
+     SKU, nama, warna, ukuran, harga jual - dari master SKU di berkas AIS
+     (tab S, tabel mStock), dikirim lewat spesifikasi oleh Kirim-Spec.ps1.
+     Produknya DIPILIH, tidak diketik, jadi kodenya tidak bisa salah.
 
-     Hasilnya DISALIN lalu DITEMPEL tangan ke tab OLS di Excel - permintaan
-     pemilik, 8 Des 2026: "aku isi manual aja, copas manual". Acuannya berkas
-     AIS, bukan Google Sheets: penjualan TIDAK disimpan di server mana pun.
-     Pesanan yang belum ditempel cuma diingat browser ini (localStorage),
-     dan nomor order yang sudah ada di tab OLS - dikirim lewat spesifikasi
-     dari berkasnya - ditolak supaya tidak tertempel dua kali.
+     Transaksinya disimpan di browser perangkat ini (localStorage), BUKAN di
+     Google Sheets - permintaan pemilik 8 Des 2026: "jangan lagi mengikuti
+     google sheets, kan acuannya AIS". Ke AIS lewat EKSPOR: berkas .xlsx yang
+     kolomnya urut persis seperti tab OLS, dibuka lalu dicopas tangan ke sana
+     ("baru ketika di export ke file bisa jadi excel yang siap copas ke AIS").
+     Tidak lewat antrean AIS / Isi AIS.cmd.
 
-     Sempat dibuat dengan lembar POS di Google Sheet; dicabut hari itu juga
-     atas permintaan pemilik: "jangan lagi mengikuti google sheets, kan
-     acuannya AIS". Tidak lewat antrean AIS / Isi AIS.cmd juga.
+     Riwayat itu sejarah pernah dibangun dua kali hari itu dan dicabut: sekali
+     lewat antrean AIS, sekali lewat lembar POS di Google Sheet. Jangan
+     dikembalikan ke salah satunya.
 
      Kenapa pemilih, bukan ketik: enam bulan terakhir saja ada empat kode
      terjual yang tidak pernah ada di tab S - misalnya RGG-4-YLM-1-L1, padahal
      master menulisnya RRG-4-YWM-1-L1. Penjualannya tercatat, HPP-nya nol
-     (VLOOKUP ke mStock gagal), dan tidak ada yang melihat.
-
-     Hati-hati menyebut "salah ketik" dari bentuknya saja: master sendiri
-     memakai RRG-4 untuk Riding Gloves IV warna White dan Yellow Mustard, dan
-     itu kode yang sah. Yang menentukan cuma: ada di mStock atau tidak.
+     (VLOOKUP ke mStock gagal), dan tidak ada yang melihat. Hati-hati menyebut
+     "salah ketik" dari bentuknya: master sendiri memakai RRG-4 untuk Riding
+     Gloves IV warna White dan Yellow Mustard, dan itu kode yang sah.
 
      Custom dan pre-order TIDAK lewat sini - itu tetap CO PO. */
-  var KSR = { spec:null, dikirim:'', muat:false, galat:'', idx:null, pernah:false,
-              cari:'', produk:'', kepala:{}, keranjang:[], simpan:false, pesan:'', pesanBuruk:false,
-              tempel:[], disalin:[], salinPesan:'' };
-  var KSR_SIMPAN = 'revolt.kasir.tempel';
+  var KSR = { kasir:null, dikirim:'', dariCadangan:false, muat:false, galat:'', idx:null, pernah:false,
+              layar:'jual', cari:'', produk:'', kepala:{}, keranjang:[], ubahId:'',
+              pesan:'', pesanBuruk:false, trx:[],
+              rBulan:'', rSumber:'', rStatus:'semua',
+              eBulan:'', eSemua:false, disalin:[], ePesan:'' };
+  var KSR_TRX = 'revolt.kasir.transaksi';
+  var KSR_LAMA = 'revolt.kasir.tempel';
+  var KSR_KAT = 'revolt.kasir.katalog';
 
-  function ksrDef_(){ return (KSR.spec && KSR.spec.tab && KSR.spec.tab.OLS) || null; }
-  function ksrKasir_(){ var d = ksrDef_(); return (d && d.kasir) || null; }
+  function ksrKasir_(){ return KSR.kasir; }
   function ksrHariIni_(){
     var n = new Date();
     return n.getFullYear()+'-'+('0'+(n.getMonth()+1)).slice(-2)+'-'+('0'+n.getDate()).slice(-2);
@@ -4171,7 +4177,7 @@
   function ksrNamaBulan_(b){
     var m = String(b || '').match(/^(\d{4})-(\d{2})$/);
     var nm = ['Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember'];
-    return m ? nm[+m[2]-1] + ' ' + m[1] : b;
+    return m ? nm[+m[2]-1] + ' ' + m[1] : String(b || '');
   }
 
   /* Angka dari isian: "Rp 499.000", "499000", "11,5". Pemisah terakhir yang
@@ -4187,21 +4193,33 @@
     return Number(t) + (des ? Number(des) / Math.pow(10, des.length) : 0);
   }
 
+  // ── data: katalog dari AIS, transaksi di browser ──────────────────────────
+
   function ksrBukaTab(){
-    if(!KSR.pernah) ksrMuat(); else gambarKasir();
+    if(!KSR.pernah){ ksrMuatLokal_(); ksrMuat(); } else gambarKasir();
   }
 
-  /* Katalog datang dari spesifikasi AIS yang dititipkan laptop (Kirim-Spec.ps1).
-     Dimuat sendiri, tidak lewat FRM: memuat lewat FRM ikut menggambar ulang
-     panel AIS dan memicu pemuatan di sana yang tidak diminta siapa pun. */
+  /* Katalog diambil dari spesifikasi yang dititipkan laptop, lalu disimpan
+     juga di browser. Kalau hub tidak bisa dihubungi, kasir tetap jalan
+     dengan katalog terakhir - dan bilang begitu di layar. */
   function ksrMuat(){
     KSR.pernah = true; KSR.muat = true; KSR.galat = ''; gambarKasir();
     jsonp(WEB_APP_URL+'?page=admin&action=aisSpecAmbil&key='+encodeURIComponent(ADMIN_KEY)+'&_='+Date.now(),
       function(res){
         KSR.muat = false;
-        if(!res || !res.ok){ KSR.galat = (res && res.error) || 'Gagal mengambil katalog.'; gambarKasir(); return; }
-        KSR.spec = res.spec || null; KSR.dikirim = res.dikirim || '';
-        ksrMuatLokal_();
+        var ks = res && res.ok && res.spec && res.spec.tab && res.spec.tab.OLS && res.spec.tab.OLS.kasir;
+        if(ks){
+          KSR.kasir = ks; KSR.dikirim = res.dikirim || ''; KSR.dariCadangan = false;
+          try { localStorage.setItem(KSR_KAT, JSON.stringify({ kasir:ks, dikirim:KSR.dikirim })); } catch(e){}
+        } else {
+          var simpan = null;
+          try { simpan = JSON.parse(localStorage.getItem(KSR_KAT) || 'null'); } catch(e){}
+          if(simpan && simpan.kasir){
+            KSR.kasir = simpan.kasir; KSR.dikirim = simpan.dikirim || ''; KSR.dariCadangan = true;
+          } else {
+            KSR.galat = (res && res.error) || 'Katalog tidak bisa diambil, dan belum ada katalog tersimpan di browser ini.';
+          }
+        }
         ksrSiapkan_();
       });
   }
@@ -4228,27 +4246,41 @@
     gambarKasir();
   }
 
-  /* Daftar tempel diingat browser, bukan server: tutup tab atau muat ulang
-     tidak menghilangkannya, tapi dia cuma ada di browser ini. */
+  /* Transaksi disimpan di browser. Daftar tempel versi sebelumnya (kunci
+     lama) ikut dipindahkan sekali, sebagai transaksi yang belum diekspor. */
   function ksrMuatLokal_(){
-    try { KSR.tempel = JSON.parse(localStorage.getItem(KSR_SIMPAN) || '[]') || []; }
-    catch(e){ KSR.tempel = []; }
+    try { KSR.trx = JSON.parse(localStorage.getItem(KSR_TRX) || '[]') || []; } catch(e){ KSR.trx = []; }
+    var lama = [];
+    try { lama = JSON.parse(localStorage.getItem(KSR_LAMA) || '[]') || []; } catch(e){}
+    if(lama.length){
+      var ada = {};
+      KSR.trx.forEach(function(x){ ada[x.id] = 1; });
+      lama.forEach(function(x){
+        if(ada[x.id]) return;
+        KSR.trx.push({ id:x.id, dibuat:'', sumber:x.sumber, no:x.no, tgl:x.tgl, kirim:x.kirim || '',
+                       bulan:String(x.kirim || x.tgl || '').slice(0, 7), kepala:x.kepala || {},
+                       item:x.item || [], total:Number(x.total) || 0, diekspor:'', berkas:'' });
+      });
+      if(ksrSimpanLokal_()) try { localStorage.removeItem(KSR_LAMA); } catch(e){}
+    }
   }
   function ksrSimpanLokal_(){
-    try { localStorage.setItem(KSR_SIMPAN, JSON.stringify(KSR.tempel)); return true; }
+    try { localStorage.setItem(KSR_TRX, JSON.stringify(KSR.trx)); return true; }
     catch(e){ return false; }
   }
 
-  /* Nomor order yang sudah ada di tab OLS (dari spesifikasi) dan yang sudah
-     di daftar tempel. Dibandingkan tanpa beda huruf besar-kecil dan spasi. */
-  function ksrNomorKembar_(no){
+  /* Nomor yang sudah ada di tab OLS (dari spesifikasi) atau di transaksi
+     lain. Transaksi yang sedang diubah tidak dibandingkan dengan dirinya. */
+  function ksrNomorKembar_(no, kecuali){
     var n = String(no || '').trim().toUpperCase();
     if(!n) return '';
     var ks = ksrKasir_() || {};
     if((ks.nomorAda || []).some(function(x){ return String(x).trim().toUpperCase() === n; })) return 'ais';
-    if(KSR.tempel.some(function(x){ return String(x.no).trim().toUpperCase() === n; })) return 'daftar';
+    if(KSR.trx.some(function(x){ return x.id !== kecuali && String(x.no).trim().toUpperCase() === n; })) return 'kasir';
     return '';
   }
+
+  // ── jual ──────────────────────────────────────────────────────────────────
 
   /* Hasil pencarian digambar ke kotaknya sendiri, bukan seluruh panel -
      menggambar ulang semuanya di tiap ketikan membuang kursor dari kotak cari. */
@@ -4278,7 +4310,11 @@
     gambarKasir();
   }
   function ksrBuang(el){ KSR.keranjang.splice(+el.getAttribute('data-i'), 1); gambarKasir(); }
-  function ksrKosongkanKeranjang(){ KSR.keranjang = []; KSR.pesan = ''; gambarKasir(); }
+  function ksrBatalJual(){
+    KSR.keranjang = []; KSR.ubahId = ''; KSR.pesan = '';
+    KSR.kepala = { sumber:KSR.kepala.sumber, tgl:KSR.kepala.tgl || ksrHariIni_() };
+    gambarKasir();
+  }
 
   /* Isian TIDAK menggambar ulang panel. Menggambar ulang di 'change' membuat
      klik pertama ke tombol "Simpan" hilang: change jalan waktu tombolnya
@@ -4314,8 +4350,8 @@
     return 'Promotion';
   }
 
-  /* Satu baris keranjang jadi angka. Yang digambar, yang disimpan, dan yang
-     disalin ke Excel semuanya lewat sini. */
+  /* Satu baris barang jadi angka. Yang digambar, yang disimpan, dan yang
+     diekspor ke Excel semuanya lewat sini. */
   function ksrHitung_(b){
     var qty = ksrAngka_(b.qty), harga = ksrAngka_(b.harga);
     var bayar = String(b.bayar == null ? '' : b.bayar).trim() === '' ? harga : ksrAngka_(b.bayar);
@@ -4363,81 +4399,218 @@
            ('0'+n.getHours()).slice(-2) + ('0'+n.getMinutes()).slice(-2);
   }
 
-  /* Pesanan yang disimpan ke lembar POS. Angka disimpan sebagai angka mentah
-     (harga, dibayar per unit, qty); diskon dan persennya dihitung ulang dari
-     situ waktu disalin, supaya tidak ada dua versi angka yang bisa berbeda. */
-  function ksrPesanan_(p, no){
+  function ksrSimpan(){
+    var p = ksrPeriksa_();
+    if(p.salah.length){ KSR.pesan = 'Belum bisa: ' + p.salah.join('; '); KSR.pesanBuruk = true; gambarKasir(); return; }
     var K = KSR.kepala;
-    return {
+    var no = p.no || ksrNomorOtomatis_(p.sumber, K.tgl);
+    var kembar = ksrNomorKembar_(no, KSR.ubahId);
+    if(kembar){
+      KSR.pesan = 'Nomor order ' + no + (kembar === 'ais'
+        ? ' sudah ada di tab OLS di berkas AIS — pesanan ini sudah pernah masuk.'
+        : ' sudah ada di riwayat kasir.');
+      KSR.pesanBuruk = true; gambarKasir(); return;
+    }
+    var L = String.fromCharCode(10), tot = 0, peringatan = [];
+    p.hit.forEach(function(r, i){
+      tot += r.subtotal;
+      if(r.pct === 50 && p.wajibNo) peringatan.push(KSR.keranjang[i].produk + ': diskon persis 50% → tercatat Employee di SR');
+    });
+    if(peringatan.length && !confirm(peringatan.join(L) + L + L + 'Tetap simpan?')) return;
+    var rec = {
+      id: KSR.ubahId || ('K' + Date.now()), dibuat: new Date().toISOString(),
+      sumber: p.sumber, no: no, tgl: K.tgl, kirim: p.kirim, bulan: (p.kirim || K.tgl).slice(0, 7),
       kepala: { sumber:p.sumber, no:no, tgl:K.tgl, kirim:p.kirim, jam:K.jam || '', customer:K.customer || '',
                 kota:K.kota || '', metode:K.metode || '', kurir:K.kurir || '', resi:K.resi || '',
                 status:K.status || '', catatan:K.catatan || '' },
       item: KSR.keranjang.map(function(b, i){
         var r = p.hit[i];
         return { sku:b.sku, produk:b.produk, warna:b.warna, ukuran:b.ukuran, qty:r.qty, harga:r.harga, bayar:r.bayar };
-      })
+      }),
+      total: tot, diekspor: '', berkas: ''
     };
-  }
-
-  function ksrSimpan(btn){
-    var p = ksrPeriksa_();
-    if(p.salah.length){ KSR.pesan = 'Belum bisa: ' + p.salah.join('; '); KSR.pesanBuruk = true; gambarKasir(); return; }
-    var K = KSR.kepala;
-    var no = p.no || ksrNomorOtomatis_(p.sumber, K.tgl);
-    var L = String.fromCharCode(10), tot = 0, peringatan = [];
-    p.hit.forEach(function(r, i){
-      tot += r.subtotal;
-      if(r.pct === 50 && p.wajibNo) peringatan.push(KSR.keranjang[i].produk + ': diskon persis 50% → tercatat Employee di SR');
-    });
-    var kembar = ksrNomorKembar_(no);
-    if(kembar){
-      KSR.pesan = 'Nomor order ' + no + (kembar === 'ais'
-        ? ' sudah ada di tab OLS di berkas AIS — sudah pernah ditempel.'
-        : ' sudah ada di daftar tempel di bawah.');
-      KSR.pesanBuruk = true; gambarKasir(); return;
+    var diubah = !!KSR.ubahId;
+    if(diubah){
+      var lama = null;
+      KSR.trx = KSR.trx.map(function(x){ if(x.id === rec.id){ lama = x; return rec; } return x; });
+      if(lama && lama.dibuat) rec.dibuat = lama.dibuat;
+    } else {
+      KSR.trx.push(rec);
     }
-    if(peringatan.length && !confirm(peringatan.join(L) + L + L + 'Tetap masukkan?')) return;
-    var ps = ksrPesanan_(p, no);
-    KSR.tempel.push({ id:'K' + Date.now(), sumber:p.sumber, no:no, tgl:K.tgl, kirim:p.kirim,
-                      kepala:ps.kepala, item:ps.item, total:tot });
-    if(!ksrSimpanLokal_()){ KSR.pesan = 'Browser menolak menyimpan daftar. Salin sekarang sebelum menutup tab.'; KSR.pesanBuruk = true; }
-    else { KSR.pesan = no + ' masuk daftar tempel (Rp ' + ksrRp_(tot) + ').'; KSR.pesanBuruk = false; }
-    // Sumber dan tanggal dibiarkan: pesanan berikutnya biasanya dari tempat
+    if(!ksrSimpanLokal_()){
+      KSR.pesan = 'Browser menolak menyimpan. Ekspor atau unduh cadangan sekarang sebelum menutup tab.'; KSR.pesanBuruk = true;
+    } else {
+      KSR.pesan = no + (diubah ? ' diperbarui' : ' tersimpan') + ' · Rp ' + ksrRp_(tot) + ' · laporan ' + ksrNamaBulan_(rec.bulan) + '.';
+      KSR.pesanBuruk = false;
+    }
+    // Sumber dan tanggal dibiarkan: transaksi berikutnya biasanya dari tempat
     // dan hari yang sama. Sisanya dikosongkan supaya tidak terbawa.
     KSR.kepala = { sumber:K.sumber, tgl:K.tgl };
-    KSR.keranjang = []; KSR.cari = ''; KSR.produk = '';
-    KSR.disalin = []; KSR.salinPesan = '';
+    KSR.keranjang = []; KSR.cari = ''; KSR.produk = ''; KSR.ubahId = '';
     gambarKasir();
   }
 
-  // ── rekap & salin untuk Excel ─────────────────────────────────────────────
+  // ── riwayat ───────────────────────────────────────────────────────────────
+
+  function ksrLayar(el){ KSR.layar = el.getAttribute('data-v'); gambarKasir(); }
+  function ksrSaringRiwayat(el){ KSR[el.getAttribute('data-k')] = el.value; gambarKasir(); }
+
+  /* Yang sudah diekspor tidak bisa diubah di sini: berkasnya mungkin sudah
+     ditempel ke AIS, dan perubahan di kasir tidak akan ikut ke sana. Hapus
+     lalu masukkan ulang kalau memang salah - dan betulkan juga di Excel. */
+  function ksrUbahTrx(btn){
+    var x = KSR.trx.filter(function(t){ return t.id === btn.getAttribute('data-id'); })[0];
+    if(!x || x.diekspor) return;
+    var k = x.kepala || {};
+    KSR.kepala = { sumber:x.sumber, no:x.no, tgl:x.tgl, kirim:x.kirim || '', jam:k.jam || '', customer:k.customer || '',
+                   kota:k.kota || '', metode:k.metode || '', kurir:k.kurir || '', resi:k.resi || '',
+                   status:k.status || '', catatan:k.catatan || '' };
+    KSR.keranjang = (x.item || []).map(function(it){
+      var m = KSR.idx && KSR.idx.sku[String(it.sku).toUpperCase()];
+      return { sku:it.sku, produk:it.produk, warna:it.warna, ukuran:it.ukuran, qty:String(it.qty),
+               harga:String(it.harga), hargaMaster:m ? m.harga : null, bayar:String(it.bayar) };
+    });
+    KSR.ubahId = x.id; KSR.layar = 'jual'; KSR.pesan = ''; KSR.cari = ''; KSR.produk = '';
+    gambarKasir();
+  }
+
+  function ksrHapusTrx(btn){
+    var id = btn.getAttribute('data-id');
+    var x = KSR.trx.filter(function(t){ return t.id === id; })[0];
+    if(!x) return;
+    if(!confirm(x.diekspor
+        ? x.no + ' SUDAH diekspor (' + (x.berkas || x.diekspor) + '). Menghapusnya di sini tidak menghapus barisnya di AIS - betulkan juga di Excel kalau sudah ditempel.' + String.fromCharCode(10, 10) + 'Tetap hapus?'
+        : 'Hapus transaksi ' + x.no + '?')) return;
+    KSR.trx = KSR.trx.filter(function(t){ return t.id !== id; });
+    KSR.disalin = KSR.disalin.filter(function(t){ return t !== id; });
+    ksrSimpanLokal_();
+    gambarKasir();
+  }
+
+  function ksrBulanDaftar_(){
+    var set = {}; set[ksrHariIni_().slice(0, 7)] = 1;
+    KSR.trx.forEach(function(x){ if(x.bulan) set[x.bulan] = 1; });
+    return Object.keys(set).sort().reverse();
+  }
+
+  // ── ekspor ke AIS ─────────────────────────────────────────────────────────
 
   /* Satu barang = satu baris OLS, dengan judul kolom persis seperti di
      tOlsera. Yang tidak disebut di sini dibiarkan kosong. */
   function ksrBarisOls_(ps, it){
     var k = ps.kepala || {};
     var r = ksrHitung_(it);
-    var v = {
-      'order no': ps.no, 'order date': k.tgl, 'order time': k.jam, 'order source': ps.sumber,
+    return {
+      'order no': ps.no, 'order date': k.tgl || ps.tgl, 'order time': k.jam, 'order source': ps.sumber,
       'customer name': k.customer, 'item name': it.produk, 'item sku': it.sku,
       'qty': r.qty, 'basic_price': r.harga, 'price': r.harga,
       'discount percent': r.pct, 'discount amount': r.diskon, 'amount': r.subtotal,
       'shipping to': k.kota, 'notes': k.catatan, 'payment type': k.metode,
       'shipping courier': k.kurir, 'shipping tracking no': k.resi,
-      'shipping date': k.kirim || k.tgl, 'order status': k.status
+      'shipping date': k.kirim || k.tgl || ps.tgl, 'order status': k.status
     };
-    return v;
   }
 
   var KSR_ANGKA = { 'qty':1, 'basic_price':1, 'price':1, 'discount percent':1, 'discount amount':1, 'amount':1 };
   var KSR_TANGGAL = { 'order date':1, 'shipping date':1 };
 
-  /* Ke papan klip dua bentuk sekaligus. Excel memakai yang HTML, dan di situ
-     tiap sel teks diberi format teks (mso-number-format) - tanpa itu nomor
-     order Tokopedia 18 digit jadi angka dan kehilangan tiga digit terakhirnya,
-     dan nomor resi 004683360169 kehilangan nol di depannya. Tanggal dikirim
-     yyyy-mm-dd: bentuk itu dibaca Excel sebagai tanggal di setelan negara mana
-     pun, beda dengan 05/11/2026 yang bisa terbaca terbalik atau jadi teks. */
+  function ksrPilihanEkspor_(){
+    return KSR.trx.filter(function(x){
+      return x.bulan === KSR.eBulan && (KSR.eSemua || !x.diekspor);
+    }).sort(function(a, b){ return (a.kirim || a.tgl) < (b.kirim || b.tgl) ? -1 : 1; });
+  }
+
+  /* Tanggal ditulis sebagai ANGKA SERIAL Excel, dihitung dari UTC: tidak
+     punya zona waktu, jadi tidak mungkin bergeser sehari. */
+  function ksrSerial_(iso){
+    var m = String(iso || '').match(/^(\d{4})-(\d{2})-(\d{2})$/);
+    if(!m) return null;
+    return (Date.UTC(+m[1], +m[2]-1, +m[3]) - Date.UTC(1899, 11, 30)) / 86400000;
+  }
+
+  /* Berkas .xlsx: lembar OLS (judul + baris, urut kolom persis tab OLS) dan
+     lembar Ringkasan. Selnya ditulis satu per satu dengan jenisnya:
+     - teks (t:'s', format @): nomor order Tokopedia 18 digit tetap utuh,
+       nomor resi 004683360169 tidak kehilangan nol di depannya;
+     - angka (t:'n'): harga, qty, diskon;
+     - tanggal (angka serial + format tanggal): tercopas sebagai tanggal
+       betulan, bukan teks - beda dengan 1.717 baris lama di OLS. */
+  function ksrBukuExcel_(trx){
+    var ks = ksrKasir_() || {};
+    var kolom = ks.kolomSalin || [];
+    var ws = {}, r = 0;
+    function sel(rr, cc, v, jenis){
+      var a = XLSX.utils.encode_cell({ r:rr, c:cc });
+      if(v === '' || v == null) return;
+      if(jenis === 'n') ws[a] = { t:'n', v:Number(v) };
+      else if(jenis === 'd') ws[a] = { t:'n', v:ksrSerial_(v), z:'dd/mm/yyyy' };
+      else ws[a] = { t:'s', v:String(v), z:'@' };
+    }
+    kolom.forEach(function(c, j){ sel(0, j, c, 's'); });
+    trx.forEach(function(ps){
+      (ps.item || []).forEach(function(it){
+        r++;
+        var v = ksrBarisOls_(ps, it);
+        kolom.forEach(function(c, j){
+          var x = v[c];
+          if(KSR_TANGGAL[c] && ksrSerial_(x) == null) x = '';
+          sel(r, j, x, KSR_ANGKA[c] ? 'n' : (KSR_TANGGAL[c] ? 'd' : 's'));
+        });
+      });
+    });
+    ws['!ref'] = XLSX.utils.encode_range({ s:{ r:0, c:0 }, e:{ r:Math.max(r, 1), c:Math.max(kolom.length - 1, 0) } });
+    ws['!cols'] = kolom.map(function(c){ return { wch: Math.max(10, Math.min(28, c.length + 4)) }; });
+    ws['!freeze'] = { xSplit:0, ySplit:1 };
+
+    var per = {}, urut = [];
+    trx.forEach(function(ps){
+      if(!per[ps.sumber]){ per[ps.sumber] = { n:0, baris:0, nett:0 }; urut.push(ps.sumber); }
+      per[ps.sumber].n++; per[ps.sumber].baris += (ps.item || []).length; per[ps.sumber].nett += Number(ps.total) || 0;
+    });
+    var aoa = [['Sumber', 'Pesanan', 'Baris', 'Nett (Rp)']];
+    urut.forEach(function(s){ aoa.push([s, per[s].n, per[s].baris, per[s].nett]); });
+    aoa.push([]);
+    aoa.push(['Cara: buka lembar OLS, pilih baris 2 sampai ' + (r + 1) + ' kolom A sampai ' +
+              XLSX.utils.encode_col(Math.max(kolom.length - 1, 0)) + ', Copy.']);
+    aoa.push(['Di berkas AIS: tab OLS, klik sel ' + (ks.kolomAwal || 'B') + ' baris pertama di bawah tabel' +
+              (ks.barisTempel ? ' (per katalog terakhir: ' + (ks.kolomAwal || 'B') + ks.barisTempel + ')' : '') + ', Paste.']);
+    var wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, ws, 'OLS');
+    XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(aoa), 'Ringkasan');
+    return { wb:wb, baris:r };
+  }
+
+  function ksrTandaiDiekspor_(trx, berkas){
+    var kapan = new Date().toISOString().slice(0, 16).replace('T', ' ');
+    var ids = {};
+    trx.forEach(function(x){ ids[x.id] = 1; });
+    KSR.trx.forEach(function(x){ if(ids[x.id]){ x.diekspor = kapan; x.berkas = berkas; } });
+    ksrSimpanLokal_();
+  }
+
+  function ksrUnduhExcel(btn){
+    var ks = ksrKasir_() || {};
+    if(!(ks.kolomSalin || []).length){ alert('Urutan kolom OLS belum ada di spesifikasi. Jalankan Kirim-Spec.ps1 -Kirim di laptop.'); return; }
+    var trx = ksrPilihanEkspor_();
+    if(!trx.length){ alert('Tidak ada transaksi ' + ksrNamaBulan_(KSR.eBulan) + (KSR.eSemua ? '.' : ' yang belum diekspor.')); return; }
+    var t = btn.textContent; btn.disabled = true; btn.textContent = 'menyiapkan…';
+    muatLibXlsx_().then(function(){
+      var b = ksrBukuExcel_(trx);
+      var nama = 'Kasir OLS ' + KSR.eBulan + ' (' + trx.length + ' pesanan, ' + b.baris + ' baris).xlsx';
+      XLSX.writeFile(b.wb, nama);
+      ksrTandaiDiekspor_(trx, nama);
+      KSR.ePesan = nama + ' diunduh. ' + trx.length + ' transaksi ditandai sudah diekspor.';
+      btn.disabled = false; btn.textContent = t;
+      gambarKasir();
+    }).catch(function(e){
+      btn.disabled = false; btn.textContent = t;
+      alert(e && e.message ? e.message : 'Gagal membuat berkas Excel.');
+    });
+  }
+
+  /* Ke papan klip dua bentuk sekaligus - jalan pintas tanpa berkas. Excel
+     memakai yang HTML, dan di situ tiap sel teks diberi format teks
+     (mso-number-format) supaya nomor 18 digit dan nomor resi tidak rusak. */
   function ksrKeKlip_(kolom, baris){
     var tab = String.fromCharCode(9), L = String.fromCharCode(13, 10);
     var teksFmt = 'mso-number-format:"' + String.fromCharCode(92) + '@"';
@@ -4466,40 +4639,61 @@
   function ksrSalin(){
     var ks = ksrKasir_() || {};
     var kolom = ks.kolomSalin || [];
-    if(!kolom.length){ alert('Urutan kolom OLS belum ada di spesifikasi. Jalankan Kirim-Spec.ps1 -Kirim di laptop.'); return; }
-    if(!KSR.tempel.length){ alert('Daftar tempel masih kosong.'); return; }
+    var trx = ksrPilihanEkspor_();
+    if(!kolom.length || !trx.length){ alert('Tidak ada yang bisa disalin.'); return; }
     var baris = [];
-    KSR.tempel.forEach(function(x){ (x.item || []).forEach(function(it){ baris.push(ksrBarisOls_(x, it)); }); });
+    trx.forEach(function(x){ (x.item || []).forEach(function(it){ baris.push(ksrBarisOls_(x, it)); }); });
     if(!ksrKeKlip_(kolom, baris)){ alert('Browser menolak menyalin. Coba tekan tombolnya sekali lagi.'); return; }
-    KSR.disalin = KSR.tempel.map(function(x){ return x.id; });
-    KSR.salinPesan = baris.length + ' baris dari ' + KSR.tempel.length + ' pesanan tersalin.';
+    KSR.disalin = trx.map(function(x){ return x.id; });
+    KSR.ePesan = baris.length + ' baris tersalin. Tempel di AIS, lalu tekan "Tandai sudah diekspor".';
     gambarKasir();
   }
-
-  /* Yang dibuang cuma yang tadi ikut tersalin. Pesanan yang dimasukkan
-     sesudah tombol Salin ditekan tetap tinggal - dia belum ada di Excel. */
-  function ksrSudahDitempel(){
+  function ksrTandaiSalinan(){
     var ids = {};
     KSR.disalin.forEach(function(x){ ids[x] = 1; });
-    var n = KSR.tempel.filter(function(x){ return ids[x.id]; }).length;
-    if(!n) return;
-    if(!confirm('Sudah ditempel ke tab OLS di Excel?' + String.fromCharCode(10, 10) +
-                n + ' pesanan dibuang dari daftar tempel. Sesudah Kirim-Spec berikutnya, nomornya dikenali sebagai sudah ada di AIS.')) return;
-    KSR.tempel = KSR.tempel.filter(function(x){ return !ids[x.id]; });
-    ksrSimpanLokal_();
-    KSR.disalin = []; KSR.salinPesan = '';
-    KSR.pesan = n + ' pesanan sudah ditempel.'; KSR.pesanBuruk = false;
+    var trx = KSR.trx.filter(function(x){ return ids[x.id]; });
+    if(!trx.length) return;
+    ksrTandaiDiekspor_(trx, 'disalin');
+    KSR.disalin = []; KSR.ePesan = trx.length + ' transaksi ditandai sudah diekspor.';
     gambarKasir();
   }
 
-  function ksrBuangPesanan(btn){
+  function ksrTandaiBelum(btn){
     var id = btn.getAttribute('data-id');
-    if(!id || !confirm('Buang pesanan ini dari daftar tempel?')) return;
-    KSR.tempel = KSR.tempel.filter(function(x){ return x.id !== id; });
-    KSR.disalin = KSR.disalin.filter(function(x){ return x !== id; });
-    if(!KSR.disalin.length) KSR.salinPesan = '';
-    ksrSimpanLokal_();
-    gambarKasir();
+    if(!confirm('Tandai BELUM diekspor? Transaksi ini akan ikut ekspor berikutnya.' + String.fromCharCode(10, 10) +
+                'Lakukan hanya kalau barisnya memang tidak ada di AIS.')) return;
+    KSR.trx.forEach(function(x){ if(x.id === id){ x.diekspor = ''; x.berkas = ''; } });
+    ksrSimpanLokal_(); gambarKasir();
+  }
+
+  /* Cadangan: semua transaksi jadi satu berkas JSON. Transaksi cuma ada di
+     browser ini; berkas inilah yang menyelamatkannya kalau browsernya
+     dibersihkan, atau untuk pindah ke komputer lain. */
+  function ksrUnduhCadangan(){
+    var isi = JSON.stringify({ jenis:'revolt-kasir', versi:1, dibuat:new Date().toISOString(), transaksi:KSR.trx }, null, 1);
+    var a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([isi], { type:'application/json' }));
+    a.download = 'Cadangan Kasir Revolt ' + ksrHariIni_() + '.json';
+    document.body.appendChild(a); a.click();
+    setTimeout(function(){ URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+  }
+  function ksrPulihkan(el){
+    var f = el.files && el.files[0];
+    if(!f) return;
+    var fr = new FileReader();
+    fr.onload = function(){
+      var d = null;
+      try { d = JSON.parse(fr.result); } catch(e){}
+      if(!d || d.jenis !== 'revolt-kasir' || !Array.isArray(d.transaksi)){ alert('Bukan berkas cadangan kasir.'); el.value = ''; return; }
+      var ada = {}, baru = 0;
+      KSR.trx.forEach(function(x){ ada[x.id] = 1; });
+      d.transaksi.forEach(function(x){ if(x && x.id && !ada[x.id]){ KSR.trx.push(x); baru++; } });
+      ksrSimpanLokal_();
+      el.value = '';
+      alert(baru + ' transaksi dipulihkan. ' + (d.transaksi.length - baru) + ' sudah ada, dilewati.');
+      gambarKasir();
+    };
+    fr.readAsText(f);
   }
 
   // ── gambar ────────────────────────────────────────────────────────────────
@@ -4528,7 +4722,7 @@
   }
   function ksrBulanTeks_(p){
     var tg = p.kirim || KSR.kepala.tgl || '';
-    return /^\d{4}-\d{2}/.test(tg) ? 'Masuk laporan ' + ksrNamaBulan_(tg.slice(0, 7)) + ' di AIS.' : '';
+    return /^\d{4}-\d{2}/.test(tg) ? 'Masuk laporan ' + ksrNamaBulan_(tg.slice(0, 7)) + '.' : '';
   }
   function ksrNoBantu_(p){
     if(p.wajibNo) return 'Tempel persis dari seller center. Ini kunci anti-kembar.';
@@ -4612,72 +4806,14 @@
     return h2;
   }
 
-  function ksrGambarTempel_(){
-    var ks = ksrKasir_() || {};
-    var nBaris = 0, tot = 0;
-    KSR.tempel.forEach(function(x){ nBaris += (x.item || []).length; tot += Number(x.total) || 0; });
-
-    var h = '<div class="ksr-rekap-kepala"><b>Daftar tempel</b> '+
-      '<span class="kt-info">'+KSR.tempel.length+' pesanan · '+nBaris+' baris · belum ada di Excel</span></div>';
-
-    if(!KSR.tempel.length){
-      return h + '<div class="kt-kosong">Kosong. Pesanan yang dimasukkan muncul di sini sampai ditempel ke Excel.</div>';
-    }
-
-    h += '<div class="frm-nota">'+
-      '<button class="cbtn" onclick="ksrSalin()">⧉ Salin '+KSR.tempel.length+' pesanan ('+nBaris+' baris) untuk Excel</button> '+
-      (KSR.disalin.length
-        ? '<button class="cbtn" onclick="ksrSudahDitempel()">✓ Sudah ditempel — buang dari daftar</button> '+
-          '<span class="frm-pesan">'+esc(KSR.salinPesan)+'</span>'
-        : '')+
-      '<div class="frm-bantu" style="margin-top:6px">Di Excel: tab <b>OLS</b> → klik sel <b>'+esc(ks.kolomAwal || 'B')+
-        (ks.barisTempel ? ks.barisTempel : '')+'</b> (baris pertama di bawah tabel'+(ks.barisTempel ? ', per Kirim-Spec terakhir' : '')+')'+
-        ' → <b>Ctrl+V</b>. Tabelnya melebar sendiri dan kolom rumus (Date, Gross Revenue, COGS, Sales Type) ikut terisi. '+
-        'Lalu tekan <b>Sudah ditempel</b>.</div>'+
-      '<div class="frm-bantu">Daftar ini cuma ada di browser ini. Pindah komputer atau hapus data browser = daftarnya hilang, jadi tempel sebelum itu.</div>'+
-    '</div>';
-
-    h += '<table class="frm-tabel"><thead><tr><th>Pesanan</th><th>Barang</th><th>Total</th><th></th></tr></thead><tbody>';
-    KSR.tempel.forEach(function(ps){
-      var k = ps.kepala || {};
-      var isi = (ps.item || []).map(function(it){
-        return esc(it.produk)+' <span class="frm-kecil">'+esc([it.warna, it.ukuran].filter(Boolean).join(' '))+' · '+esc(it.sku)+' ×'+esc(it.qty)+'</span>';
-      }).join('<br>');
-      var disalin = KSR.disalin.indexOf(ps.id) >= 0;
-      h += '<tr><td><b>'+esc(ps.no)+'</b>'+(disalin ? ' <span class="frm-kecil" style="color:#9ac29a">tersalin</span>' : '')+
-           '<div class="frm-kecil">'+esc(ps.sumber)+' · '+esc(ps.tgl)+
-           (k.kirim && k.kirim !== ps.tgl ? ' · kirim '+esc(k.kirim) : '')+'</div></td>'+
-           '<td>'+isi+'</td><td>Rp '+ksrRp_(ps.total)+'</td>'+
-           '<td><button class="cbtn mini-x" data-id="'+esc(ps.id)+'" onclick="ksrBuangPesanan(this)" title="buang dari daftar">×</button></td></tr>';
-    });
-    h += '<tr class="ksr-total"><td>Total</td><td>'+KSR.tempel.length+' pesanan</td><td><b>Rp '+ksrRp_(tot)+'</b></td><td></td></tr>';
-    return h + '</tbody></table>';
-  }
-
-  function gambarKasir(){
-    var el = document.getElementById('ksrBody'); if(!el) return;
-    el.innerHTML = ksrGambar_();
-  }
-
-  function ksrGambar_(){
-    if(KSR.muat) return '<div class="kt-kosong">memuat katalog…</div>';
-    if(KSR.galat) return '<div class="kt-kosong" style="color:#d97a7a">'+esc(KSR.galat)+'<br><br><button class="cbtn" onclick="ksrMuat()">↻ Coba lagi</button></div>';
-    var ks = ksrKasir_();
-    if(!ks || !KSR.idx){
-      return '<div class="kt-kosong">Katalog kasir belum ada di spesifikasi yang dititipkan.<br><br>'+
-             'Di laptop: <code>.\\Kirim-Spec.ps1 -Kirim</code> di folder <code>ais</code>, lalu '+
-             '<button class="cbtn" onclick="ksrMuat()">↻ muat ulang</button></div>';
-    }
-    var K = KSR.kepala, p = ksrPeriksa_();
+  function ksrGambarJual_(){
+    var ks = ksrKasir_(), K = KSR.kepala, p = ksrPeriksa_();
     var sumber = String(K.sumber || '');
-
-    var h = '<div class="frm-nota">Produk <b>dipilih</b> dari master SKU ('+KSR.idx.produk.length+' produk, '+
-      Object.keys(KSR.idx.sku).length+' SKU) — tidak diketik, jadi kodenya tidak bisa salah. '+
-      'Pesanan masuk <b>daftar tempel</b> di bawah, lalu disalin sekali untuk ditempel ke tab OLS di Excel. Tidak disimpan di server. '+
-      'Custom dan pre-order tetap lewat CO PO.'+
-      (KSR.dikirim ? ' <span class="kt-info">Katalog per '+esc(KSR.dikirim)+'.</span>' : '')+
-      ' <button class="cbtn" onclick="ksrMuat()" title="Tarik ulang katalog">↻</button></div>';
-
+    var h = '';
+    if(KSR.ubahId){
+      h += '<div class="frm-nota frm-buruk">Mengubah transaksi <b>'+esc(K.no || '')+'</b>. Simpan untuk mengganti yang lama, atau '+
+           '<button class="cbtn" onclick="ksrBatalJual()">batal</button>.</div>';
+    }
     function medan(label, k, attr, wajib, bantu, idBantu){
       return '<div class="frm-baris"><label class="frm-label">'+esc(label)+
         (wajib ? ' <span class="frm-wajib">wajib</span>' : ' <span class="frm-opsional">boleh kosong</span>')+'</label>'+
@@ -4740,14 +4876,148 @@
     }
 
     h += '<div class="frm-tombol">'+
-      '<button class="cbtn" onclick="ksrSimpan(this)"'+(KSR.simpan ? ' disabled' : '')+'>'+'+ Masukkan ke daftar tempel'+'</button>'+
-      '<button class="cbtn" onclick="ksrKosongkanKeranjang()">Kosongkan keranjang</button>'+
+      '<button class="cbtn" onclick="ksrSimpan()">'+(KSR.ubahId ? '✓ Simpan perubahan' : '✓ Simpan transaksi')+'</button>'+
+      '<button class="cbtn" onclick="ksrBatalJual()">'+(KSR.ubahId ? 'Batal ubah' : 'Kosongkan')+'</button>'+
       '<span class="kt-info" id="ksrBulan">'+ksrBulanTeks_(p)+'</span>'+
       (KSR.pesan ? '<span class="frm-pesan'+(KSR.pesanBuruk ? ' frm-buruk' : '')+'">'+esc(KSR.pesan)+'</span>' : '')+
     '</div>';
-
-    h += ksrGambarTempel_();
     return h;
+  }
+
+  function ksrGambarRiwayat_(){
+    if(!KSR.rBulan) KSR.rBulan = ksrHariIni_().slice(0, 7);
+    var ks = ksrKasir_() || {};
+    var bulan = ksrBulanDaftar_();
+    var trx = KSR.trx.filter(function(x){
+      if(KSR.rBulan !== 'semua' && x.bulan !== KSR.rBulan) return false;
+      if(KSR.rSumber && x.sumber !== KSR.rSumber) return false;
+      if(KSR.rStatus === 'belum' && x.diekspor) return false;
+      if(KSR.rStatus === 'sudah' && !x.diekspor) return false;
+      return true;
+    }).sort(function(a, b){ return (b.kirim || b.tgl) < (a.kirim || a.tgl) ? -1 : 1; });
+
+    var h = '<div class="frm-kepala">'+
+      '<select class="ais-saring" data-k="rBulan" onchange="ksrSaringRiwayat(this)">'+
+        '<option value="semua"'+(KSR.rBulan === 'semua' ? ' selected' : '')+'>Semua bulan</option>'+
+        bulan.map(function(b){ return '<option value="'+esc(b)+'"'+(b === KSR.rBulan ? ' selected' : '')+'>'+esc(ksrNamaBulan_(b))+'</option>'; }).join('')+
+      '</select>'+
+      '<select class="ais-saring" data-k="rSumber" onchange="ksrSaringRiwayat(this)"><option value="">Semua sumber</option>'+
+        (ks.sumber || []).map(function(s){ return '<option'+(s === KSR.rSumber ? ' selected' : '')+'>'+esc(s)+'</option>'; }).join('')+
+      '</select>'+
+      '<select class="ais-saring" data-k="rStatus" onchange="ksrSaringRiwayat(this)">'+
+        '<option value="semua"'+(KSR.rStatus === 'semua' ? ' selected' : '')+'>Semua status</option>'+
+        '<option value="belum"'+(KSR.rStatus === 'belum' ? ' selected' : '')+'>Belum diekspor</option>'+
+        '<option value="sudah"'+(KSR.rStatus === 'sudah' ? ' selected' : '')+'>Sudah diekspor</option>'+
+      '</select>'+
+      '<span class="kt-info">Bulan = bulan laporan: tanggal kirim, atau tanggal order untuk WA/Walk In.</span>'+
+    '</div>';
+
+    if(!trx.length) return h + '<div class="kt-kosong">Belum ada transaksi di pilihan ini.</div>';
+
+    var per = {}, urut = [], tot = 0, qty = 0;
+    trx.forEach(function(x){
+      if(!per[x.sumber]){ per[x.sumber] = { n:0, nett:0 }; urut.push(x.sumber); }
+      per[x.sumber].n++; per[x.sumber].nett += Number(x.total) || 0;
+      tot += Number(x.total) || 0;
+      (x.item || []).forEach(function(it){ qty += Number(it.qty) || 0; });
+    });
+    h += '<div class="ksr-ringkas"><div><b>'+trx.length+'</b><span>transaksi</span></div><div><b>'+qty+'</b><span>barang</span></div>'+
+         '<div><b>Rp '+ksrRp_(tot)+'</b><span>nett</span></div>'+
+         urut.map(function(s){ return '<div><b>Rp '+ksrRp_(per[s].nett)+'</b><span>'+esc(s)+' · '+per[s].n+'</span></div>'; }).join('')+'</div>';
+
+    h += '<table class="frm-tabel"><thead><tr><th>Transaksi</th><th>Barang</th><th>Nett</th><th>Ekspor</th><th></th></tr></thead><tbody>';
+    trx.forEach(function(x){
+      var k = x.kepala || {};
+      var isi = (x.item || []).map(function(it){
+        return esc(it.produk)+' <span class="frm-kecil">'+esc([it.warna, it.ukuran].filter(Boolean).join(' '))+' · '+esc(it.sku)+' ×'+esc(it.qty)+'</span>';
+      }).join('<br>');
+      h += '<tr><td><b>'+esc(x.no)+'</b><div class="frm-kecil">'+esc(x.sumber)+' · '+esc(x.tgl)+
+           (x.kirim && x.kirim !== x.tgl ? ' · kirim '+esc(x.kirim) : '')+(k.customer ? ' · '+esc(k.customer) : '')+'</div></td>'+
+           '<td>'+isi+'</td><td>Rp '+ksrRp_(x.total)+'</td>'+
+           '<td>'+(x.diekspor
+              ? '<span style="color:#9ac29a">sudah</span><div class="frm-kecil">'+esc(x.diekspor)+'</div>'+
+                '<button class="cbtn mini-x" data-id="'+esc(x.id)+'" onclick="ksrTandaiBelum(this)" title="tandai belum diekspor">↺</button>'
+              : '<span class="kt-info">belum</span>')+'</td>'+
+           '<td style="white-space:nowrap">'+(x.diekspor ? '' : '<button class="cbtn mini-x" data-id="'+esc(x.id)+'" onclick="ksrUbahTrx(this)" title="ubah">✎</button> ')+
+           '<button class="cbtn mini-x" data-id="'+esc(x.id)+'" onclick="ksrHapusTrx(this)" title="hapus">×</button></td></tr>';
+    });
+    return h + '</tbody></table>';
+  }
+
+  function ksrGambarEkspor_(){
+    var ks = ksrKasir_() || {};
+    if(!KSR.eBulan){
+      var belumBulan = KSR.trx.filter(function(x){ return !x.diekspor; }).map(function(x){ return x.bulan; }).sort();
+      KSR.eBulan = belumBulan.length ? belumBulan[0] : ksrHariIni_().slice(0, 7);
+    }
+    var bulan = ksrBulanDaftar_();
+    var trx = ksrPilihanEkspor_();
+    var baris = 0, tot = 0;
+    trx.forEach(function(x){ baris += (x.item || []).length; tot += Number(x.total) || 0; });
+    var belumPerBulan = {};
+    KSR.trx.forEach(function(x){ if(!x.diekspor) belumPerBulan[x.bulan] = (belumPerBulan[x.bulan] || 0) + 1; });
+
+    var h = '<div class="frm-kepala">'+
+      '<select class="ais-saring" data-k="eBulan" onchange="KSR.eBulan=this.value;KSR.disalin=[];KSR.ePesan=\'\';gambarKasir()">'+
+        bulan.map(function(b){
+          return '<option value="'+esc(b)+'"'+(b === KSR.eBulan ? ' selected' : '')+'>'+esc(ksrNamaBulan_(b))+
+                 (belumPerBulan[b] ? ' · '+belumPerBulan[b]+' belum diekspor' : '')+'</option>';
+        }).join('')+
+      '</select>'+
+      '<label class="kt-info"><input type="checkbox"'+(KSR.eSemua ? ' checked' : '')+
+        ' onchange="KSR.eSemua=this.checked;KSR.disalin=[];gambarKasir()"> termasuk yang sudah diekspor</label>'+
+    '</div>';
+
+    h += '<div class="frm-nota">'+
+      '<b>'+trx.length+' transaksi · '+baris+' baris · Rp '+ksrRp_(tot)+'</b> untuk laporan '+esc(ksrNamaBulan_(KSR.eBulan))+'.<br><br>'+
+      '<button class="cbtn" onclick="ksrUnduhExcel(this)"'+(trx.length ? '' : ' disabled')+'>⬇ Unduh Excel</button> '+
+      '<button class="cbtn" onclick="ksrSalin()"'+(trx.length ? '' : ' disabled')+' title="Tanpa berkas: langsung ke papan klip">⧉ atau salin langsung</button> '+
+      (KSR.disalin.length ? '<button class="cbtn" onclick="ksrTandaiSalinan()">✓ Tandai sudah diekspor</button> ' : '')+
+      (KSR.ePesan ? '<span class="frm-pesan">'+esc(KSR.ePesan)+'</span>' : '')+
+      '<div class="frm-bantu" style="margin-top:8px">Berkasnya berisi lembar <b>OLS</b> dengan kolom urut persis seperti tab OLS di AIS. '+
+        'Buka berkasnya → pilih baris 2 ke bawah (semua kolom) → Copy. Di AIS: tab <b>OLS</b> → klik sel <b>'+
+        esc(ks.kolomAwal || 'B')+(ks.barisTempel ? ks.barisTempel : '')+'</b> (baris pertama di bawah tabel'+
+        (ks.barisTempel ? ', per katalog terakhir' : '')+') → Paste. Kolom rumus (Date, Gross Revenue, COGS, Sales Type) terisi sendiri.</div>'+
+      '<div class="frm-bantu">Nomor order dan resi ditulis sebagai teks, tanggal sebagai tanggal betulan. Sesudah ditempel, '+
+        'jalankan Kirim-Spec (atau Isi AIS.cmd) supaya nomornya dikenali sudah ada di AIS.</div>'+
+    '</div>';
+
+    h += '<div class="frm-nota">Transaksi tersimpan di <b>browser ini</b>, bukan di server. Unduh cadangan sesekali; '+
+      'berkas itu juga untuk memindahkan riwayat ke komputer lain.<br><br>'+
+      '<button class="cbtn" onclick="ksrUnduhCadangan()">⬇ Unduh cadangan ('+KSR.trx.length+' transaksi)</button> '+
+      '<label class="cbtn" style="cursor:pointer">⬆ Pulihkan dari cadangan<input type="file" accept=".json,application/json" style="display:none" onchange="ksrPulihkan(this)"></label>'+
+    '</div>';
+    return h;
+  }
+
+  function gambarKasir(){
+    var el = document.getElementById('ksrBody'); if(!el) return;
+    el.innerHTML = ksrGambar_();
+  }
+
+  function ksrGambar_(){
+    if(KSR.muat) return '<div class="kt-kosong">memuat katalog dari AIS…</div>';
+    if(KSR.galat) return '<div class="kt-kosong" style="color:#d97a7a">'+esc(KSR.galat)+'<br><br><button class="cbtn" onclick="ksrMuat()">↻ Coba lagi</button></div>';
+    var ks = ksrKasir_();
+    if(!ks || !KSR.idx){
+      return '<div class="kt-kosong">Katalog kasir belum ada di spesifikasi yang dititipkan.<br><br>'+
+             'Di laptop: <code>.\\Kirim-Spec.ps1 -Kirim</code> di folder <code>ais</code>, lalu '+
+             '<button class="cbtn" onclick="ksrMuat()">↻ muat ulang</button></div>';
+    }
+    var belum = KSR.trx.filter(function(x){ return !x.diekspor; }).length;
+    var h = '<div class="ais-atas"><div class="ais-lihat">'+
+      [['jual', KSR.ubahId ? 'Jual · mengubah' : 'Jual'], ['riwayat', 'Riwayat ('+KSR.trx.length+')'],
+       ['ekspor', 'Ekspor ke AIS'+(belum ? ' ('+belum+')' : '')]].map(function(v){
+        return '<button class="ais-tab'+(KSR.layar === v[0] ? ' on' : '')+'" data-v="'+v[0]+'" onclick="ksrLayar(this)">'+esc(v[1])+'</button>';
+      }).join('')+'</div>'+
+      '<span class="kt-info">Katalog dari AIS: '+KSR.idx.produk.length+' produk, '+Object.keys(KSR.idx.sku).length+' SKU'+
+        (KSR.dikirim ? ' · per '+esc(KSR.dikirim) : '')+'</span>'+
+      (KSR.dariCadangan ? '<span class="kt-info" style="color:#c9a227">hub tidak terjangkau — memakai katalog terakhir di browser ini</span>' : '')+
+      '<button class="cbtn" onclick="ksrMuat()" title="Ambil ulang katalog dari AIS">↻</button>'+
+    '</div>';
+    if(KSR.layar === 'riwayat') return h + ksrGambarRiwayat_();
+    if(KSR.layar === 'ekspor') return h + ksrGambarEkspor_();
+    return h + ksrGambarJual_();
   }
 
   /* ── Shopee · tarif ────────────────────────────────────────────────────────
