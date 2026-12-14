@@ -7062,6 +7062,10 @@
               r.kembar.map(function(k){ return esc(k.order)+': <code>'+esc(k.channelOrder)+'</code> dan <code>'+
                 esc(k.channelInquiry)+'</code> ('+esc(k.inquiry)+', '+esc(k.kategoriInquiry)+')'; }).join('<br>')+'</div>'
           : '')+
+        ((r.vendorLain||[]).length
+          ? '<div class="ofoot" style="margin-top:8px">Tidak lewat Discord (vendor selain Radja): '+
+              r.vendorLain.map(function(v){ return '<b>'+esc(v.order)+'</b> ('+esc(v.vendor)+')'; }).join(' · ')+'</div>'
+          : '')+
         ((r.desainBaru||[]).length
           ? '<div class="ofoot" style="margin-top:8px">Desain baru '+(r.uji?'yang akan dikirim':'terkirim')+': '+
               r.desainBaru.map(function(d){
@@ -10105,7 +10109,11 @@
              isi yang belum dirapikan. */
           : '<button class="cbtn" data-id="'+esc(q.id)+'" onclick="klikDraft(this)" '+
               'title="Rapikan brief, isi HPP, lalu buat cardnya dari sini">Draft</button> '+
-            '<button class="cbtn'+(q.pricing ? ' sudah' : '')+'" data-id="'+esc(q.id)+'" onclick="klikPricing(this)" '+
+            /* Pricing = kirim ke Discord Radja. Vendor lain tidak memakai
+               Discord, jadi tombolnya tidak ada untuk mereka (server juga
+               menolak, ini cuma supaya tidak ada yang mencoba). */
+            '<button class="cbtn inqpricing'+(q.pricing ? ' sudah' : '')+'" data-id="'+esc(q.id)+'" onclick="klikPricing(this)" '+
+              ((q.vendor && q.vendor!=='Radja Leather') ? 'style="display:none" ' : '')+
               'title="'+(q.pricing
                  ? 'Briefnya sudah dikirim ke Radja — klik untuk mengirim ulang'
                  : 'Kirim brief ke Radja untuk dihargai')+'">'+
@@ -10307,8 +10315,9 @@
 
   function klikDraft(b){ openDraft(b.getAttribute('data-id')); }
 
-  /* Vendornya menentukan siapa yang dipanggil di Discord: role RADJA tidak ikut
-     dipanggil untuk pekerjaan vendor lain, dan briefnya menyebut vendornya. */
+  /* Vendornya menentukan boleh tidaknya masuk Discord: server Discord dibaca
+     orang Radja, jadi pekerjaan vendor lain tidak dibuatkan channel, tidak
+     dikirimi brief, desain, maupun pengingat. Tombol Pricing ikut hilang. */
   function inqVendorUbah(sel){
     var id = sel.getAttribute('data-id'), v = sel.value, semula = sel.getAttribute('data-lama') || 'Radja Leather';
     var tag = sel.parentNode.querySelector('.inqtag');
@@ -10322,7 +10331,17 @@
         sel.setAttribute('data-lama', res.vendor);
         sel.className = 'inqvendor' + (res.vendor !== 'Radja Leather' ? ' lain' : '');
         ((DATA&&DATA.inquiries)||[]).forEach(function(x){ if(x.id===id) x.vendor = res.vendor; });
+        var tb = sel.parentNode.querySelector('.inqpricing');
+        if(tb) tb.style.display = (res.vendor === 'Radja Leather') ? '' : 'none';
         kabar('vendor: '+res.vendor, 'ok');
+        /* Channel yang telanjur dibuat waktu masih Radja tidak dihapus
+           otomatis (obrolan pricing-nya hilang, tidak bisa dibatalkan). Bot
+           berhenti menyentuhnya; yang membereskan admin sendiri. */
+        if(res.channelLama){
+          alert(id + ' sudah punya channel di Discord Radja (dibuat waktu vendornya masih Radja).\n\n' +
+                'Bot tidak akan menyentuhnya lagi, tapi channelnya masih terlihat di sana. ' +
+                'Hapus atau arsipkan sendiri di Discord kalau Radja tidak perlu tahu.');
+        }
       });
   }
 
