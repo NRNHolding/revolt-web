@@ -978,9 +978,29 @@
 
 <script>
   // ── KONFIGURASI ──
+  // Browser di dalam aplikasi lain tidak punya kotak prompt() dan melempar error;
+  // di situ, atau kalau kotaknya dibatalkan, kuncinya diminta lewat formKunci_().
+  function tanyaKunci_(){ try { return window.prompt('Masukkan Admin Key:') || ''; } catch (e) { return ''; } }
+  function formKunci_(pesan){
+    document.getElementById('hubKabar').style.display = 'none';      // supaya formulirnya langsung kelihatan
+    document.getElementById('content').innerHTML =
+      '<form id="fKunci" style="max-width:340px;margin:48px auto;display:grid;gap:10px">' +
+        '<label for="iKunci" style="font-weight:700">Admin Key</label>' +
+        '<input id="iKunci" type="password" autocomplete="current-password" style="padding:12px;font-size:16px;background:#1c1c17;color:#ececec;border:1px solid #444;border-radius:8px">' +
+        (pesan ? '<div role="alert" style="color:#f87171;font-size:13px">' + pesan + '</div>' : '') +
+        '<button class="cbtn" style="padding:12px">Masuk</button></form>';
+    document.getElementById('fKunci').onsubmit = function(ev){
+      ev.preventDefault();
+      var k = document.getElementById('iKunci').value.trim(); if (!k) return;
+      ADMIN_KEY = k; sessionStorage.setItem('rvlt_admin_key', k);
+      document.getElementById('hubKabar').style.display = '';
+      loadData();
+    };
+    document.getElementById('iKunci').focus();
+  }
   var WEB_APP_URL = 'https://script.google.com/macros/s/AKfycbytT2sBQnWArb78bUDAGW1yHn1iW5yXGlTw_nZ6fSt6ak54OUOIUcJ2ZgoR6n4z3KKP/exec';
   // Key TIDAK ditanam (biar aman di-host publik): dari ?key= URL, atau sesi, atau minta sekali.
-  var ADMIN_KEY = (new URLSearchParams(location.search)).get('key') || sessionStorage.getItem('rvlt_admin_key') || (window.prompt('Masukkan Admin Key:') || '');
+  var ADMIN_KEY = (new URLSearchParams(location.search)).get('key') || sessionStorage.getItem('rvlt_admin_key') || tanyaKunci_();
   if (ADMIN_KEY) sessionStorage.setItem('rvlt_admin_key', ADMIN_KEY);
   /* Kabar perubahan digambar lepas dari boot halaman: kalau loadData() gagal
      - server tidak menjawab, key salah - kabarnya tetap harus kelihatan,
@@ -11910,6 +11930,10 @@
         SEDANG_MUAT = false;
         if (d && d.error){                                      // ditolak server: mengulang tidak menolong
           if (CACHE_TERBACA) hapusCache_();                     // key yang membuka cache sudah tidak berlaku
+          if (/ditolak/i.test(d.error)) {                       // key salah: jangan diingat, minta lagi
+            try { sessionStorage.removeItem('rvlt_admin_key'); } catch (e) {}
+            ADMIN_KEY = ''; formKunci_('Admin key-nya salah.'); return;
+          }
           showErr(d.error, true); return;
         }
         SUDAH_SEGAR = true;
@@ -11945,7 +11969,7 @@
   });
   window.addEventListener('pageshow', function(e){ if (e.persisted && DATA) muat_('latar'); });
   setInterval(function(){ if (!document.hidden && DATA) muat_('latar'); }, 5 * 60 * 1000);
-  loadData();
+  if (ADMIN_KEY) loadData(); else formKunci_();
 </script>
 
 <div id="invModal">
