@@ -60,7 +60,7 @@ function selWeb(p) {
 function baris(p0) {
   const p = kini(p0), f = foto(p.warna[p.awal]?.f);
   return `<div class="br${UBAH[p.id] ? ' ubah' : ''}" data-i="${e(p.id)}">${f ? `<img src="${e(f)}" alt="">` : '<i></i>'}
-    <div class="nm"><b>${e(p.n)}</b><button data-rinci="${e(p.id)}" aria-label="Ubah nama, foto, dan warna ${e(p.n)}">Nama, foto, warna</button></div>
+    <div class="nm"><b>${e(p.n)}</b><button data-rinci="${e(p.id)}" aria-label="Ubah foto, warna, ukuran, dan dus ${e(p.n)}">Foto, warna, ukuran</button></div>
     <label class="lh"><span>Harga normal</span><input class="angka" data-f="harga" inputmode="numeric" value="${ribu(p.harga)}" aria-label="Harga normal ${e(p.n)}"></label>
     <label class="ld"><span>Diskon</span><div class="dua"><input class="angka" data-f="dv" inputmode="numeric" value="${ribu(p.dv)}" placeholder="0" aria-label="Diskon ${e(p.n)}"><select data-f="dj" aria-label="Jenis diskon ${e(p.n)}"><option value="%">%</option><option value="rp"${p.dj === 'rp' ? ' selected' : ''}>jadi Rp</option></select></div></label>
     <label class="lt"><span>Sampai tanggal</span><input type="date" data-f="sampai" value="${e(p.sampai)}" aria-label="Diskon sampai tanggal, ${e(p.n)}"></label>
@@ -145,8 +145,8 @@ function bukaMassal() {
 }
 
 function bukaProduk(p0) {
-  const baru = !p0, p = baru ? { id: 'x' + Date.now().toString(36), k: 'g', n: '', ket: '', en: '', harga: 0, dj: '', dv: 0, dari: '', sampai: '', st: 'jual', warna: [], awal: 0 } : kini(p0);
-  let W = p.warna.map(w => ({ ...w })), awal = p.awal, unggah = 0;
+  const baru = !p0, p = baru ? { id: 'x' + Date.now().toString(36), k: 'g', n: '', ket: '', en: '', harga: 0, dj: '', dv: 0, dari: '', sampai: '', st: 'jual', warna: [], awal: 0, uj: '', uk: [], g: 0, d: [] } : kini(p0);
+  let W = p.warna.map(w => ({ ...w })), U = p.uk.map(q => ({ ...q })), awal = p.awal, unggah = 0;
   const f = buka(`<h3>${baru ? 'Produk baru' : e(p.n)}</h3>
     <label>Nama<input name="n" maxlength="80" value="${e(p.n)}"></label>
     <div class="sj"><label>Kelompok<select name="k">${Object.keys(KEL).map(k => `<option value="${k}"${k === p.k ? ' selected' : ''}>${KEL[k]}</option>`).join('')}</select></label>
@@ -155,10 +155,14 @@ function bukaProduk(p0) {
     <label>Keterangan bahasa Inggris<textarea name="en" rows="2" maxlength="300">${e(p.en)}</textarea></label>
     ${p.dj ? `<label>Diskon mulai<input type="date" name="dari" value="${e(p.dari)}"><small>Kosong: langsung mulai.</small></label>` : ''}
     <fieldset><legend>Warna dan foto</legend><div id="warna"></div><div><button type="button" class="taut" id="tw">Tambah warna</button></div></fieldset>
+    <fieldset><legend>Ukuran</legend><small>Kosongkan kalau produknya satu ukuran.</small><div id="ukuran"></div>
+      <div class="sj"><div><button type="button" class="taut" id="tu">Tambah ukuran</button></div><label id="luj">Arti angka cm<select name="uj"><option value="">Tidak dipakai</option><option value="t"${p.uj === 't' ? ' selected' : ''}>Lingkar telapak</option><option value="p"${p.uj === 'p' ? ' selected' : ''}>Panjang sabuk</option></select></label></div></fieldset>
+    <fieldset><legend>Paket kirim</legend><div class="pk"><label>Berat (gram)<input name="g" class="angka" inputmode="numeric" value="${ribu(p.g)}"></label>${['Panjang', 'Lebar', 'Tinggi'].map((s, i) => `<label>${s} (cm)<input name="d${i}" inputmode="decimal" value="${p.d[i] ? String(p.d[i]).replace('.', ',') : ''}"></label>`).join('')}</div>
+      <small id="cobaongkir" role="status"></small></fieldset>
     ${kaki('Simpan', baru ? '' : /^x/.test(p.id) ? '<button type="button" class="taut bahaya" id="hapus">Hapus produk</button>' : '')}`, async (f, b) => {
     if (unggah) return galat(f, 'Tunggu fotonya selesai diunggah.');
-    galat(f, ''); bacaW();
-    const x = { ...p, n: f.n.value, k: f.k.value, harga: angka(f.harga.value), ket: f.ket.value, en: f.en.value, warna: W, awal };
+    galat(f, ''); bacaW(); bacaU();
+    const x = { ...p, uk: U, uj: U.length ? f.uj.value : '', g: angka(f.g.value), d: dus(), n: f.n.value, k: f.k.value, harga: angka(f.harga.value), ket: f.ket.value, en: f.en.value, warna: W, awal };
     if (f.dari) x.dari = f.dari.value;
     const g = await simpanProduk([x], b);
     if (g) galat(f, g); else dlg.close();
@@ -172,6 +176,22 @@ function bukaProduk(p0) {
       <label class="cen aw" style="grid-column:1/-1"><input type="radio" name="awal"${i === awal ? ' checked' : ''}>Tampil pertama</label></div>`).join('');
   }
   gambarW();
+  const wu = f.querySelector('#ukuran'), dus = () => [0, 1, 2].map(i => parseFloat(f['d' + i].value.replace(',', '.')) || 0);
+  function bacaU() { wu.querySelectorAll('.ur').forEach((r, i) => { U[i] = { u: r.querySelector('.uu').value.trim(), cm: r.querySelector('.uc').value.trim(), x: r.querySelector('[type=checkbox]').checked ? 1 : 0 }; }); }
+  function gambarU() {
+    f.querySelector('#luj').hidden = !U.length;
+    wu.innerHTML = U.map((q, i) => `<div class="ur"><input class="uu" value="${e(q.u)}" placeholder="M" maxlength="12" aria-label="Nama ukuran"><input class="uc" value="${e(q.cm)}" placeholder="19-20,9" maxlength="12" aria-label="Angka cm ukuran ${e(q.u || i + 1)}"><span>cm</span><label class="cen"><input type="checkbox"${q.x ? ' checked' : ''}>Habis</label><button type="button" class="taut" data-bu="${i}" aria-label="Hapus ukuran ${e(q.u || i + 1)}">Hapus</button></div>`).join('');
+  }
+  f.querySelector('#tu').onclick = () => { bacaU(); if (U.length >= 12) return galat(f, 'Paling banyak 12 ukuran.'); U.push({ u: '', cm: '', x: 0 }); gambarU(); wu.lastElementChild.querySelector('.uu').focus(); };
+  wu.onclick = ev => { const b = ev.target.closest('[data-bu]'); if (!b) return; bacaU(); U.splice(+b.dataset.bu, 1); gambarU(); };
+  /* Contoh ongkirnya langsung ikut, supaya dus yang salah ketik kelihatan sebelum disimpan. */
+  function cobaOngkir() {
+    const d = dus(), o = D.ongkir.find(x => x.kota === 'Jakarta') || D.ongkir[0], k = f.querySelector('#cobaongkir');
+    if (!d.every(Boolean) || !o) { k.textContent = d.some(Boolean) ? 'Isi panjang, lebar, dan tinggi dusnya.' : 'Kosong: ongkirnya dihitung lewat WhatsApp.'; return; }
+    const h = ['jne', 'paxel'].map(x => hitungKirim([{ n: 1, g: angka(f.g.value), d }], o, x));
+    k.textContent = `Satu buah ke ${o.kota}: ` + (h[0] ? `JNE ${h[0].berat}, ${rp(h[0].n)}` : 'JNE tidak ada tarif') + '. ' + (h[1] ? `Paxel ${rp(h[1].n)}.` : 'Tidak bisa pakai Paxel.');
+  }
+  gambarU(); cobaOngkir(); f.addEventListener('input', ev => { if (/^(g|d[012])$/.test(ev.target.name)) cobaOngkir(); });
   f.querySelector('#tw').onclick = () => { bacaW(); if (W.length >= 12) return galat(f, 'Paling banyak 12 warna.'); W.push({ id: '', en: '', h: '#1c1c1c', f: '' }); gambarW(); wadah.lastElementChild.querySelector('.idn').focus(); };
   wadah.onclick = ev => { const b = ev.target.closest('[data-bw]'); if (!b) return; bacaW(); const i = +b.dataset.bw; W.splice(i, 1); awal = i < awal ? awal - 1 : Math.min(awal, Math.max(0, W.length - 1)); gambarW(); };
   wadah.onchange = async ev => {
@@ -231,6 +251,31 @@ function bukaVoucher(v0) {
   if (h) duaKali(h, 'Yakin? Tekan lagi', async () => { h.disabled = true; const r = await api({ a: 'hapusVoucher', kode: v.kode }); if (!r.ok) { h.disabled = false; return galat(f, r.error); } dlg.close(); pakai(r); kabar('Voucher dihapus.'); });
 }
 
+/* ── ongkir ── */
+function gambarOngkir() {
+  const n = x => x ? ribu(x) : '-', h = x => x ? x.replace('-', ' sampai ') + ' hari' : '-';
+  $('#t-ongkir').innerHTML = `<div class="kep"><p>Tarif dari Surabaya: JNE per 27 November 2026, Paxel daftar 2026. Kota yang tidak ada di sini dihitung lewat WhatsApp.</p><button class="tb utama" id="kbaru">Tambah kota</button></div>
+    <div class="gulir"><table class="ong"><thead><tr><th>Kota</th><th>JNE per kg</th><th>Lama</th><th>Paxel Small</th><th>Paxel Medium</th><th>Paxel Large</th><th></th></tr></thead><tbody>${D.ongkir.map(o => `<tr><th scope="row">${e(o.kota)}</th><td>${n(o.j)}</td><td>${h(o.jh)}</td><td>${n(o.s)}</td><td>${n(o.m)}</td><td>${n(o.l)}</td><td><button class="taut" data-kota="${e(o.kota)}" aria-label="Ubah ${e(o.kota)}">Ubah</button></td></tr>`).join('')}</tbody></table></div>`;
+}
+function bukaOngkir(o0) {
+  const o = o0 || { kota: '', j: 0, jl: 'REG', jh: '', s: 0, m: 0, l: 0, ph: '' };
+  const uang = (n, s) => `<label>${s}<input name="${n}" class="angka" inputmode="numeric" value="${ribu(o[n])}"></label>`;
+  const f = buka(`<h3>${o0 ? 'Ongkir ke ' + e(o.kota) : 'Kota baru'}</h3>
+    ${o0 ? '' : '<label>Kota<input name="kota" maxlength="40" autocomplete="off"></label>'}
+    <fieldset><legend>JNE</legend><div class="pk tiga">${uang('j', 'Tarif per kg (Rp)')}<label>Layanan<select name="jl"><option>REG</option><option${o.jl === 'CTC' ? ' selected' : ''}>CTC</option></select></label><label>Lama (hari)<input name="jh" maxlength="5" value="${e(o.jh)}" placeholder="1-2"></label></div></fieldset>
+    <fieldset><legend>Paxel Nextday, per paket</legend><div class="pk">${uang('s', 'Small (Rp)')}${uang('m', 'Medium (Rp)')}${uang('l', 'Large (Rp)')}<label>Lama (hari)<input name="ph" maxlength="5" value="${e(o.ph)}" placeholder="1"></label></div>
+      <small>Small 20 x 20 x 8, Medium 30 x 22 x 12, Large 35 x 30 x 25 cm. Tarif yang kosong tidak ditawarkan.</small></fieldset>
+    ${kaki('Simpan', o0 ? '<button type="button" class="taut bahaya" id="hapus">Hapus kota</button>' : '')}`, async (f, b) => {
+    galat(f, ''); b.disabled = true; b.textContent = 'Menyimpan…';
+    const r = await api({ a: 'ongkir', ongkir: [{ baru: !o0, kota: o0 ? o.kota : f.kota.value, j: angka(f.j.value), jl: f.jl.value, jh: f.jh.value, s: angka(f.s.value), m: angka(f.m.value), l: angka(f.l.value), ph: f.ph.value }] });
+    b.disabled = false; b.textContent = 'Simpan';
+    if (!r.ok) return galat(f, r.error);
+    dlg.close(); pakai(r); kabar('Tersimpan. Web sudah ikut.');
+  });
+  const h = f.querySelector('#hapus');
+  if (h) duaKali(h, 'Yakin? Tekan lagi', async () => { h.disabled = true; const r = await api({ a: 'hapusOngkir', kota: o.kota }); if (!r.ok) { h.disabled = false; return galat(f, r.error); } dlg.close(); pakai(r); kabar('Kota dihapus.'); });
+}
+
 /* ── pesanan ── */
 function gambarPesanan() {
   $('#t-pesanan').innerHTML = `<div class="kep"><p>Cocokkan nomor di WhatsApp dengan daftar ini. Totalnya dihitung hub, jadi pembeli tidak bisa mengubahnya.</p><input id="cari" type="search" placeholder="Cari nomor" aria-label="Cari nomor pesanan" style="width:190px"><button class="tb" id="segar">Muat ulang</button></div><div id="daftarp"></div>`;
@@ -238,7 +283,7 @@ function gambarPesanan() {
 }
 function isiPesanan() {
   const q = $('#cari').value.toUpperCase().replace(/\s+/g, ''), d = (D.pesanan || []).filter(p => p.no.includes(q));
-  $('#daftarp').innerHTML = d.length ? `<ul style="margin-top:10px">${d.map(p => `<li class="vc aktif ps"><div><b>${e(p.no)}</b><span style="color:var(--redup);font-size:15px">${tgl(p.waktu.slice(0, 10))}, ${e(p.waktu.slice(11))}</span></div><p>${e(p.isi)}${p.voucher ? `<br><span>Voucher ${e(p.voucher)}</span>` : ''}</p><p class="jml">${p.total === 'Rp 0' ? 'Dihitung nanti' : e(p.total)}</p><a class="taut" href="pesanan.html?n=${encodeURIComponent(p.no)}" target="_blank" rel="noopener" aria-label="Lihat gambar ${e(p.no)}">Lihat gambar</a></li>`).join('')}</ul>`
+  $('#daftarp').innerHTML = d.length ? `<ul style="margin-top:10px">${d.map(p => `<li class="vc aktif ps"><div><b>${e(p.no)}</b><span style="color:var(--redup);font-size:15px">${tgl(p.waktu.slice(0, 10))}, ${e(p.waktu.slice(11))}</span></div><p>${e(p.isi)}${p.ongkir ? `<br><span>${e(p.ongkir)}</span>` : ''}${p.voucher ? `<br><span>Voucher ${e(p.voucher)}</span>` : ''}</p><p class="jml">${p.total === 'Rp 0' ? 'Dihitung nanti' : e(p.total)}</p><a class="taut" href="pesanan.html?n=${encodeURIComponent(p.no)}" target="_blank" rel="noopener" aria-label="Lihat gambar ${e(p.no)}">Lihat gambar</a></li>`).join('')}</ul>`
     : `<p class="kosong">${D.pesanan?.length ? 'Nomor itu tidak ada di 150 pesanan terakhir.' : 'Belum ada pesanan dari web.'}</p>`;
 }
 
@@ -264,9 +309,9 @@ function gambarUmum() {
   };
 }
 
-function gambar() { gambarProduk(); gambarVoucher(); gambarPesanan(); gambarUmum(); pindah(tab); }
+function gambar() { gambarProduk(); gambarVoucher(); gambarOngkir(); gambarPesanan(); gambarUmum(); pindah(tab); }
 function pindah(t) {
-  tab = t; ['produk', 'voucher', 'pesanan', 'umum'].forEach(x => { $('#t-' + x).hidden = x !== t || !D; });
+  tab = t; ['produk', 'voucher', 'ongkir', 'pesanan', 'umum'].forEach(x => { $('#t-' + x).hidden = x !== t || !D; });
   semua('[data-tab]').forEach(b => b.dataset.tab === t ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current'));
   if (D) bilah();
 }
@@ -278,6 +323,8 @@ document.addEventListener('click', async ev => {
   else if (b.id === 'massal') bukaMassal();
   else if (b.id === 'tambah') bukaProduk();
   else if (b.id === 'vbaru') bukaVoucher();
+  else if (b.id === 'kbaru') bukaOngkir();
+  else if (d.kota) bukaOngkir(D.ongkir.find(o => o.kota === d.kota));
   else if (b.id === 'segar') { b.disabled = true; b.textContent = 'Memuat…'; const r = await api({ a: 'muat' }); if (r.ok) pakai(r); else { b.disabled = false; b.textContent = 'Muat ulang'; kabar(r.error, true); } }
   else if (d.voucher) bukaVoucher(D.voucher.find(v => v.kode === d.voucher));
   else if (d.nyala) {

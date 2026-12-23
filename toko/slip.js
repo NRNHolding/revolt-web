@@ -28,10 +28,12 @@ const SLIP = (() => {
     const kv = document.createElement('canvas'), c = kv.getContext('2d'), h = (w, u) => { c.font = `${w} ${u}px Switzer, Arial, sans-serif`; };
     const xT = T + FOTO + 30;
     h(600, 34);
-    const isi = [...p.baris.map((b, i) => ({ f: ft[i], nama: b.nm, sub: b.w ? b.w[ind ? 1 : 0] : '', jml: b.n + ' x ' + rp(b.p || b.h), harga: rp((b.p || b.h) * b.n), coret: b.p ? rp(b.h * b.n) : '' })),
+    const isi = [...p.baris.map((b, i) => ({ f: ft[i], nama: b.nm, sub: [b.w ? b.w[ind ? 1 : 0] : '', b.u ? t('size ', 'ukuran ') + b.u : ''].filter(Boolean).join(', '), jml: b.n + ' x ' + rp(b.p || b.h), harga: rp((b.p || b.h) * b.n), coret: b.p ? rp(b.h * b.n) : '' })),
       ...contoh.map((x, i) => ({ f: ft[p.baris.length + i], penuh: 1, nama: x[2], sub: x[ind ? 4 : 3], jml: t('Custom, similar to this photo', 'Custom, mirip foto ini'), harga: t('Quoted later', 'Dihitung nanti') }))]
       .map(x => { x.lh = c.measureText(x.harga).width; x.br = pecah(c, x.nama, L - T - xT - x.lh - 30, 2); x.t = Math.max(FOTO, 40 * x.br.length + (x.sub ? 38 : 0) + 38 + 6) + 44; return x; });
-    const kepala = 190, ada = p.baris.length > 0, rinci = p.pot ? 116 : 0, total = ada ? 150 : 0, kaki = 196;
+    const kepala = 190, ada = p.baris.length > 0, uang = !p.pot && !p.kirim ? [] : [['Subtotal', rp(p.sub)], ...(p.pot ? [['Voucher ' + p.kode, '-' + rp(p.pot)]] : []),
+      ...(p.kirim ? [[`${p.kirim.kurir} ${p.kirim.layanan} ${t('to', 'ke')} ${p.kirim.kota}, ${ind ? p.kirim.berat : p.kirim.berat.replace(/^1 paket$/, '1 parcel').replace('paket', 'parcels')}`, rp(p.kirim.n)]] : [])],
+      rinci = uang.length ? 28 + uang.length * 44 : 0, total = ada ? 150 : 0, kaki = 196;
     kv.width = L; kv.height = kepala + 22 + isi.reduce((s, x) => s + x.t, 0) + rinci + 14 + total + kaki;
     c.fillStyle = KERTAS; c.fillRect(0, 0, L, kv.height);
     c.fillStyle = '#000'; c.fillRect(0, 0, L, kepala);
@@ -52,15 +54,15 @@ const SLIP = (() => {
       if (x.coret) { h(300, 28); c.fillText(x.coret, L - T, y0 + 74); const w = c.measureText(x.coret).width; c.fillRect(L - T - w, y0 + 64, w, 2); }
       Y += x.t;
     });
-    if (p.pot) {
+    if (rinci) {
       c.fillStyle = ASAP; c.fillRect(T, Y, L - T * 2, 2); c.fillStyle = '#000'; h(500, 30);
-      [['Subtotal', rp(p.sub)], ['Voucher ' + p.kode, '-' + rp(p.pot)]].forEach((r, i) => { c.textAlign = 'left'; c.fillText(r[0], T, Y + 50 + i * 44); c.textAlign = 'right'; c.fillText(r[1], L - T, Y + 50 + i * 44); });
+      uang.forEach((r, i) => { c.textAlign = 'left'; c.fillText(r[0], T, Y + 50 + i * 44); c.textAlign = 'right'; c.fillText(r[1], L - T, Y + 50 + i * 44); });
       Y += rinci;
     }
     Y += 14;
     if (ada) { c.fillStyle = MERAH; c.fillRect(0, Y, L, total); c.fillStyle = '#fff'; h(600, 58); c.textAlign = 'left'; c.fillText('Total', T, Y + 96); c.textAlign = 'right'; c.fillText(rp(p.total), L - T, Y + 96); Y += total; }
     c.fillStyle = '#000'; c.fillRect(0, Y, L, kaki); c.fillStyle = '#fff'; c.textAlign = 'left'; h(500, 27);
-    pecah(c, ada ? t('Shipping is not included. We confirm stock and the total on WhatsApp.', 'Belum termasuk ongkir. Stok dan totalnya kami pastikan di WhatsApp.') : t('We quote custom pieces from your design.', 'Harga custom kami hitung dari desainmu.'), L - T * 2, 2).forEach((s, i) => c.fillText(s, T, Y + 66 + i * 36));
+    pecah(c, ada ? p.kirim ? t('We confirm stock and the total on WhatsApp.', 'Stok dan totalnya kami pastikan di WhatsApp.') + (contoh.length ? t(' Shipping for custom pieces is quoted later.', ' Ongkir produk custom dihitung nanti.') : '') : t('Shipping is not included. We confirm stock and the total on WhatsApp.', 'Belum termasuk ongkir. Stok dan totalnya kami pastikan di WhatsApp.') : t('We quote custom pieces from your design.', 'Harga custom kami hitung dari desainmu.'), L - T * 2, 2).forEach((s, i) => c.fillText(s, T, Y + 66 + i * 36));
     h(600, 34); c.fillText('+62 821 3292 2625', T, Y + 142);
     return new Promise((r, x) => kv.toBlob(q => q ? r(q) : x(Error('gambar kosong')), 'image/png'));
   }

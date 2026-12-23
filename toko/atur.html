@@ -91,6 +91,14 @@ dialog::backdrop{background:#000a}
 .wr .ft.isi-ada span{align-self:end;width:100%;background:#000b;color:#fff;font-size:12px;padding:2px 0}
 .wr input[type=color]{padding:3px;width:48px}
 
+.ur{display:grid;grid-template-columns:90px 130px auto 1fr auto;gap:10px;align-items:center;padding:6px 0;border-top:1px solid var(--garis);font-weight:500}
+.ur:first-child{margin-top:4px}
+.pk{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}.pk.tiga{grid-template-columns:repeat(3,1fr)}
+.gulir{overflow-x:auto;margin-top:10px}
+.ong{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+.ong th,.ong td{text-align:right;padding:4px 14px 4px 0;border-bottom:1px solid var(--garis);white-space:nowrap;height:52px;font-weight:500}
+.ong th:first-child{text-align:left}.ong tbody th{font-weight:600}.ong thead th{color:var(--redup);font-size:14px;height:40px}.ong th:last-child,.ong td:last-child{padding-right:0}
+
 #bilah{position:fixed;inset:auto 0 0;z-index:4;background:#000;color:#fff}
 #bilah .isi{display:flex;align-items:center;gap:12px;padding-block:12px calc(12px + env(safe-area-inset-bottom,0px))}
 #bilah p{margin-right:auto;font-weight:600;line-height:1.3}
@@ -115,6 +123,8 @@ dialog::backdrop{background:#000a}
   .kep .tb{flex:1}.kep p{flex:1 1 100%}
   .dl{padding:20px 16px}
   .wr{grid-template-columns:64px 1fr 48px}.wr .en{grid-column:2/3}.wr .hx{grid-column:3;grid-row:1}.wr .aw{grid-column:1/3}.wr .bg{grid-column:3}
+  .ur{grid-template-columns:1fr 1.4fr auto}.ur .cen{grid-column:1/3}.ur .taut{grid-column:3}
+  .pk,.pk.tiga{grid-template-columns:1fr 1fr}
   #bilah .tb{padding-inline:14px}
 }
 </style>
@@ -124,6 +134,7 @@ dialog::backdrop{background:#000a}
   <nav aria-label="Bagian">
     <button data-tab="produk" aria-current="page">Produk</button>
     <button data-tab="voucher">Voucher</button>
+    <button data-tab="ongkir">Ongkir</button>
     <button data-tab="pesanan">Pesanan</button>
     <button data-tab="umum">Pengumuman</button>
   </nav>
@@ -133,12 +144,14 @@ dialog::backdrop{background:#000a}
   <p class="kosong" id="tunggu">Memuat…</p>
   <section id="t-produk" hidden></section>
   <section id="t-voucher" hidden></section>
+  <section id="t-ongkir" hidden></section>
   <section id="t-pesanan" hidden></section>
   <section id="t-umum" hidden></section>
 </main>
 <div id="bilah" hidden><div class="isi"><p id="jml"></p><button class="tb" id="batal">Batal</button><button class="tb utama" id="simpan">Simpan</button></div></div>
 <p id="kabar" role="status" hidden></p>
 <dialog id="dlg"></dialog>
+<script src="ongkir.js"></script>
 <script src="atur.js"></script>
 </body>
 </html>

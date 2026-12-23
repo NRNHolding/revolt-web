@@ -90,6 +90,12 @@ h2{font-size:clamp(31px,4vw,52px);line-height:1.05}
 .warna button[aria-pressed=true] i{box-shadow:0 0 0 3px var(--dasar,var(--kertas)),0 0 0 5px var(--merah)}
 .asap{--dasar:var(--asap)}.gelap{--dasar:#000}.gelap .warna i{box-shadow:0 0 0 1px #fff7}
 .namawarna{font-size:15px;line-height:1.3}
+.ukuran{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px}
+.ukuran button{min-width:44px;height:44px;padding:0 10px;border:1.5px solid currentColor;border-radius:99px;background:none;color:inherit;font:600 15px/1 Switzer,Arial,sans-serif;cursor:pointer}
+.ukuran button[aria-pressed=true]{background:#000;border-color:#000;color:#fff}.gelap .ukuran button[aria-pressed=true]{background:#fff;border-color:#fff;color:#000}
+.ukuran button:disabled{opacity:.4;text-decoration:line-through;cursor:default}
+.cm,.minta{font-size:15px;line-height:1.3;margin-top:8px}.minta{color:#b81922;font-weight:600}.gelap .minta{color:inherit}
+.kartu>.taut{align-self:flex-start}
 .pil{align-self:flex-start;min-height:44px;min-width:104px;padding:0 20px;margin-top:14px;border:1.5px solid currentColor;border-radius:99px;background:none;color:inherit;font:600 15px/1 Switzer,Arial,sans-serif;cursor:pointer}
 .dorong{margin-top:auto}
 .pil[aria-pressed=true]{background:var(--merah);border-color:var(--merah);color:#fff}
@@ -158,6 +164,19 @@ html:has(dialog[open]){overflow:hidden}
 #terpasang{display:flex;align-items:center;justify-content:space-between;gap:14px}
 #terpasang b{font-weight:600;line-height:1.3}#terpasang .taut{flex:none}
 #kabarkode{margin-top:8px;font-size:15px}
+#ongkir{border-top:1px solid var(--asap);padding:16px 0}
+#ongkir>label{display:block;font-weight:600;margin-bottom:8px}
+#kota{width:100%;min-height:52px;padding:0 14px;border:1.5px solid currentColor;border-radius:0;background:#fff;color:inherit;font:500 17px Switzer,Arial,sans-serif}
+#kurir{border:0;padding:0;margin:10px 0 0;min-width:0}
+#kurir label{display:grid;grid-template-columns:22px minmax(0,1fr) auto;gap:12px;align-items:center;min-height:56px;padding:8px 0;cursor:pointer;line-height:1.3}
+#kurir label+label{border-top:1px solid var(--asap)}
+#kurir input{width:22px;height:22px;margin:0;accent-color:#000}
+#kurir b{display:block;font-weight:600}#kurir span{font-size:15px}#kurir label>:last-child{font-size:17px;font-variant-numeric:tabular-nums}
+#kabarkota{margin-top:8px;font-size:15px}
+.tak{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+#panduan table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+#panduan th,#panduan td{text-align:left;padding:13px 0;border-top:1px solid var(--asap);font-weight:500}#panduan tbody th{font-weight:600;width:38%}#panduan thead th{border:0;font-size:15px}
+#panduan .catatan{margin:16px 0}
 #total{display:block;margin:0;border-top:1px solid var(--asap);padding:14px 0 0;font-variant-numeric:tabular-nums}
 #total div{display:flex;justify-content:space-between;gap:14px}
 #total dt{font:inherit;margin:0}#total .besar{font-weight:600;font-size:24px;line-height:1.4}
@@ -179,6 +198,7 @@ html:has(dialog[open]){overflow:hidden}
 }
 @media(max-width:620px){
   .atas{gap:14px;padding-block:16px}.atas nav{display:none}.atas img{width:142px}.bahasa{margin-left:auto}
+  .ukuran{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px}.ukuran button{min-width:0;padding:0}
   .kartu h3,.harga{font-size:17px}.contoh h3{font-size:16px}.ket{font-size:14px}
   .saring{flex-wrap:nowrap;overflow-x:auto;margin-inline:calc(var(--sisi)*-1);padding-inline:var(--sisi);scrollbar-width:none}.saring button{white-space:nowrap;flex:none}
   dl{grid-template-columns:minmax(0,1fr);gap:26px}
@@ -222,7 +242,7 @@ html:has(dialog[open]){overflow:hidden}
 <section class="pita" id="produk">
   <div class="isi">
     <h2 data-id="Sarung tangan motor">Riding gloves</h2>
-    <p class="sub" data-id="Semuanya dari kulit domba. Tanyakan ukurannya, kami bantu cocokkan dengan tanganmu.">All cut from lambskin. Ask us about sizing and we will help you find your fit.</p>
+    <p class="sub" data-id="Semuanya dari kulit domba. Ukurannya S sampai XL, dengan panduan di setiap produk.">All cut from lambskin, in sizes S to XL. Each pair has a size guide.</p>
     <ul class="rak" data-k="g"></ul>
   </div>
 </section>
@@ -276,8 +296,8 @@ html:has(dialog[open]){overflow:hidden}
   <div class="isi">
     <h2 data-id="Sebelum kamu pesan">Before you order</h2>
     <dl>
-      <div><dt data-id="Harga dan stok">Price and stock</dt><dd data-id="Harga dalam rupiah, belum termasuk ongkir. Stoknya kami pastikan lewat WhatsApp.">Prices are in Indonesian rupiah and exclude shipping. We confirm stock on WhatsApp.</dd></div>
-      <div><dt data-id="Pengiriman">Shipping</dt><dd data-id="Dikirim dari Surabaya ke seluruh Indonesia dan luar negeri. Ongkirnya tergantung alamatmu.">We ship from Surabaya, within Indonesia and worldwide. The cost depends on your address.</dd></div>
+      <div><dt data-id="Harga dan stok">Price and stock</dt><dd data-id="Harga dalam rupiah. Ongkirnya ditambahkan di pesananmu. Stoknya kami pastikan lewat WhatsApp.">Prices are in Indonesian rupiah. Shipping is added in your order. We confirm stock on WhatsApp.</dd></div>
+      <div><dt data-id="Pengiriman">Shipping</dt><dd data-id="Dikirim dari Surabaya. Pilih kotamu di Jawa atau Bali, ongkir JNE dan Paxel langsung terhitung. Kota lain dan luar negeri kami hitung lewat WhatsApp.">We ship from Surabaya. Pick your city in Java or Bali to see JNE and Paxel rates right away. We quote other cities and countries on WhatsApp.</dd></div>
       <div><dt data-id="Garansi">Warranty</dt><dd data-id="Garansi seumur hidup untuk cacat bahan dan pengerjaan, kerusakan hardware, dan jahitan tangan yang lepas. Pemakaian wajar, kecelakaan, dan perawatan yang salah tidak termasuk. Simpan bukti pembelianmu.">Lifetime warranty against defects in materials and workmanship, hardware damage and broken hand stitching. Normal wear, accidents and improper care are not covered. Keep your proof of purchase.</dd></div>
       <div><dt data-id="Barang cacat">Faulty items</dt><dd data-id="Hubungi kami paling lambat 24 jam setelah barang diterima, sertakan fotonya.">Contact us within 24 hours of receiving the item and include photos.</dd></div>
     </dl>
@@ -307,6 +327,14 @@ html:has(dialog[open]){overflow:hidden}
   <button class="tombol penuh" type="button" id="lihat" data-id="Lihat pesanan">View order</button>
 </div>
 
+<dialog id="panduan" aria-labelledby="judulpanduan">
+  <div class="lembar">
+    <div class="kepala"><h2 id="judulpanduan" data-id="Panduan ukuran">Size guide</h2><button type="button" class="tutup" id="tutup3" data-id="Tutup">Close</button></div>
+    <p id="namapanduan" style="margin-top:12px;font-weight:600"></p>
+    <div id="isipanduan"></div>
+  </div>
+</dialog>
+
 <dialog id="pesanan" aria-labelledby="judulpesanan">
   <div class="lembar" id="keranjang">
     <div class="kepala"><h2 id="judulpesanan" data-id="Pesananmu">Your order</h2><button type="button" class="tutup" id="tutup" data-id="Tutup">Close</button></div>
@@ -319,6 +347,12 @@ html:has(dialog[open]){overflow:hidden}
       </form>
       <div id="terpasang" hidden><b id="namakode"></b><button type="button" class="taut" id="lepas" data-id="Lepas">Remove</button></div>
       <p id="kabarkode" role="status" hidden></p>
+    </div>
+    <div id="ongkir">
+      <label for="kota" data-id="Kirim ke">Ship to</label>
+      <select id="kota"></select>
+      <fieldset id="kurir" hidden></fieldset>
+      <p id="kabarkota" role="status" hidden></p>
     </div>
     <dl id="total"></dl>
     <p class="catatan" id="catatan"></p>
@@ -338,6 +372,7 @@ html:has(dialog[open]){overflow:hidden}
 </dialog>
 
 <script src="katalog.js"></script>
+<script src="ongkir.js"></script>
 <script src="slip.js"></script>
 <script src="toko.js"></script>
 </body>
