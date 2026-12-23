@@ -1326,6 +1326,7 @@
         '<button class="tab" onclick="showTab(5,this)">Katalog</button>' +
         '<button class="tab" onclick="showTab(6,this)">Konten</button>' +
         '<button class="tab" onclick="showTab(7,this)">AIS</button>' +
+        '<button class="tab" onclick="showTab(8,this)">TDL <span id="tdlBadge" class="nbadge" style="display:none">0</span></button>' +
       '</div>' +
       '<div id="page1">' + buildOperasional(d) + '</div>' +
       '<div id="page2" style="display:none">' +
@@ -1383,7 +1384,8 @@
       '<div id="page4" style="display:none">' + buildCatalog() + '</div>' +
       '<div id="page5" style="display:none"><div id="akBody"><div class="loading">Buka tab untuk memuat…</div></div></div>' +
       '<div id="page6" style="display:none"><div id="ktBody"><div class="loading">Memuat jadwal konten…</div></div></div>' +
-      '<div id="page7" style="display:none"><div id="aisBody"><div class="loading">Memuat antrean AIS…</div></div></div>';
+      '<div id="page7" style="display:none"><div id="aisBody"><div class="loading">Memuat antrean AIS…</div></div></div>' +
+      '<div id="page8" style="display:none"><div id="tdlBody"></div></div>';
     document.getElementById('content').innerHTML = html;
     labelTables();
     filterInquiry();
@@ -1396,6 +1398,7 @@
     var bel=(d.inquiries||[]).filter(function(q){ return inqGrup(q.status)==='aktif'; }).length;
     var bd=document.getElementById('inqBadge');
     if(bd && bel){ bd.textContent=bel; bd.style.display=''; }
+    lencanaTdl();
     /* Sekali per pembukaan halaman. Dashboard sekarang bisa digambar dua kali
        (data tersimpan, lalu data baru) - tanpa ini WooCommerce ditanya dua kali. */
     if (window.__ORDER_WEB) tampilOrderWeb_(window.__ORDER_WEB);
@@ -5027,6 +5030,34 @@
     // lagi dan harus diisi dari data yang sudah ada.
     if (n===6) bukaKonten();
     if (n===7) aisBukaTab();
+    var p8=document.getElementById('page8'); if(p8) p8.style.display = n===8 ? '' : 'none';
+    if (n===8) bukaTdl();
+  }
+
+  // ── PAGE 8: TDL Dimas ──
+  /* App-nya sendiri ada di tdl/ dan dipakai Dimas dan Ucil dari HP dengan PIN.
+     Di sini app yang sama ditampilkan dalam bingkai; ia mengambil admin key dari
+     sessionStorage tab ini, jadi kuncinya tidak ikut di alamat. Itu cuma jalan
+     kalau hub dibuka dari alamat yang sama dengan app-nya (GitHub Pages). */
+  var TDL_ALAMAT = 'https://nrnholding.github.io/revolt-web/tdl/';
+  function bukaTdl(){
+    var el = document.getElementById('tdlBody'); if (!el || el.firstChild) return;
+    if (/\/admin\.html$/.test(location.pathname)) {
+      el.innerHTML = '<iframe src="tdl/?hub" title="TDL Dimas" style="display:block;width:100%;height:calc(100vh - 150px);min-height:560px;border:1px solid #2a2a22;border-radius:12px;background:#000"></iframe>' +
+        '<p style="margin-top:10px;font-size:12px;color:#8a8a80">Alamat untuk HP: <a style="color:#e0912f" href="'+TDL_ALAMAT+'" target="_blank" rel="noopener">'+TDL_ALAMAT+'</a>. Masuknya pakai PIN, dipasang di menu PIN di atas.</p>';
+    } else {
+      el.innerHTML = '<div class="loading">TDL cuma tampil di hub yang ini: <a style="color:#e0912f" href="https://nrnholding.github.io/revolt-web/admin.html" target="_blank" rel="noopener">nrnholding.github.io/revolt-web</a></div>';
+    }
+  }
+  // Lencana: yang terlambat ditambah yang jatuh hari ini dan belum selesai.
+  function lencanaTdl(){
+    jsonp(WEB_APP_URL+'?page=admin&action=tdlRingkas&key='+encodeURIComponent(ADMIN_KEY), function(r){
+      var b = document.getElementById('tdlBadge'); if (!b || !r || !r.ok) return;
+      var n = r.telat + r.hariIni;
+      b.textContent = n; b.style.display = n ? '' : 'none';
+      b.style.background = r.telat ? '#ca1d27' : '';
+      b.title = r.telat + ' terlambat, ' + r.hariIni + ' hari ini, ' + r.cek + ' belum dicek';
+    });
   }
 
   // ── PAGE 6: Content schedule ──
