@@ -972,6 +972,7 @@
         '<button class="tab" id="tabKatalog" onclick="showTab(4,this)">Website <span id="ordBadge" class="nbadge" style="display:none">0</span></button>' +
         '<button class="tab" onclick="showTab(5,this)">Katalog</button>' +
         '<button class="tab" onclick="showTab(6,this)">Konten</button>' +
+        '<button class="tab" onclick="showTab(9,this)">Toko</button>' +
         '<button class="tab" onclick="showTab(8,this)">TDL <span id="tdlBadge" class="nbadge" style="display:none">0</span></button>' +
       '</div>' +
       '<div id="page1">' + buildOperasional(d) + '</div>' +
@@ -1030,7 +1031,8 @@
       '<div id="page4" style="display:none">' + buildCatalog() + '</div>' +
       '<div id="page5" style="display:none"><div id="akBody"><div class="loading">Buka tab untuk memuat…</div></div></div>' +
       '<div id="page6" style="display:none"><div id="ktBody"><div class="loading">Memuat jadwal konten…</div></div></div>' +
-      '<div id="page8" style="display:none"><div id="tdlBody"></div></div>';
+      '<div id="page8" style="display:none"><div id="tdlBody"></div></div>' +
+      '<div id="page9" style="display:none"><div id="tokoBody"></div></div>';
     document.getElementById('content').innerHTML = html;
     labelTables();
     filterInquiry();
@@ -1854,6 +1856,21 @@
     if (n===6) bukaKonten();
     var p8=document.getElementById('page8'); if(p8) p8.style.display = n===8 ? '' : 'none';
     if (n===8) bukaTdl();
+    var p9=document.getElementById('page9'); if(p9) p9.style.display = n===9 ? '' : 'none';
+    if (n===9) bukaToko();
+  }
+
+  // ── PAGE 9: Toko (harga, diskon, voucher web sementara) ──
+  // Halamannya toko/atur.html, dibingkai seperti TDL di bawah ini.
+  var TOKO_ALAMAT = 'https://nrnholding.github.io/revolt-web/toko/';
+  function bukaToko(){
+    var el = document.getElementById('tokoBody'); if (!el || el.firstChild) return;
+    if (/\/admin\.html$/.test(location.pathname)) {
+      el.innerHTML = '<iframe src="toko/atur.html" title="Atur toko" style="display:block;width:100%;height:calc(100vh - 150px);min-height:560px;border:1px solid #2a2a22;border-radius:12px;background:#F4F6F5"></iframe>' +
+        '<p style="margin-top:10px;font-size:12px;color:#8a8a80">Alamat web untuk pembeli: <a style="color:#e0912f" href="'+TOKO_ALAMAT+'" target="_blank" rel="noopener">'+TOKO_ALAMAT+'</a></p>';
+    } else {
+      el.innerHTML = '<div class="loading">Toko cuma bisa diatur dari hub yang ini: <a style="color:#e0912f" href="https://nrnholding.github.io/revolt-web/admin.html" target="_blank" rel="noopener">nrnholding.github.io/revolt-web</a></div>';
+    }
   }
 
   // ── PAGE 8: TDL Dimas ──

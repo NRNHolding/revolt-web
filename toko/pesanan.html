@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>Revolt Industry</title>
+<meta property="og:title" content="Revolt Industry">
+<meta property="og:image" content="https://nrnholding.github.io/revolt-web/toko/aset/bagikan.jpg">
+<link rel="icon" type="image/png" sizes="32x32" href="aset/favicon-32.png">
+<style>
+@font-face{font-family:Switzer;font-weight:300;font-display:swap;src:url(aset/Switzer-Light.ttf)}
+@font-face{font-family:Switzer;font-weight:500;font-display:swap;src:url(aset/Switzer-Medium.ttf)}
+@font-face{font-family:Switzer;font-weight:600;font-display:swap;src:url(aset/Switzer-Semibold.ttf)}
+*{box-sizing:border-box}[hidden]{display:none!important}
+body{margin:0;background:#D2D4D3;color:#000;font:500 17px/1.5 Switzer,Arial,sans-serif;padding:24px 16px calc(24px + env(safe-area-inset-bottom,0px))}
+main{max-width:620px;margin:0 auto}img{display:block;width:100%;height:auto}
+p{margin:0;padding:24px 0;text-align:center}
+a{color:inherit;text-underline-offset:4px}
+.bawah{display:flex;justify-content:center;gap:28px;font-weight:600}.bawah a{padding:16px 0}
+</style>
+</head>
+<body>
+<main>
+  <p id="kabar">Memuat…</p>
+  <img id="gambar" alt="" hidden>
+  <div class="bawah"><a id="simpan" hidden></a><a id="web" href="./"></a></div>
+</main>
+<script src="katalog.js"></script>
+<script src="slip.js"></script>
+<script>
+'use strict';
+(async () => {
+  const $ = i => document.getElementById(i), no = (new URLSearchParams(location.search).get('n') || '').toUpperCase();
+  let ind = /^id\b/i.test(navigator.language || ''); const t = (en, id) => ind ? id : en;
+  $('web').textContent = t('Open the catalogue', 'Buka katalog');
+  let r = null;
+  for (let i = 0; i < 3 && !r; i++) { if (i) await new Promise(z => setTimeout(z, 2500)); try { r = await (await fetch(API_TOKO + '?' + new URLSearchParams({ action: 'tokoPesanan', n: no }))).json(); } catch {} }
+  if (!r?.ok) { $('kabar').textContent = r?.sebab ? t('We could not find that order number.', 'Nomor pesanan itu tidak ada di catatan kami.') : t('The order did not load. Refresh the page.', 'Pesanannya belum bisa dimuat. Muat ulang halamannya.'); return; }
+  const p = r.pesanan; ind = p.bhs === 'id'; document.documentElement.lang = p.bhs; document.title = p.no + ', Revolt Industry';
+  try {
+    const u = URL.createObjectURL(await SLIP.gambar(p, CUSTOM));
+    $('gambar').src = u; $('gambar').alt = t('Order ', 'Pesanan ') + p.no; $('gambar').hidden = false; $('kabar').hidden = true;
+    $('simpan').href = u; $('simpan').download = p.no + '.png'; $('simpan').textContent = t('Save image', 'Simpan gambar'); $('simpan').hidden = false; $('web').textContent = t('Open the catalogue', 'Buka katalog');
+  } catch { $('kabar').textContent = t('The image could not be drawn. Refresh the page.', 'Gambarnya belum bisa dibuat. Muat ulang halamannya.'); }
+})();
+</script>
+</body>
+</html>
