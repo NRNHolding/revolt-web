@@ -74,6 +74,9 @@ h2{font-size:clamp(31px,4vw,52px);line-height:1.05}
 .umum{background:var(--merah);color:#fff;padding:12px var(--sisi);text-align:center;font-weight:600;line-height:1.35;text-wrap:balance}
 .cap{position:absolute;left:0;top:0;padding:7px 12px;background:#000;color:#fff;font-weight:600;font-size:15px;line-height:1.2}
 .cap.merah{background:var(--merah)}
+.lihat{position:absolute;inset:0;display:block;width:100%;height:100%;padding:0;border:0;background:none;color:inherit;font:inherit;cursor:zoom-in}
+.lihat:focus-visible{outline-offset:-4px}
+.jfoto{position:absolute;right:0;bottom:0;padding:6px 10px;background:#000c;color:#fff;font-weight:600;font-size:14px;line-height:1.2}
 .habis .ubin img{opacity:.45}
 .harga s{font-weight:300;margin-right:4px}
 .sampai{font-size:15px;line-height:1.3}
@@ -165,7 +168,11 @@ html:has(dialog[open]){overflow:hidden}
 #terpasang b{font-weight:600;line-height:1.3}#terpasang .taut{flex:none}
 #kabarkode{margin-top:8px;font-size:15px}
 #ongkir{border-top:1px solid var(--asap);padding:16px 0}
-#ongkir>label{display:block;font-weight:600;margin-bottom:8px}
+#ongkir>label,#pilihkota label{display:block;font-weight:600;margin-bottom:8px}
+#pilihkota{margin-top:16px}
+#alamat{display:block;width:100%;min-height:96px;padding:12px 14px;border:1.5px solid currentColor;border-radius:0;background:#fff;color:inherit;font:500 17px/1.4 Switzer,Arial,sans-serif;resize:vertical}
+#alamat[aria-invalid=true]{border-color:var(--merah);box-shadow:0 0 0 1.5px var(--merah)}
+#kabaralamat{margin-top:8px;font-size:15px}
 #kota{width:100%;min-height:52px;padding:0 14px;border:1.5px solid currentColor;border-radius:0;background:#fff;color:inherit;font:500 17px Switzer,Arial,sans-serif}
 #kurir{border:0;padding:0;margin:10px 0 0;min-width:0}
 #kurir label{display:grid;grid-template-columns:22px minmax(0,1fr) auto;gap:12px;align-items:center;min-height:56px;padding:8px 0;cursor:pointer;line-height:1.3}
@@ -173,6 +180,18 @@ html:has(dialog[open]){overflow:hidden}
 #kurir input{width:22px;height:22px;margin:0;accent-color:#000}
 #kurir b{display:block;font-weight:600}#kurir span{font-size:15px}#kurir label>:last-child{font-size:17px;font-variant-numeric:tabular-nums}
 #kabarkota{margin-top:8px;font-size:15px}
+#galeri{margin:auto;width:min(1180px,100%);max-width:100%;height:fit-content;max-height:100dvh}
+#galeri h2{font-size:26px}#ketgaleri{margin-top:2px}
+#geser{display:flex;gap:10px;margin-top:16px;overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:thin;scrollbar-color:#8d918f transparent;padding-bottom:6px;position:relative}
+#geser figure{margin:0;flex:none;max-width:100%}#geser figure:first-child{margin-left:auto}#geser figure:last-child{margin-right:auto}
+#geser img{display:block;height:min(66dvh,820px);width:auto;max-width:100%;min-width:140px;object-fit:contain;background:#E8EAE9}
+#geser figcaption{padding-top:8px;font-size:15px}
+#arah[hidden]{display:none}#arah{display:flex;align-items:center;gap:14px}#arah span{min-width:92px;text-align:center;font-weight:600;font-variant-numeric:tabular-nums}
+#arah button{width:48px;height:48px;border:1.5px solid currentColor;border-radius:50%;background:none;color:inherit;cursor:pointer;display:grid;place-items:center}
+#arah button:disabled{opacity:.3;cursor:default}
+.kakigaleri{display:flex;align-items:center;justify-content:space-between;gap:14px;margin-top:14px;min-height:48px}
+.kakigaleri:not(:has(>:not([hidden]))){display:none}
+.kakigaleri .pil{margin:0 0 0 auto;min-height:48px;align-self:center}
 .tak{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 #panduan table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
 #panduan th,#panduan td{text-align:left;padding:13px 0;border-top:1px solid var(--asap);font-weight:500}#panduan tbody th{font-weight:600;width:38%}#panduan thead th{border:0;font-size:15px}
@@ -184,7 +203,7 @@ html:has(dialog[open]){overflow:hidden}
 .lembar>.tombol{width:100%}.lembar>.tombol+.tombol{margin-top:10px}.tombol:disabled{opacity:.6;cursor:default}
 #kabarbuat{margin:0 0 12px}#gambar{width:100%;height:auto;margin-top:16px}
 .lembar>.taut{display:block;margin:8px auto 0}
-@media(min-width:700px){dialog{margin:0 0 0 auto;width:480px;height:100%;max-height:none}.lembar{padding:28px 32px}}
+@media(min-width:700px){dialog:not(#galeri){margin:0 0 0 auto;width:480px;height:100%;max-height:none}.lembar{padding:28px 32px}}
 
 @media(max-width:860px){
   .buka{min-height:0}
@@ -197,6 +216,7 @@ html:has(dialog[open]){overflow:hidden}
   .khusus .foto{aspect-ratio:13/10;min-height:0}
 }
 @media(max-width:620px){
+#galeri{height:100dvh}#galeri .lembar{min-height:100%;display:flex;flex-direction:column}#galeri .kakigaleri{margin-top:auto;padding-top:14px}#geser{margin-top:auto}#geser img{height:auto;width:auto;max-height:68dvh;max-width:calc(100vw - 2*var(--sisi) - 26px)}
   .atas{gap:14px;padding-block:16px}.atas nav{display:none}.atas img{width:142px}.bahasa{margin-left:auto}
   .ukuran{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px}.ukuran button{min-width:0;padding:0}
   .kartu h3,.harga{font-size:17px}.contoh h3{font-size:16px}.ket{font-size:14px}
@@ -327,6 +347,18 @@ html:has(dialog[open]){overflow:hidden}
   <button class="tombol penuh" type="button" id="lihat" data-id="Lihat pesanan">View order</button>
 </div>
 
+<dialog id="galeri" aria-labelledby="judulgaleri">
+  <div class="lembar">
+    <div class="kepala"><h2 id="judulgaleri"></h2><button type="button" class="tutup" id="tutup4" data-id="Tutup">Close</button></div>
+    <p id="ketgaleri"></p>
+    <div id="geser" tabindex="0"></div>
+    <div class="kakigaleri">
+      <div id="arah"><button type="button" id="mundur" aria-label="Previous / Sebelumnya"><svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><path d="M13 3 6 10l7 7" fill="none" stroke="currentColor" stroke-width="2"/></svg></button><span id="nomorfoto" role="status"></span><button type="button" id="maju" aria-label="Next / Berikutnya"><svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><path d="m7 3 7 7-7 7" fill="none" stroke="currentColor" stroke-width="2"/></svg></button></div>
+      <button type="button" class="pil" id="pilihgaleri" aria-pressed="false"></button>
+    </div>
+  </div>
+</dialog>
+
 <dialog id="panduan" aria-labelledby="judulpanduan">
   <div class="lembar">
     <div class="kepala"><h2 id="judulpanduan" data-id="Panduan ukuran">Size guide</h2><button type="button" class="tutup" id="tutup3" data-id="Tutup">Close</button></div>
@@ -349,8 +381,13 @@ html:has(dialog[open]){overflow:hidden}
       <p id="kabarkode" role="status" hidden></p>
     </div>
     <div id="ongkir">
-      <label for="kota" data-id="Kirim ke">Ship to</label>
-      <select id="kota"></select>
+      <label for="alamat" data-id="Alamat lengkap">Full address</label>
+      <textarea id="alamat" rows="3" maxlength="300" autocomplete="street-address" aria-describedby="kabaralamat"></textarea>
+      <p id="kabaralamat" role="status"></p>
+      <div id="pilihkota" hidden>
+        <label for="kota" data-id="Kota tujuan">Destination city</label>
+        <select id="kota"></select>
+      </div>
       <fieldset id="kurir" hidden></fieldset>
       <p id="kabarkota" role="status" hidden></p>
     </div>
@@ -373,6 +410,7 @@ html:has(dialog[open]){overflow:hidden}
 
 <script src="katalog.js"></script>
 <script src="ongkir.js"></script>
+<script src="alamat.js"></script>
 <script src="slip.js"></script>
 <script src="toko.js"></script>
 </body>

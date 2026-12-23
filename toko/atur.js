@@ -145,8 +145,8 @@ function bukaMassal() {
 }
 
 function bukaProduk(p0) {
-  const baru = !p0, p = baru ? { id: 'x' + Date.now().toString(36), k: 'g', n: '', ket: '', en: '', harga: 0, dj: '', dv: 0, dari: '', sampai: '', st: 'jual', warna: [], awal: 0, uj: '', uk: [], g: 0, d: [] } : kini(p0);
-  let W = p.warna.map(w => ({ ...w })), U = p.uk.map(q => ({ ...q })), awal = p.awal, unggah = 0;
+  const baru = !p0, p = baru ? { id: 'x' + Date.now().toString(36), k: 'g', n: '', ket: '', en: '', harga: 0, dj: '', dv: 0, dari: '', sampai: '', st: 'jual', warna: [], awal: 0, df: [], uj: '', uk: [], g: 0, d: [] } : kini(p0);
+  let W = p.warna.map(w => ({ ...w })), U = p.uk.map(q => ({ ...q })), F = [...(p.df || [])], awal = p.awal, unggah = 0;
   const f = buka(`<h3>${baru ? 'Produk baru' : e(p.n)}</h3>
     <label>Nama<input name="n" maxlength="80" value="${e(p.n)}"></label>
     <div class="sj"><label>Kelompok<select name="k">${Object.keys(KEL).map(k => `<option value="${k}"${k === p.k ? ' selected' : ''}>${KEL[k]}</option>`).join('')}</select></label>
@@ -155,6 +155,7 @@ function bukaProduk(p0) {
     <label>Keterangan bahasa Inggris<textarea name="en" rows="2" maxlength="300">${e(p.en)}</textarea></label>
     ${p.dj ? `<label>Diskon mulai<input type="date" name="dari" value="${e(p.dari)}"><small>Kosong: langsung mulai.</small></label>` : ''}
     <fieldset><legend>Warna dan foto</legend><div id="warna"></div><div><button type="button" class="taut" id="tw">Tambah warna</button></div></fieldset>
+    <fieldset><legend>Foto detail</legend><small>Tampil waktu pembeli menekan fotonya. Paling banyak 8.</small><div id="detail"></div></fieldset>
     <fieldset><legend>Ukuran</legend><small>Kosongkan kalau produknya satu ukuran.</small><div id="ukuran"></div>
       <div class="sj"><div><button type="button" class="taut" id="tu">Tambah ukuran</button></div><label id="luj">Arti angka cm<select name="uj"><option value="">Tidak dipakai</option><option value="t"${p.uj === 't' ? ' selected' : ''}>Lingkar telapak</option><option value="p"${p.uj === 'p' ? ' selected' : ''}>Panjang sabuk</option></select></label></div></fieldset>
     <fieldset><legend>Paket kirim</legend><div class="pk"><label>Berat (gram)<input name="g" class="angka" inputmode="numeric" value="${ribu(p.g)}"></label>${['Panjang', 'Lebar', 'Tinggi'].map((s, i) => `<label>${s} (cm)<input name="d${i}" inputmode="decimal" value="${p.d[i] ? String(p.d[i]).replace('.', ',') : ''}"></label>`).join('')}</div>
@@ -162,7 +163,7 @@ function bukaProduk(p0) {
     ${kaki('Simpan', baru ? '' : /^x/.test(p.id) ? '<button type="button" class="taut bahaya" id="hapus">Hapus produk</button>' : '')}`, async (f, b) => {
     if (unggah) return galat(f, 'Tunggu fotonya selesai diunggah.');
     galat(f, ''); bacaW(); bacaU();
-    const x = { ...p, uk: U, uj: U.length ? f.uj.value : '', g: angka(f.g.value), d: dus(), n: f.n.value, k: f.k.value, harga: angka(f.harga.value), ket: f.ket.value, en: f.en.value, warna: W, awal };
+    const x = { ...p, df: F, uk: U, uj: U.length ? f.uj.value : '', g: angka(f.g.value), d: dus(), n: f.n.value, k: f.k.value, harga: angka(f.harga.value), ket: f.ket.value, en: f.en.value, warna: W, awal };
     if (f.dari) x.dari = f.dari.value;
     const g = await simpanProduk([x], b);
     if (g) galat(f, g); else dlg.close();
@@ -176,6 +177,17 @@ function bukaProduk(p0) {
       <label class="cen aw" style="grid-column:1/-1"><input type="radio" name="awal"${i === awal ? ' checked' : ''}>Tampil pertama</label></div>`).join('');
   }
   gambarW();
+  const wd = f.querySelector('#detail');
+  function gambarF() { wd.innerHTML = F.map((x, i) => `<div class="fd"><img src="${e(foto(x))}" alt="Foto detail ${i + 1}"><button type="button" class="taut" data-bf="${i}" aria-label="Hapus foto detail ${i + 1}">Hapus</button></div>`).join('') + (F.length < 8 ? `<label class="fd tambah"><span>Tambah foto</span><input type="file" accept="image/*" multiple aria-label="Tambah foto detail"></label>` : ''); }
+  wd.onclick = ev => { const b = ev.target.closest('[data-bf]'); if (b) { F.splice(+b.dataset.bf, 1); gambarF(); } };
+  wd.onchange = async ev => {
+    const d = [...ev.target.files].slice(0, 8 - F.length); if (!d.length) return;
+    let g = ''; unggah++; galat(f, ''); wd.querySelector('.tambah span').textContent = 'Sebentar…'; ev.target.disabled = true;
+    for (const b of d) { try { const r = await api({ a: 'foto', data: await kecilkan(b) }); if (r.ok) F.push(r.f); else g = r.error; } catch { g = 'Fotonya tidak bisa dibaca. Coba JPG atau PNG.'; } }
+    unggah--; if (!f.isConnected) return;
+    gambarF(); if (g) galat(f, g);
+  };
+  gambarF();
   const wu = f.querySelector('#ukuran'), dus = () => [0, 1, 2].map(i => parseFloat(f['d' + i].value.replace(',', '.')) || 0);
   function bacaU() { wu.querySelectorAll('.ur').forEach((r, i) => { U[i] = { u: r.querySelector('.uu').value.trim(), cm: r.querySelector('.uc').value.trim(), x: r.querySelector('[type=checkbox]').checked ? 1 : 0 }; }); }
   function gambarU() {
