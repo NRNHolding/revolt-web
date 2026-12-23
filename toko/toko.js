@@ -423,6 +423,14 @@ $('#formkode').onsubmit = ev => { ev.preventDefault(); if ($('#kode').value.trim
 $('#lepas').onclick = () => { V = null; kode = kabarV = ''; catat(); gambarPesanan(); $('#kode').focus(); };
 $('#b-en').onclick = () => { bhs = 'en'; simpan('rvlt_bahasa', bhs); gambar(); };
 $('#b-id').onclick = () => { bhs = 'id'; simpan('rvlt_bahasa', bhs); gambar(); };
+/* Menu dalam halaman menggulir tanpa menempelkan #bagian di alamat web; tautan lama yang masih membawanya dibersihkan. */
+document.addEventListener('click', ev => {
+  const a = ev.target.closest('a[href^="#"]'); if (!a || ev.ctrlKey || ev.metaKey || ev.shiftKey || ev.altKey) return;
+  const b = document.getElementById(a.hash.slice(1)); if (!b) return;
+  ev.preventDefault(); b.scrollIntoView(); if (!b.hasAttribute('tabindex')) { b.tabIndex = -1; b.style.outline = 'none'; } b.focus({ preventScroll: true });
+});
+const bersihkanAlamat = () => { if (location.hash) history.replaceState(null, '', location.pathname + location.search); };
+if (document.readyState === 'complete') bersihkanAlamat(); else addEventListener('load', () => setTimeout(bersihkanAlamat));
 document.addEventListener('visibilitychange', () => { if (!document.hidden && Date.now() - terakhir > SEGAR) muat(); });
 gambar(); muat();
 }
