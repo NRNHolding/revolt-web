@@ -1873,8 +1873,8 @@
     }
   }
 
-  // ── PAGE 8: TDL Dimas ──
-  /* App-nya sendiri ada di tdl/ dan dipakai Dimas dan Ucil dari HP dengan PIN.
+  // ── PAGE 8: TDL Revolt ──
+  /* App-nya sendiri ada di tdl/ dan dipakai Dimas, Ucil, dan Timo dari HP dengan PIN.
      Di sini app yang sama ditampilkan dalam bingkai; ia mengambil admin key dari
      sessionStorage tab ini, jadi kuncinya tidak ikut di alamat. Itu cuma jalan
      kalau hub dibuka dari alamat yang sama dengan app-nya (GitHub Pages). */
@@ -1882,7 +1882,7 @@
   function bukaTdl(){
     var el = document.getElementById('tdlBody'); if (!el || el.firstChild) return;
     if (/\/admin\.html$/.test(location.pathname)) {
-      el.innerHTML = '<iframe src="tdl/?hub" title="TDL Dimas" style="display:block;width:100%;height:calc(100vh - 150px);min-height:560px;border:1px solid #2a2a22;border-radius:12px;background:#000"></iframe>' +
+      el.innerHTML = '<iframe src="tdl/?hub" title="TDL Revolt" style="display:block;width:100%;height:calc(100vh - 150px);min-height:560px;border:1px solid #2a2a22;border-radius:12px;background:#000"></iframe>' +
         '<p style="margin-top:10px;font-size:12px;color:#8a8a80">Alamat untuk HP: <a style="color:#e0912f" href="'+TDL_ALAMAT+'" target="_blank" rel="noopener">'+TDL_ALAMAT+'</a>. Masuknya pakai PIN, dipasang di menu PIN di atas.</p>';
     } else {
       el.innerHTML = '<div class="loading">TDL cuma tampil di hub yang ini: <a style="color:#e0912f" href="https://nrnholding.github.io/revolt-web/admin.html" target="_blank" rel="noopener">nrnholding.github.io/revolt-web</a></div>';
@@ -1895,7 +1895,7 @@
       var n = r.telat + r.hariIni;
       b.textContent = n; b.style.display = n ? '' : 'none';
       b.style.background = r.telat ? '#ca1d27' : '';
-      b.title = r.telat + ' terlambat, ' + r.hariIni + ' hari ini, ' + r.cek + ' belum dicek';
+      b.title = r.telat + ' terlambat, ' + r.hariIni + ' hari ini, ' + r.cek + ' belum dicek' + (r.timo ? ', ' + r.timo + ' untuk Timo' : '');
     });
   }
 
@@ -6228,7 +6228,7 @@
 
   /* Dokumen diambil terpisah supaya rinciannya langsung terbuka, tidak
      menunggu server. Gagal ambil bukan alasan menutup seluruh panelnya. */
-  /* Catatan yang ditulis Dimas dan Ucil di app TDL. Menulisnya dari tab TDL. */
+  /* Catatan yang ditulis di app TDL. Menulisnya dari tab TDL. */
   function muatLogKartu(orderId){
     jsonp(WEB_APP_URL+'?page=admin&action=tdlLog&key='+encodeURIComponent(ADMIN_KEY)+
           '&id='+encodeURIComponent(orderId)+'&_='+Date.now(),

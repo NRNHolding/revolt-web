@@ -2,13 +2,13 @@
 <html lang="id">
 <head>
 <meta charset="utf-8">
-<title>TDL Dimas</title>
+<title>TDL Revolt</title>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex">
 <meta name="referrer" content="no-referrer">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self';style-src 'self' 'unsafe-inline';img-src 'self' data: blob:;connect-src 'self' https://script.google.com https://script.googleusercontent.com;object-src 'none';base-uri 'none';form-action 'none'">
 <meta name="theme-color" content="#000000">
-<meta name="apple-mobile-web-app-title" content="TDL Dimas">
+<meta name="apple-mobile-web-app-title" content="TDL Revolt">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" type="image/png" sizes="32x32" href="aset/favicon-32.png">
 <link rel="apple-touch-icon" href="aset/apple-touch-icon.png">
@@ -185,6 +185,18 @@ dialog::backdrop{background:#000a}
 #roti:empty{display:none}
 #roti button{min-height:44px;padding:0 12px;font-weight:600;text-decoration:underline;text-underline-offset:3px}
 
+/* tugas siapa */
+.saring{display:flex;flex-wrap:wrap;gap:8px;padding-bottom:20px;position:relative}
+.saring button{min-height:44px;padding:0 12px;border:1px solid #4a4d4c;border-radius:999px;color:#fff;font-size:15px}
+.saring button:hover{border-color:#fff}
+.saring button[aria-pressed=true]{background:#fff;color:#000;border-color:#fff;font-weight:600}
+.buka .siapa-t,.rutin .siapa-t,.dl>.siapa-t{color:var(--ink);font-weight:600;font-size:15px}
+.cek.mati{border-style:dotted;border-color:var(--redup)}
+.cek.mati:hover{background:none}
+.ok .cek.mati,.ok .cek.mati:hover{background:var(--redup)}
+.orang em{font-style:normal;color:var(--merah-teks);font-weight:600}
+.rk b small{font-size:15px;font-weight:500;color:var(--redup)}
+
 /* order dan logbook */
 .buka .cat{margin-top:3px}
 .daftar .tb{align-self:center}
@@ -246,7 +258,7 @@ dialog::backdrop{background:#000a}
   <img src="aset/simbol.png" alt="">
   <div class="isi">
     <div class="atas">
-      <div class="merek"><img src="aset/simbol.png" alt="Revolt Industry">TDL Dimas</div>
+      <div class="merek"><img src="aset/simbol.png" alt="Revolt Industry">TDL Revolt</div>
       <nav id="nav" aria-label="Halaman"></nav>
       <div class="siapa" id="siapa"></div>
     </div>
