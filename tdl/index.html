@@ -185,6 +185,27 @@ dialog::backdrop{background:#000a}
 #roti:empty{display:none}
 #roti button{min-height:44px;padding:0 12px;font-weight:600;text-decoration:underline;text-underline-offset:3px}
 
+/* order dan logbook */
+.buka .cat{margin-top:3px}
+.daftar .tb{align-self:center}
+.k-order{gap:28px}
+.k-order section{margin:0}
+.rel{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}
+.rel i{height:8px;background:var(--garis)}
+.rel .ya{background:var(--ink)}
+.dua{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.dl .dua select{padding-inline:8px 2px}
+.cip{display:flex;flex-wrap:wrap;gap:8px}
+.cip button{min-height:44px;padding:0 16px;border:1px solid var(--garis);border-radius:999px;font-weight:500}
+.cip button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.log li{position:relative;padding:12px 0;border-top:1px solid var(--garis);font-weight:500;display:grid;gap:2px}
+.log b{font-weight:600;font-size:16px}
+.log i{font-style:normal;color:var(--redup)}
+.log p{font-size:16px;overflow-wrap:anywhere;white-space:pre-line}
+.log span{color:var(--redup);font-size:14px}
+.log .hub b{font-weight:500;font-size:15px;color:var(--redup)}
+.log .taut{justify-self:start;font-size:14px;color:var(--redup)}
+
 .siapa small{font-size:13px;font-weight:500;opacity:.75}
 @media(min-width:640px){
   .nama-hari{display:block;width:100%;font-size:14px;line-height:1.35;font-weight:500;margin-top:4px}
@@ -204,6 +225,7 @@ dialog::backdrop{background:#000a}
   .kolom.k2{grid-template-columns:minmax(0,1.9fr) minmax(0,1fr);gap:44px}
   .kolom.k3{grid-template-columns:minmax(0,1fr) minmax(0,1.5fr)}
   .kolom.k1{grid-template-columns:minmax(0,1fr)}
+  .kolom.k-order{grid-template-columns:1fr 1fr;gap:36px 64px;align-items:start}
   .kal button{min-height:104px;align-items:stretch;padding:6px 8px}
   .kal .angka{align-self:flex-start;padding-inline:6px}
   .kal .titik{display:none}

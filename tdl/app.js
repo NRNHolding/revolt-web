@@ -78,11 +78,22 @@ const satu=k=>{const [id,s]=k.split('|'),t=cari(id),d=isi(k);return t&&{k,t,asal
 const belum=o=>!o.d.s&&!o.d.lewat;
 const kelas=o=>o.d.s?'ok':o.d.lewat?'lewat':o.h<kini()?'telat':'';
 
+/* ── order custom: step di hub berasal dari kartunya, logbook diisi di sini ── */
+const STEP=['Order Received','Proses Desain','Approval Desain','Produksi','Review Customer','Quality Check','Shipped'];
+const KABAR=['Customer','Vendor','Desain','Toko'],DIAM=3;                    // hari tanpa catatan sebelum ditagih
+const order=()=>S.order||[];
+const cariOrder=id=>order().find(o=>o.id===id);
+/* Catatan terakhir dipakai selama kartunya belum pindah lagi sesudah itu. */
+const posisi=o=>{const l=ujung(o.log);return l&&l.h===o.st?l.k:o.st};
+const diam=o=>o.log.length?selisih(kini(),ujung(o.log).tgl):1e4;
+const ditagih=o=>posisi(o)!=='Shipped'&&diam(o)>=DIAM;
+const perluLog=()=>order().filter(ditagih).sort((a,b)=>diam(b)-diam(a)||((a.due||'9')<(b.due||'9')?-1:1));
+
 /* ── keadaan ── */
 let D=null,S=null,ANTRE=[],TOKEN=HUB?null:gudang.baca('masuk');
 let V={tab:'hari',hari:kini(),bln:kini().slice(0,7)},M=null,batal=null,wRoti,GALAT_MASUK='',SEDANG_MASUK=false;
 let SIBUK=false,LAGI=false,PUTUS=0,wSinkron,SESI=0,SAMPAI='',PASANG=null;
-const TERKIRIM=new Set(),FOTO=new Map(),PIN_INFO={};
+const TERKIRIM=new Set(),FOTO=new Map(),PIN_INFO={},DRAF={},JEJAK={};
 const kunciHub=()=>{try{return sessionStorage.getItem('rvlt_admin_key')||''}catch{return ''}};
 const adaKunci=()=>HUB?!!kunciHub():!!TOKEN;
 const atur=()=>!!S.atur;
@@ -112,6 +123,16 @@ function terapkan(x){
       t.versi.push({dari:pola.t==='sekali'?t.mulai:dari,pola});
     }
     if(pola.t==='sekali'){t.akhir=pola.tgl;if(pola.tgl<t.mulai)t.mulai=t.versi[0].dari=pola.tgl}else delete t.akhir;
+    return;
+  }
+  if(x.j==='log'){
+    const o=cariOrder(x.v.id);
+    if(o&&!o.log.some(l=>l.id===x.k)){const {id,...v}=x.v;o.log.push({...v,id:x.k,o:saya,tgl:fTgl.format(x.w),jam:fJam.format(x.w).replace(':','.')})}
+    return;
+  }
+  if(x.j==='logHapus'){
+    if(x.v===false){const o=cariOrder(x.salinan.order);if(o&&!o.log.some(l=>l.id===x.k)){o.log.push(x.salinan.log);o.log.sort((a,b)=>a.tgl+a.jam<b.tgl+b.jam?-1:1)}}
+    else for(const o of order())o.log=o.log.filter(l=>l.id!==x.k);
     return;
   }
   const d=S.isian[x.k]={...isi(x.k)};
@@ -178,7 +199,7 @@ function keluarkan(pesan){
   SESI++;clearTimeout(wSinkron);clearTimeout(wRoti);$('roti').innerHTML='';
   if(!HUB){TOKEN=null;gudang.tulis('masuk',null)}
   gudang.tulis('data',null);
-  D=S=M=null;ANTRE=[];FOTO.clear();GALAT_MASUK=pesan||'';PUTUS=0;V.tab='hari';
+  D=S=M=null;ANTRE=[];FOTO.clear();[DRAF,JEJAK].forEach(x=>Object.keys(x).forEach(k=>delete x[k]));GALAT_MASUK=pesan||'';PUTUS=0;V.tab='hari';
   gambarDlg();gambar();gambarAntre();
 }
 const acak=()=>[...crypto.getRandomValues(new Uint8Array(8))].map(b=>(b%36).toString(36)).join('');
@@ -226,13 +247,21 @@ const pitaJudul=(j,sub,geser)=>`<div class="judul"><div><h1>${j}</h1><p>${sub}</
 const geserBtn=(a,t)=>`<div class="geser"><button data-a="${a}" data-v="-1" aria-label="${t} sebelumnya">&#8249;</button><button data-a="kini">Hari ini</button><button data-a="${a}" data-v="1" aria-label="${t} berikutnya">&#8250;</button></div>`;
 const terpasang=()=>matchMedia('(display-mode:standalone)').matches||navigator.standalone===true;
 
+const stOrder=(o,step)=>{
+  const l=ujung(o.log),h=diam(o);
+  return (step?`${posisi(o)}. `:'')+(l?`${h?`${h} hari lalu`:'Hari ini'} ${nm(l.o)}: ${l.x.length>90?l.x.slice(0,90).trim()+'…':l.x}`:'Belum ada catatan.');
+};
+const isiOrder=o=>[o.p,o.q&&`${o.q} pcs`].filter(Boolean).join(', ');
+const dueOrder=o=>o.due?`Deadline ${pendek(o.due)}${o.due<kini()&&posisi(o)!=='Shipped'?`, lewat ${selisih(kini(),o.due)} hari`:''}`:'Deadline belum diisi';
+const barisOrder=(o,step)=>`<li class="${o.due&&o.due<kini()&&posisi(o)!=='Shipped'?'telat':''}"><button class="buka" data-a="order" data-v="${e(o.id)}"><b>${e(o.n||o.id)}</b><span>${e(isiOrder(o))}</span><span class="st">${e(dueOrder(o))}</span><span class="cat">${e(stOrder(o,step))}</span></button>${ditagih(o)?`<button class="tb" data-a="order" data-v="${e(o.id)}" aria-label="Isi logbook: ${e(o.n||o.id)}">Isi</button>`:''}</li>`;
+
 /* ── layar ── */
 const LAYAR={
 hari(){
   const n=kini(),h=V.hari,sn=senin(h),mg=kejadian(sn,plus(sn,6)),ini=mg.filter(o=>o.h===h);
   const telat=kejadian(plus(n,-120),plus(n,-1)).filter(o=>belum(o)&&o.h!==h);
   const nanti=kejadian(plus(n,1),plus(n,45)).filter(o=>belum(o)&&o.h!==h).slice(0,6);
-  const cek=atur()?perluCek():[];
+  const cek=atur()?perluCek():[],tagih=perluLog();
   const hitungan=ini.filter(o=>!o.d.lewat),sisa=ini.filter(belum).length;
   $('pita').innerHTML=pitaJudul(`<span>${HARI[dow(h)]}</span> ${tgl(h).getDate()} ${BLN[tgl(h).getMonth()]}`,
     (hitungan.length?(sisa?`${sisa} dari ${hitungan.length} tugas belum selesai`:`${hitungan.length} tugas, semua selesai`):'Tidak ada tugas terjadwal')+(telat.length?`, ${telat.length} terlambat`:''),geserBtn('minggu','Minggu'))+
@@ -242,8 +271,16 @@ hari(){
     ${telat.length?`<section><div class="kep"><h2>Terlambat</h2></div>${daftar(telat)}</section>`:''}
     <section><div class="kep"><h2>${h===n?'Hari ini':panjang(h)}</h2>${tombolTugas()}</div>${daftar(ini,'Tidak ada tugas di hari ini.')}</section></div>
     <div>${atur()?`<section><div class="kep"><h2>Perlu kamu cek${cek.length?` (${cek.length})`:''}</h2>${cek.length>1?'<button class="tb tipis" data-a="cekSemua">Cek semua</button>':''}</div>${cek.length?`<ul class="daftar">${cek.map(o=>`<li><button class="buka" data-a="detail" data-v="${e(o.k)}"><b>${e(o.t.n)}</b><span>${e(status(o))}</span></button><button class="tb" data-a="cek" data-v="${e(o.k)}" aria-label="Tandai dicek: ${e(o.t.n)}">Dicek</button></li>`).join('')}</ul>`:'<p class="kosong">Semua yang selesai sudah dicek.</p>'}</section>`:''}
+    ${tagih.length?`<section><div class="kep"><h2>Order perlu diupdate (${tagih.length})</h2>${tagih.length>3?'<button class="tb tipis" data-a="tab" data-v="order">Lihat semua</button>':''}</div><ul class="daftar">${tagih.slice(0,3).map(o=>barisOrder(o,1)).join('')}</ul></section>`:''}
     <section><div class="kep"><h2>Berikutnya</h2></div>${daftar(nanti,'Belum ada tugas terjadwal.',1)}</section></div></div>
     ${HUB||terpasang()?'':'<p class="kaki">Pasang di layar utama HP supaya gampang dibuka. <button data-a="akun">Lihat caranya</button></p>'}`;
+},
+order(){
+  const a=order(),t=perluLog().length;
+  $('pita').innerHTML=pitaJudul('Order <span>custom</span>',S.order?`${a.length} berjalan, ${t?`${t} perlu diupdate`:'semua sudah diupdate'}`:'Daftar order belum terbaca');
+  const per=STEP.map(s=>[s,a.filter(o=>posisi(o)===s).sort((x,y)=>diam(y)-diam(x)||((x.due||'9')<(y.due||'9')?-1:1))]).filter(x=>x[1].length);
+  return per.length?`<div class="kolom k-order">${per.map(([s,b])=>`<section><div class="kep"><h2>${s} (${b.length})</h2></div><ul class="daftar">${b.map(o=>barisOrder(o)).join('')}</ul></section>`).join('')}</div>`
+    :`<p class="kosong" style="margin-block:28px">${S.order?'Tidak ada order yang sedang berjalan.':'Dicoba lagi otomatis sebentar lagi.'}</p>`;
 },
 kalender(){
   const [y,m]=V.bln.split('-').map(Number),n=kini(),a1=`${V.bln}-01`,z=`${V.bln}-${akhirBln(y,m-1)}`,g0=senin(a1),jml=Math.ceil((selisih(z,g0)+1)/7)*7;
@@ -300,7 +337,7 @@ function gambar(){
     return;
   }
   const f=document.activeElement,sel=f?.dataset?.a&&!f.closest('dialog')&&`[data-a="${f.dataset.a}"]${f.dataset.v?`[data-v="${CSS.escape(f.dataset.v)}"]`:''}`;
-  $('nav').innerHTML=[['hari','Hari ini'],['kalender','Kalender'],['rekap','Rekap'],['tugas','Rutin'],...(HUB?[['pin','PIN']]:[])].map(([k,t])=>`<button data-a="tab" data-v="${k}" ${V.tab===k?'aria-current="page"':''}>${t}</button>`).join('');
+  $('nav').innerHTML=[['hari','Hari ini'],['order','Order'],['kalender','Kalender'],['rekap','Rekap'],['tugas','Rutin'],...(HUB?[['pin','PIN']]:[])].map(([k,t])=>`<button data-a="tab" data-v="${k}" ${V.tab===k?'aria-current="page"':''}>${t}</button>`).join('');
   $('siapa').innerHTML=HUB?'':`<button data-a="akun">${e(nm(S.saya))} <small>${e(S.orang[S.saya]?.j)}</small></button>`;
   $('app').innerHTML=LAYAR[V.tab]();
   if(sel)document.querySelector(sel)?.focus({preventScroll:true});
@@ -327,6 +364,28 @@ function kontenHub(o){
   const a=(S.konten||[]).filter(x=>x.tgl>=o.h&&x.tgl<=plus(o.h,7)&&x.status!=='Terposting').slice(0,8);
   return `<div class="lb">Jadwal konten di hub, seminggu dari tanggal ini${a.length?`<ul class="ktn">${a.map(x=>`<li>${e(x.ide)}<span>${panjang(x.tgl)}${x.jam?' '+e(x.jam):''}, ${e(x.jenis)}, ${e(x.status.toLowerCase())}</span></li>`).join('')}</ul>`:'<small>Belum ada yang dijadwalkan.</small>'}</div>`;
 }
+/* Perpindahan step yang sudah tercatat di hub, ditampilkan bersama catatan kita. */
+async function muatJejak(o){
+  const k=o.id+'|'+o.st;if(JEJAK[k])return;
+  JEJAK[k]=[];
+  const r=await api({a:'jejak',k:o.id});
+  if(r?.ok&&Array.isArray(r.jejak))JEJAK[k]=r.jejak;else delete JEJAK[k];
+  if(S&&r?.ok&&r.jejak.length&&M?.j==='order'&&M.k===o.id)segarkan();
+}
+const arah=l=>l.d&&l.d!==l.k?`${e(l.d)} <i aria-label="ke">&#8594;</i> ${e(l.k)}`:e(l.k);
+function dlgOrder(o){
+  const f=M.d,p=posisi(o),i=STEP.indexOf(p),pilih=(id,k,t)=>`<label for="${id}">${t}<select id="${id}" data-f="${k}">${STEP.map(s=>`<option ${s===f[k]?'selected':''}>${s}</option>`).join('')}</select></label>`;
+  const riw=[...o.log,...(JEJAK[o.id+'|'+o.st]||[]).map(x=>({...x,hub:1}))].sort((a,b)=>a.tgl+a.jam<b.tgl+b.jam?1:-1);
+  muatJejak(o);
+  return `<div class="dl"><header><div><h2 id="dj">${e(o.n||o.id)}</h2><p>${e(isiOrder(o))}. ${e(o.id)}. ${e(dueOrder(o))}</p></div>${tutupBtn}</header>
+    <div class="lb"><div class="rel" aria-hidden="true">${STEP.map((s,j)=>`<i class="${j<=i?'ya':''}"></i>`).join('')}</div><span>${p}, step ${i+1} dari ${STEP.length}</span>${p!==o.st?`<small>Kartunya di hub masih di ${o.st}.</small>`:''}</div>
+    <div class="dua">${pilih('f-dari','d','Dari step')}${pilih('f-ke','k','Sekarang di step')}</div>
+    <div class="lb">Kabar dari<div class="cip">${KABAR.map(s=>`<button data-a="kabarDari" data-v="${s}" aria-pressed="${f.s===s}">${s}</button>`).join('')}</div></div>
+    <label for="f-sudah">Sudah apa<textarea id="f-sudah" data-f="x" maxlength="1000" placeholder="Misalnya preview kedua sudah dikirim, tunggu jawaban customer">${e(f.x)}</textarea></label>
+    ${M.galat?`<p class="galat" role="alert">${e(M.galat)}</p>`:''}
+    <div class="aksi"><button class="tb utama" data-a="simpanLog">Simpan ke logbook</button></div>
+    <div class="lb">Logbook${riw.length?`<ul class="log">${riw.map(l=>`<li class="${l.hub?'hub':''}"><b>${arah(l)}</b>${l.x?`<p>${e(l.x)}</p>`:''}<span>${panjang(l.tgl)} ${e(l.jam)}, ${l.hub?(l.d?'pindah di hub':'order dibuat'):e(nm(l.o))+(l.s?`, kabar dari ${e(l.s)}`:'')}</span>${!l.hub&&(atur()||l.o===S.saya)?`<button class="taut" data-a="hapusLog" data-v="${e(l.id)}">Hapus</button>`:''}</li>`).join('')}</ul>`:'<small>Belum ada catatan.</small>'}</div></div>`;
+}
 function gambarDlg(){
   const d=$('dlg');
   if(!M){if(d.open)d.close();return}
@@ -341,6 +400,9 @@ function gambarDlg(){
       ${o.d.s?'':`<label for="f-geser">Geser ke tanggal lain<input type="date" id="f-geser" value="${o.h}" min="${kini()}" max="${plus(o.asal,60)}"></label>`}
       <div class="aksi">${o.d.s&&o.d.cek&&!atur()?'':`<button class="tb ${o.d.s?'':'utama'}" data-a="centangD" data-v="${e(o.k)}">${o.d.s?'Batalkan selesai':'Tandai selesai'}</button>`}${o.d.s&&!o.d.cek&&atur()?`<button class="tb utama" data-a="cek" data-v="${e(o.k)}">Sudah kucek</button>`:''}${!o.d.s&&atur()?`<button class="tb tipis" data-a="lewati" data-v="${e(o.k)}">${o.d.lewat?'Batal libur':'Liburkan'}</button>`:''}${atur()||o.t.oleh===S.saya?`<button class="tb tipis" data-a="ubah" data-v="${e(o.t.id)}">Ubah tugas</button>`:''}</div>
       ${riw.length?`<div class="lb">Sebelumnya<ul class="riw">${riw.map(x=>`<li>${panjang(x.h)}<span>${x.d.s?`${e(nm(x.d.o))}, ${x.d.s===x.h?x.d.j:'selesai '+pendek(x.d.s)}`:x.d.lewat?'Diliburkan':'Belum dikerjakan'}</span></li>`).join('')}</ul></div>`:''}</div>`;
+  }else if(M.j==='order'){
+    const o=cariOrder(M.k); if(!o){M=null;return gambarDlg()}
+    const atas=d.scrollTop;d.innerHTML=dlgOrder(o);d.scrollTop=atas;
   }else if(M.j==='akun'){
     d.innerHTML=`<div class="dl"><header><div><h2 id="dj">${e(nm(S.saya))}</h2><p>${ANTRE.length?`${ANTRE.length} isian belum terkirim`:SAMPAI?`Tersimpan semua, terakhir dicek jam ${SAMPAI}`:'Data terakhir di HP ini'}</p></div>${tutupBtn}</header>
       ${terpasang()?'':`<div class="lb">Pasang di layar utama${PASANG?'<button class="tb utama" data-a="pasang">Pasang di HP ini</button>':'<small>Android: buka di Chrome, tekan titik tiga, pilih Tambahkan ke layar utama.<br>iPhone: buka di Safari, tekan tombol Bagikan, pilih Tambah ke Layar Utama.</small>'}</div>`}
@@ -394,6 +456,17 @@ const AKSI={
   cekSemua(){const a=perluCek().slice(0,50);ubah(`${a.length} tugas dicek`,a.map(o=>({j:'cek',k:o.k})),a.map(o=>({j:'cek',k:o.k,v:false})))},
   lewati(k){const o=satu(k),l=!!o.d.lewat;ubah(l?`${o.t.n} tidak jadi libur`:`${o.t.n} diliburkan`,[{j:'lewati',k,v:!l}],[{j:'lewati',k,v:l}])},
   detail(k){M={j:'detail',k};gambarDlg()},
+  /* Yang sudah diketik tetap ada kalau jendelanya tertutup sebelum disimpan. */
+  order(id){const o=cariOrder(id);if(!o)return;const p=posisi(o);if(!DRAF[id]?.x)DRAF[id]={d:p,k:p,s:'',x:''};M={j:'order',k:id,d:DRAF[id]};gambarDlg();$('dlg').scrollTop=0},
+  kabarDari(v){M.d.s=M.d.s===v?'':v;gambarDlg();$('dlg').querySelector(`[data-a=kabarDari][data-v="${v}"]`).focus()},
+  simpanLog(){
+    const o=cariOrder(M.k),f=M.d,x=f.x.trim(),k='l'+skr().toString(36)+acak();
+    if(!x){M.galat='Isi dulu sudah apa.';gambarDlg();$('f-sudah').focus();return}
+    delete DRAF[M.k];M=null;
+    ubah(`Logbook ${o.n||o.id} tersimpan`,[{j:'log',k,v:{id:o.id,d:f.d,k:f.k,s:f.s,x,h:o.st}}],[{j:'logHapus',k}]);
+  },
+  hapusLog(k){const o=cariOrder(M.k),l=o.log.find(x=>x.id===k);if(!l)return;
+    ubah('Catatan dihapus',[{j:'logHapus',k}],[{j:'logHapus',k,v:false,salinan:{order:o.id,log:salin(l)}}],1)},
   akun(){M={j:'akun'};gambarDlg()},
   keluar(){if(ANTRE.length&&!M.yakin){M.yakin=1;return gambarDlg()}keluarkan()},
   async pasang(){const p=PASANG;PASANG=null;if(p){p.prompt();await p.userChoice.catch(()=>{})}gambarDlg()},
