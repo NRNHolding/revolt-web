@@ -238,14 +238,6 @@
     #poPaper.exporting .po-note:empty:before { content: ''; }
     #poPaper.exporting .po-note:empty { border-bottom: none; }
 
-    /* ── Draft Card ── */
-    #draftModal { position: fixed; inset: 0; background: rgba(0,0,0,0.85); z-index: 200; display: none; overflow: auto; padding: 20px; }
-    #draftModal.show { display: block; }
-    .draft-wrap { max-width: 760px; margin: 0 auto; }
-    .draft-meta { color: #9a9a90; font-size: 12px; margin: 8px 2px; }
-    .draft-meta b { color: #e0c79a; }
-    #draftText { width: 100%; height: 62vh; background: #14140f; color: #ececec; border: 1px solid #33332a; border-radius: 8px; padding: 14px; font-family: 'Consolas','Courier New',monospace; font-size: 13px; line-height: 1.5; resize: vertical; outline: none; }
-    #draftText:focus { border-color: #e0912f; }
 
     .nbadge { display: inline-block; background: #16a34a; color: #fff; font-size: 10px; font-weight: 800; min-width: 17px; padding: 1px 5px; border-radius: 10px; margin-left: 3px; vertical-align: middle; }
 
@@ -495,27 +487,10 @@
     .as-baris { display: flex; align-items: center; gap: 9px; padding: 6px 0; border-top: 1px solid #1f3a28; font-size: 12px; }
     .as-baris:first-of-type { border-top: none; }
     .as-lama { color: #8a8a80; font-size: 11px; }
-    .chip-panel { background: #15150f; border: 1px solid #2a2a22; border-radius: 9px;
-      padding: 8px 10px; margin-bottom: 9px; max-height: 190px; overflow: auto; }
-    .chip-baris { display: flex; gap: 6px; align-items: flex-start; padding: 3px 0; flex-wrap: wrap; }
-    .chip-judul { flex: 0 0 125px; font-size: 10.5px; letter-spacing: .5px; text-transform: uppercase;
-      color: #8a8a80; padding-top: 4px; }
     .chip { background: #23231c; border: 1px solid #35352c; color: #d6d6c9; border-radius: 14px;
       padding: 3px 10px; font-size: 11.5px; cursor: pointer; font-family: inherit; }
     .chip:hover { border-color: #e0912f; color: #e0912f; }
-    .chip.baru { background: #e0912f; border-color: #e0912f; color: #17120a; }
     .chip-kosong { font-size: 11.5px; color: #8a8a80; }
-    .chip.punya::after { content: ' ▾'; color: #8a8a80; font-size: 10px; }
-    .chip-pop { position: absolute; z-index: 240; background: #1c1c17; border: 1px solid #3a3a2e;
-      border-radius: 9px; padding: 7px 8px; display: flex; gap: 5px; flex-wrap: wrap; max-width: 330px;
-      box-shadow: 0 6px 18px rgba(0,0,0,.5); }
-    .chip-pop .chip { background: #23231c; }
-    .chip-pop .judul { width: 100%; font-size: 10.5px; color: #8a8a80; margin-bottom: 2px; }
-    .chip-pop .grup { width: 100%; display: flex; gap: 5px; flex-wrap: wrap; margin-bottom: 5px; }
-    .chip-pop .grup .label { width: 100%; font-size: 10px; letter-spacing: .5px; text-transform: uppercase; color: #6f6f66; }
-    .chip-pop .chip.on { background: #e0912f; border-color: #e0912f; color: #17120a; }
-    .chip-pop .tambahkan { width: 100%; background: #e0912f; border: none; color: #17120a; border-radius: 7px;
-      padding: 5px 0; font-size: 11.5px; font-weight: 700; cursor: pointer; font-family: inherit; margin-top: 2px; }
     .mc-warna { display: flex; gap: 4px; flex-wrap: wrap; align-items: center; margin-left: 6px; }
     .mc-warna .chip { font-size: 10.5px; padding: 1px 7px; background: #1a1a14; }
     .mc-kecil { background: #1c1c17; border: 1px solid #2e2e26; color: #c9c9bd; border-radius: 6px;
@@ -540,15 +515,6 @@
       padding: 2px 0 0; font-family: inherit; }
     .spekLagi:hover { text-decoration: underline; }
 
-    select.inqvendor { background: #1c1c17; border: 1px solid #33332a; color: #c9c9bd; border-radius: 6px;
-      font-size: 11px; padding: 2px 4px; margin-left: 4px; }
-    select.inqvendor.lain { border-color: #7a5ca8; color: #c3a7e6; }
-    td.umurSel { cursor: pointer; white-space: nowrap; }
-    td.umurSel:hover { background: #1c1c16; }
-    .inqst { display: block; font-size: 10px; color: #8a8a80; }
-    .inqtag { font-size: 10.5px; color: #8a8a80; margin-left: 5px; white-space: nowrap; }
-    .inqtag.ok { color: #16a34a; }
-    .inqtag.gagal { color: #d97a7a; }
     .warn-grup { margin-top: 13px; }
     .warn-gh { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; font-size: 12px;
       font-weight: 800; color: #ffd9a6; letter-spacing: .3px; }
@@ -627,14 +593,13 @@
       table.rtable td[colspan] { display: block; text-align: left; }
       table.rtable td[colspan]::before { content: ''; }
       /* Modal & dokumen: bar tombol lengket + kertas bisa digeser */
-      #invModal, #poModal, #sheetModal, #tlModal, #draftModal { padding: 8px; }
+      #invModal, #poModal, #sheetModal, #tlModal { padding: 8px; }
       .inv-bar { position: sticky; top: 0; background: #12120f; padding: 7px 4px; z-index: 6; border-radius: 8px; }
       .inv-bar button { padding: 9px 11px; font-size: 12px; }
-      .inv-wrap, #poModal > div, #sheetModal > div, .tl-wrap, .draft-wrap { max-width: 100% !important; }
+      .inv-wrap, #poModal > div, #sheetModal > div, .tl-wrap { max-width: 100% !important; }
       #invPaper, #poPaper, #sheetPaper { transform-origin: top left; }
       .eval-report { padding: 14px 12px; }
       .ev-kpis { grid-template-columns: repeat(2, 1fr); }
-      #draftText { height: 55vh; }
       /* hint geser horizontal utk tabel lebar */
       .table-scroll { position: relative; }
     }
@@ -1206,220 +1171,6 @@
       });
   }
 
-  // Baris penanda dicari dari awalnya, bukan sama persis: isinya sudah berubah
-  // begitu chip pertama masuk ("* Finishing : Burnish").
-  function chipCariBaris_(baris, penanda){
-    for (var i = 0; i < baris.length; i++) {
-      if (baris[i].replace(/^[\s]+/, '').indexOf(penanda) === 0) return i;
-    }
-    return -1;
-  }
-
-  function chipSisip(bagian, nilai){
-    var def = null;
-    CHIP.bagian.forEach(function(b){ if (b.k === bagian) def = b; });
-    return def ? chipTulis_(def.baris, def.cara, nilai) : false;
-  }
-
-  /* Penulis barisnya dipisah supaya bisa dipakai berkali-kali: satu klik di
-     chip benang mengisi tiga baris sekaligus - jenis, ukuran, dan warnanya. */
-  function chipTulis_(penanda, cara, nilai){
-    var ta = document.getElementById('draftText');
-    if (!ta) return false;
-    var def = { baris: penanda, cara: cara };
-
-    var baris = ta.value.split(/\r?\n/);
-    var i = chipCariBaris_(baris, def.baris);
-    if (i < 0) {                                  // penanda tidak ada: tempel di kursor
-      var p = ta.selectionStart || 0;
-      ta.value = ta.value.slice(0, p) + nilai + ta.value.slice(p);
-      return true;
-    }
-
-    if (def.cara === 'ganti') {
-      var titik = baris[i].indexOf(':');
-      baris[i] = (titik > -1) ? baris[i].slice(0, titik + 1) + ' ' + nilai : nilai;
-    } else {
-      // Cari ujung daftarnya: butir terakhir yang masih milik bagian ini.
-      var j = i, akhir = i, kosong = -1;
-      while (++j < baris.length) {
-        var t = baris[j].trim();
-        if (!t) continue;
-        if (/^[0-9]+[.)]/.test(t)) {
-          akhir = j;
-          if (kosong < 0 && /^[0-9]+[.)]\s*$/.test(t)) kosong = j;      // slot "2." yang masih kosong
-          continue;
-        }
-        if (/^[-*•]/.test(t)) {
-          if (/^\*\s*[A-Z]/.test(t) && def.cara !== 'titik') break;     // judul bagian berikutnya
-          akhir = j;
-          if (kosong < 0 && /^[-*•]\s*$/.test(t)) kosong = j;
-          continue;
-        }
-        break;                                                           // bukan butir lagi
-      }
-      if (def.cara === 'nomor') {
-        if (kosong > -1) baris[kosong] = baris[kosong].replace(/^(\s*[0-9]+[.)])\s*$/, '$1 ' + nilai);
-        else {
-          var n = 0;
-          for (var k = i; k <= akhir; k++) { var m = baris[k].trim().match(/^([0-9]+)[.)]/); if (m) n = Math.max(n, Number(m[1])); }
-          baris.splice(akhir + 1, 0, (n + 1) + '. ' + nilai);
-        }
-      } else {
-        if (kosong > -1) baris[kosong] = '- ' + nilai;
-        else baris.splice(akhir + 1, 0, '- ' + nilai);
-      }
-    }
-    ta.value = baris.join(String.fromCharCode(10));
-    return true;
-  }
-
-  /* Chip yang masih perlu dilengkapi tidak langsung menempel: kulit ditanya
-     warnanya, aksesoris ditanya jumlahnya. Pertanyaannya muncul sebagai chip
-     lagi tepat di bawahnya - tetap "klik klik", bukan mengetik. */
-  var CHIP_JUMLAH = ['1', '2', '3', '4', '5', '6', '8', '10', '12'];
-
-  function chipTutupPop(){
-    var p = document.getElementById('chipPop');
-    if (p && p.parentNode) p.parentNode.removeChild(p);
-  }
-  document.addEventListener('click', function(e){
-    var p = document.getElementById('chipPop');
-    if (p && !p.contains(e.target) && !e.target.classList.contains('chip')) chipTutupPop();
-  });
-
-  function chipPopPasang_(pop, b){
-    var r = b.getBoundingClientRect();
-    pop.style.left = Math.max(8, Math.min(r.left + window.scrollX, window.innerWidth - 340)) + 'px';
-    pop.style.top = (r.bottom + window.scrollY + 4) + 'px';
-    document.body.appendChild(pop);
-  }
-  function chipSelesai_(b){
-    chipTutupPop();
-    b.classList.add('baru');
-    setTimeout(function(){ b.classList.remove('baru'); }, 600);
-  }
-
-  /* Satu pilihan, satu klik: warna kulit langsung menempel begitu dipilih. */
-  function chipPilihan(b, bagian, nilai, opsi){
-    chipTutupPop();
-    var pop = document.createElement('div');
-    pop.id = 'chipPop'; pop.className = 'chip-pop';
-    pop.innerHTML = '<div class="judul">Warna '+esc(nilai)+'</div>' +
-      opsi.map(function(o){ return '<button class="chip" data-o="'+esc(o)+'">'+esc(o)+'</button>'; }).join('') +
-      '<button class="chip" data-o="">tanpa warna</button>';
-    chipPopPasang_(pop, b);
-    pop.addEventListener('click', function(e){
-      if (!e.target.classList.contains('chip')) return;
-      var o = e.target.getAttribute('data-o');
-      chipSisip(bagian, o ? nilai + ' - ' + o : nilai);
-      chipSelesai_(b);
-    });
-  }
-
-  /* Aksesoris butuh tiga keterangan sekaligus - bahan, warna, jumlah - dan
-     memunculkannya satu per satu membuat jendelanya lompat tiga kali. Jadi
-     ketiganya berdiri di satu jendela, tinggal ditunjuk lalu Tambahkan.
-     Baris yang masternya kosong tidak ikut muncul. */
-  function chipPopGrup(b, bagian, nilai, grup, mode){
-    chipTutupPop();
-    var pilih = {};
-    var pop = document.createElement('div');
-    pop.id = 'chipPop'; pop.className = 'chip-pop';
-    pop.innerHTML = '<div class="judul">'+esc(nilai)+'</div>' +
-      grup.map(function(g){
-        return '<div class="grup" data-g="'+esc(g.k)+'"><span class="label">'+esc(g.j)+'</span>'+
-          g.opsi.map(function(o){ return '<button class="chip" data-o="'+esc(o)+'">'+esc(o)+'</button>'; }).join('')+
-          (g.bebas ? '<button class="chip" data-o="?">lainnya…</button>' : '')+
-        '</div>';
-      }).join('') +
-      '<button class="tambahkan">Tambahkan</button>';
-    chipPopPasang_(pop, b);
-
-    pop.addEventListener('click', function(e){
-      var t = e.target;
-      if (t.classList.contains('tambahkan')) {
-        if (mode === 'benang') {
-          /* Tiga baris kartu diisi sekaligus; yang tidak dipilih dibiarkan apa
-             adanya, bukan dikosongkan - bisa saja sudah diisi tangan. */
-          var def = null;
-          CHIP.bagian.forEach(function(x){ if (x.k === bagian) def = x; });
-          chipTulis_(def.baris, 'ganti', nilai);
-          if (pilih.ukuran && def.barisUk) chipTulis_(def.barisUk, 'ganti', pilih.ukuran);
-          if (pilih.warna && def.barisWarna) chipTulis_(def.barisWarna, 'ganti', pilih.warna);
-          chipSelesai_(b);
-          return;
-        }
-        var bagianTeks = [nilai];
-        grup.forEach(function(g){
-          var v = pilih[g.k];
-          if (!v) return;
-          bagianTeks.push(g.k === 'jumlah' ? v + ' pcs' : v);
-        });
-        chipSisip(bagian, bagianTeks.join(' - '));
-        chipSelesai_(b);
-        return;
-      }
-      if (!t.classList.contains('chip')) return;
-      var kotak = t.parentNode, k = kotak.getAttribute('data-g'), o = t.getAttribute('data-o');
-      if (o === '?') {
-        o = (window.prompt('Jumlah ' + nilai + '?', '1') || '').trim();
-        if (!o) return;
-      }
-      // Pilihan yang sama diklik dua kali berarti dibatalkan.
-      var batal = pilih[k] === o;
-      [].slice.call(kotak.querySelectorAll('.chip')).forEach(function(c){ c.classList.remove('on'); });
-      if (batal) { delete pilih[k]; return; }
-      pilih[k] = o;
-      t.classList.add('on');
-    });
-  }
-
-  function chipKlik(b){
-    var bagian = b.getAttribute('data-k'), nilai = b.getAttribute('data-v');
-    var tambahan = b.getAttribute('data-t') || '';
-    function daftar(atr){ return (b.getAttribute(atr) || '').split('|').filter(function(x){ return x; }); }
-    var warna = daftar('data-o'), bahan = daftar('data-b');
-
-    if (tambahan === 'warna' && warna.length) return chipPilihan(b, bagian, nilai, warna);
-    if (tambahan === 'aksesoris') {
-      var grup = [];
-      if (bahan.length) grup.push({ k: 'bahan', j: 'Bahan', opsi: bahan });
-      if (warna.length) grup.push({ k: 'warna', j: 'Warna', opsi: warna });
-      grup.push({ k: 'jumlah', j: 'Jumlah', opsi: CHIP_JUMLAH, bebas: true });
-      return chipPopGrup(b, bagian, nilai, grup);
-    }
-    if (tambahan === 'benang') {
-      var gb = [];
-      if (bahan.length) gb.push({ k: 'ukuran', j: 'Ukuran', opsi: bahan });
-      if (warna.length) gb.push({ k: 'warna', j: 'Kode / warna', opsi: warna });
-      if (!gb.length) { if (chipSisip(bagian, nilai)) chipSelesai_(b); return; }
-      return chipPopGrup(b, bagian, nilai, gb, 'benang');
-    }
-    if (chipSisip(bagian, nilai)) chipSelesai_(b);
-  }
-
-  function gambarChipDraft(){
-    var el = document.getElementById('draftChip'); if (!el) return;
-    var isi = CHIP.bagian.filter(function(b){ return (CHIP.isi[b.k] || []).length; });
-    if (!isi.length) {
-      el.innerHTML = '<div class="chip-kosong">Belum ada chip. Isi dulu di <b>Administrasi → Master Chip</b>, '+
-        'lalu pengisian brief tinggal klik.</div>';
-      return;
-    }
-    el.innerHTML = isi.map(function(b){
-      return '<div class="chip-baris"><div class="chip-judul">'+esc(b.j)+'</div>'+
-        (CHIP.isi[b.k]||[]).map(function(x){
-          var punya = (b.tambahan === 'aksesoris') ||
-                      (b.tambahan === 'benang' && ((x.opsi||[]).length || (x.bahan||[]).length)) ||
-                      (b.tambahan === 'warna' && (x.opsi||[]).length);
-          return '<button class="chip'+(punya?' punya':'')+'" data-k="'+esc(b.k)+'" data-v="'+esc(x.v)+'" '+
-            'data-t="'+esc(b.tambahan||'')+'" data-o="'+esc((x.opsi||[]).join('|'))+'" '+
-            'data-b="'+esc((x.bahan||[]).join('|'))+'" onclick="chipKlik(this)">'+esc(x.v)+'</button>';
-        }).join('')+'</div>';
-    }).join('');
-  }
-
   /* ── Master Chip: tempat mengisi pilihannya ── */
   function bukaMaster(){
     var el = document.getElementById('mcBody'); if (!el) return;
@@ -1442,12 +1193,12 @@
     var el = document.getElementById('mcBody'); if (!el) return;
     var cara = { ganti: 'mengisi baris itu', nomor: 'jadi butir bernomor', titik: 'jadi butir bertanda minus' };
     var tambah = { warna: ' · tiap pilihan bisa diberi daftar warna',
-                   aksesoris: ' · tiap pilihan bisa diberi bahan dan warna; jumlahnya ditanya waktu diklik',
-                   benang: ' · tiap merek diberi ukuran dan kode warnanya sendiri; sekali klik mengisi tiga baris benang' };
+                   aksesoris: ' · tiap pilihan bisa diberi bahan dan warna; jumlahnya ditanya waktu dipakai',
+                   benang: ' · tiap merek diberi ukuran dan kode warnanya sendiri; sekali pilih mengisi tiga baris benang' };
     el.innerHTML =
-      '<div class="section-title">Master chip pengisi draft</div>'+
-      '<div class="osub" style="margin:-4px 0 12px">Isi pilihan yang sering dipakai. Di jendela Draft, chip ini '+
-        'tinggal diklik dan masuk ke bagian yang benar — tidak menempel di posisi kursor.</div>'+
+      '<div class="section-title">Master chip pengisi brief</div>'+
+      '<div class="osub" style="margin:-4px 0 12px">Isi pilihan yang sering dipakai. Munculnya di TDL waktu '+
+        'brief inquiry diisi, dan langsung masuk ke bagian yang benar.</div>'+
       CHIP.bagian.map(function(b){
         var isi = CHIP.isi[b.k] || [];
         return '<div class="mc-bagian">'+
@@ -6324,7 +6075,7 @@
                  g.label+' ('+n[g.k]+')</button>';
         }).join('')+
       '</div>'+
-      '<div style="color:#888;font-size:11px;margin:2px 0 8px">Klik sel Nama/Email/Lahir/Alamat/Produk/Spesifikasi untuk edit</div>' +
+      '<div style="color:#888;font-size:11px;margin:2px 0 8px">Diisi dari TDL, menu Order, bagian Inquiry. Brief dan HPP-nya juga dibuka di sana.</div>' +
       '<div class="table-scroll tall"><table id="inquiries" class="rtable"><thead><tr>' +
         '<th class="sortable" onclick="sortT(this,0)">Waktu</th>' +
         '<th class="sortable" onclick="sortT(this,1)">ID</th>' +
@@ -6333,8 +6084,8 @@
         '<th class="sortable" onclick="sortT(this,4)">Email</th>' +
         '<th>Lahir</th><th>Alamat</th><th>Produk</th><th>Spesifikasi</th><th class="num">Qty</th>' +
         '<th>Bhs</th><th>Gambar</th>' +
-        '<th class="sortable" onclick="sortT(this,12)" title="Umur inquiry sejak masuk — klik selnya untuk ubah status">Umur</th><th>Aksi</th>' +
-      '</tr></thead><tbody>' + inquiryRows(d.inquiries || [], d.inqStatuses || []) + '</tbody></table></div>' +
+        '<th class="sortable" onclick="sortT(this,12)" title="Umur inquiry sejak masuk">Umur</th><th>Vendor</th><th>Tahap</th>' +
+      '</tr></thead><tbody>' + inquiryRows(d.inquiries || []) + '</tbody></table></div>' +
       '<div id="inqKosong" class="loading" style="display:none">Tidak ada inquiry di kelompok ini.</div>';
   }
 
@@ -6681,81 +6432,43 @@
     if (el) el.textContent = n + ' order  ·  Omset ' + rp(tHj) + '  ·  HPP ' + rp(tHpp) + '  ·  Profit ' + rp(tHj - tHpp);
   }
 
-  // ── Inquiry rows (editable + sortable) ──
-  function inquiryRows(list, statuses){
-    if (!list.length) return '<tr data-no-sort="1"><td colspan="14" style="text-align:center;color:#888">Belum ada inquiry.</td></tr>';
+  // ── Inquiry rows: cuma dibaca, diisinya dari TDL (TdlInquiry.gs) ──
+  function inquiryRows(list){
+    if (!list.length) return '<tr data-no-sort="1"><td colspan="15" style="text-align:center;color:#888">Belum ada inquiry.</td></tr>';
     return list.map(function(q){
       var num = parseInt(String(q.id).replace(/\D/g,''),10)||0;
       var wl = waAnchor(q.phone, 'wa');
       var waLink = wl ? ' '+wl : '';
       var img = q.folder ? '<a class="link" href="'+esc(q.folder)+'" target="_blank">lihat</a>' : '-';
-      var opts = statuses.map(function(st){ return '<option'+(st===q.status?' selected':'')+'>'+esc(st)+'</option>'; }).join('');
-      function ed(field, val){ val = val==null?'':val; return '<td class="edit" contenteditable="true" data-id="'+esc(q.id)+'" data-field="'+field+'" data-orig="'+esc(val)+'" onblur="saveInquiry(this)">'+esc(val)+'</td>'; }
-      /* Empat tombol sejajar membuat alurnya terbaca seperti wajib berurutan -
-         padahal pricing sering dilewati: harganya sudah ketahuan, langsung jadi
-         order. Yang berdiri sendiri sekarang cuma dua langkah yang dipakai tiap
-         inquiry (rapikan draft, jadikan order); urusan Radja masuk menu.
-
-         Inquiry yang briefnya sudah dikirim ditandai "di pricing", dan itu
-         datang dari ada tidaknya channel Discord-nya, bukan dari ingatan siapa
-         pun soal tombol mana yang pernah ditekan. */
-      var convert = (q.status === 'Jadi Order')
-          ? '<span style="color:#16a34a;font-size:11px;font-weight:700">✓ order</span>'
-          : (q.status === 'Batal' ? '<span style="color:#cc3333;font-size:11px;font-weight:700">batal</span>'
-          /* Membuat card dilakukan dari jendela Draft ("Simpan & Buat Card"):
-             di situ briefnya kelihatan, jadi tidak bisa terlanjur dibuat dengan
-             isi yang belum dirapikan. */
-          : '<button class="cbtn" data-id="'+esc(q.id)+'" onclick="klikDraft(this)" '+
-              'title="Rapikan brief, isi HPP, lalu buat cardnya dari sini">Draft</button> '+
-            /* Pricing = kirim ke Discord Radja. Vendor lain tidak memakai
-               Discord, jadi tombolnya tidak ada untuk mereka (server juga
-               menolak, ini cuma supaya tidak ada yang mencoba). */
-            '<button class="cbtn inqpricing'+(q.pricing ? ' sudah' : '')+'" data-id="'+esc(q.id)+'" onclick="klikPricing(this)" '+
-              ((q.vendor && q.vendor!=='Radja Leather') ? 'style="display:none" ' : '')+
-              'title="'+(q.pricing
-                 ? 'Briefnya sudah dikirim ke Radja — klik untuk mengirim ulang'
-                 : 'Kirim brief ke Radja untuk dihargai')+'">'+
-              (q.pricing ? '✓ di pricing' : 'Pricing')+'</button>'+
-            /* Vendor menempel di barisnya, bukan di jendela terpisah: yang perlu
-               dilihat sekilas adalah pekerjaan ini punya siapa. */
-            '<select class="inqvendor'+(q.vendor && q.vendor!=='Radja Leather' ? ' lain' : '')+'" '+
-              'data-id="'+esc(q.id)+'" title="Vendor yang mengerjakan" onchange="inqVendorUbah(this)">'+
-              ['Radja Leather','CV Harmonis'].map(function(v){
-                return '<option'+((q.vendor||'Radja Leather')===v ? ' selected' : '')+'>'+v+'</option>'; }).join('')+
-            '</select>'+
-            '<span class="inqtag"></span>');
+      /* Tahapnya datang dari ada tidaknya channel Discord-nya, bukan dari ingatan. */
+      var vendor = q.vendor || 'Radja Leather', st = q.status || 'New';
+      var tahap = st === 'Jadi Order' ? '<span style="color:#16a34a;font-size:11px;font-weight:700">✓ order</span>'
+          : (st === 'Batal' || st === 'Ditolak') ? '<span style="color:#cc3333;font-size:11px;font-weight:700">'+esc(st.toLowerCase())+'</span>'
+          : (st === 'New' ? 'belum dihubungi' : esc(st.toLowerCase()))+', '+
+            (vendor === 'Radja Leather' ? (q.pricing ? 'sudah minta harga' : 'belum minta harga') : 'tanya harga sendiri');
       return '<tr data-st="'+esc(q.status||'')+'">' +
         '<td data-v="'+num+'">'+esc(q.time)+'</td>' +
         '<td data-v="'+num+'"><b>'+esc(q.id)+'</b></td>' +
-        ed('nama', q.nama) +
-        '<td><span class="edit" contenteditable="true" data-id="'+esc(q.id)+'" data-field="phone" data-orig="'+esc(q.phone||'')+'" onblur="saveInquiry(this)">'+esc(q.phone||'')+'</span>'+waLink+'</td>' +
-        ed('email', q.email) +
-        '<td class="edit" contenteditable="true" data-id="'+esc(q.id)+'" data-field="dob" data-orig="'+esc(q.dob||'')+'" onblur="saveInquiry(this)" title="Format: dd/mm/yyyy">'+esc(q.dob||'')+'</td>' +
-        ed('address', q.address) +
-        ed('produk', q.produk) +
-        '<td class="spekSel"><div class="edit spekIsi" contenteditable="true" data-id="'+esc(q.id)+'" '+
-          'data-field="spec" data-orig="'+esc(q.spec||'')+'" onblur="saveInquiry(this)" onfocus="spekBuka(this)">'+
-          esc(q.spec||'')+'</div>'+
+        '<td>'+esc(q.nama)+'</td>' +
+        '<td>'+esc(q.phone||'')+waLink+'</td>' +
+        '<td>'+esc(q.email)+'</td>' +
+        '<td>'+esc(q.dob||'')+'</td>' +
+        '<td>'+esc(q.address)+'</td>' +
+        '<td>'+esc(q.produk)+'</td>' +
+        '<td class="spekSel"><div class="spekIsi">'+esc(q.spec||'')+'</div>'+
           (String(q.spec||'').length > 140 ? '<button class="spekLagi" onclick="spekLipat(this)">selengkapnya</button>' : '')+
         '</td>' +
-        ed('qty', q.qty) +
+        '<td>'+esc(q.qty)+'</td>' +
         '<td>'+esc(q.lang)+'</td>' +
         '<td>'+img+'</td>' +
-        '<td class="umurSel" data-v="'+(q.umur===''||q.umur==null?-1:q.umur)+'" data-id="'+esc(q.id)+'" '+
-          'data-status="'+esc(q.status||'')+'" title="Klik untuk ubah status" onclick="inqUbahStatus(this)">'+
-          umurIsi(q)+'</td>' +
-        '<td>'+convert+'</td>' +
+        '<td data-v="'+(q.umur===''||q.umur==null?-1:q.umur)+'">'+'<span style="color:'+umurWarna(q.umur, st)+'">'+umurTeks(q.umur)+'</span></td>' +
+        '<td>'+esc(vendor)+'</td>' +
+        '<td>'+tahap+'</td>' +
       '</tr>';
     }).join('');
   }
 
-  /* Kolom ini dulu dropdown status yang harus diisi tangan tiap baris, dan
-     hampir selalu tetap "New": yang benar-benar dipakai cuma Ditolak/Batal,
-     sementara "Jadi Order" diisi sendiri waktu cardnya dibuat.
-
-     Yang lebih berguna dilihat sekilas justru umurnya - inquiry yang menunggu
-     dua minggu itu yang perlu dikejar. Statusnya tetap bisa diubah: klik
-     selnya, dropdownnya muncul di situ. */
+  // Inquiry yang menunggu dua minggu itu yang perlu dikejar, jadi umurnya diberi warna.
   var INQ_WARNA_UMUR = [[14, '#d97a7a'], [7, '#e0912f'], [3, '#c9c9bd']];
 
   function umurTeks(hari){
@@ -6770,69 +6483,10 @@
     for (var i = 0; i < INQ_WARNA_UMUR.length; i++) if (Number(hari) >= INQ_WARNA_UMUR[i][0]) return INQ_WARNA_UMUR[i][1];
     return '#8a8a80';
   }
-  function umurIsi(q){
-    var st = String(q.status || '');
-    var ekor = (st === 'Jadi Order') ? '<span class="inqst" style="color:#16a34a">jadi order</span>'
-             : (st === 'Ditolak' || st === 'Batal') ? '<span class="inqst" style="color:#cc3333">'+esc(st.toLowerCase())+'</span>'
-             : (st && st !== 'New') ? '<span class="inqst">'+esc(st.toLowerCase())+'</span>' : '';
-    return '<span style="color:'+umurWarna(q.umur, st)+'">'+umurTeks(q.umur)+'</span>'+ekor;
-  }
-
-  // Sel umur diklik -> dropdown statusnya muncul di tempat, lalu kembali jadi teks.
-  function inqUbahStatus(td){
-    if (td.querySelector('select')) return;
-    var id = td.getAttribute('data-id'), st = td.getAttribute('data-status');
-    var isi = td.innerHTML;
-    var opsi = (DATA && DATA.inqStatuses ? DATA.inqStatuses : ['New','Dihubungi','Jadi Order','Ditolak','Batal']);
-    td.innerHTML = '<select class="istatus">'+opsi.map(function(o){
-      return '<option'+(o===st?' selected':'')+'>'+esc(o)+'</option>'; }).join('')+'</select>';
-    var sel = td.querySelector('select');
-    sel.focus();
-    sel.onblur = function(){ if(!sel.disabled) td.innerHTML = isi; };
-    sel.onchange = function(){
-      var baru = sel.value;
-      if (baru === st) { td.innerHTML = isi; return; }
-      sel.disabled = true;
-      jsonp(WEB_APP_URL+'?page=admin&action=inquiryStatus&id='+encodeURIComponent(id)+
-            '&status='+encodeURIComponent(baru)+'&key='+encodeURIComponent(ADMIN_KEY)+'&_='+Date.now(),
-        function(res){
-          if(!res || !res.ok){ sel.disabled=false; alert((res&&res.error)||'Gagal mengubah status.'); return; }
-          td.setAttribute('data-status', baru);
-          var tr = td.parentNode; if(tr) tr.setAttribute('data-st', baru);
-          var q = null;
-          ((DATA&&DATA.inquiries)||[]).forEach(function(x){ if(x.id===id){ x.status=baru; q=x; } });
-          td.innerHTML = umurIsi(q || { umur: td.getAttribute('data-v'), status: baru });
-          filterInquiry();
-        });
-    };
-  }
-
   function spekLipat(b){
     var d = b.parentNode.querySelector('.spekIsi');
     b.textContent = d.classList.toggle('buka') ? 'ringkas' : 'selengkapnya';
   }
-  function spekBuka(d){
-    d.classList.add('buka');
-    var b = d.parentNode.querySelector('.spekLagi');
-    if (b) b.textContent = 'ringkas';
-  }
-
-  function saveInquiry(el){
-    var v = el.textContent.trim();
-    if (el.getAttribute('data-orig') === v) return;
-    el.setAttribute('data-orig', v);
-    el.style.outline = '1px solid #e0912f';
-    jsonp(WEB_APP_URL + '?page=admin&action=updateInquiry' +
-      '&id=' + encodeURIComponent(el.getAttribute('data-id')) +
-      '&field=' + encodeURIComponent(el.getAttribute('data-field')) +
-      '&value=' + encodeURIComponent(v) +
-      '&key=' + encodeURIComponent(ADMIN_KEY),
-      function(res){
-        el.style.outline = (res && res.ok) ? '1px solid #16a34a' : '1px solid #cc3333';
-        setTimeout(function(){ el.style.outline=''; }, 800);
-      });
-  }
-
   // ── Summary tables ──
   function paymentsTable(list){
     var body = list.length ? list.map(function(p){
@@ -6903,160 +6557,6 @@
     s.onerror = function(){ finish(null); };
     s.src = url + '&callback=' + name + '&_=' + Date.now();
     document.body.appendChild(s);
-  }
-
-  // Jenis order menentukan channel Discord-nya pindah ke kategori mana
-  function tanyaJenis(id){
-    return confirm('Jenis order untuk ' + id + '?\n\nOK = CUSTOM ORDER\nCancel = WHOLE SALE')
-      ? 'custom' : 'wholesale';
-  }
-
-  function klikDraft(b){ openDraft(b.getAttribute('data-id')); }
-
-  /* Vendornya menentukan boleh tidaknya masuk Discord: server Discord dibaca
-     orang Radja, jadi pekerjaan vendor lain tidak dibuatkan channel, tidak
-     dikirimi brief, desain, maupun pengingat. Tombol Pricing ikut hilang. */
-  function inqVendorUbah(sel){
-    var id = sel.getAttribute('data-id'), v = sel.value, semula = sel.getAttribute('data-lama') || 'Radja Leather';
-    var tag = sel.parentNode.querySelector('.inqtag');
-    function kabar(t, k){ if(tag){ tag.className='inqtag'+(k?' '+k:''); tag.textContent=t; } }
-    sel.disabled = true; kabar('menyimpan…');
-    jsonp(WEB_APP_URL+'?page=admin&action=inqVendor&id='+encodeURIComponent(id)+
-          '&vendor='+encodeURIComponent(v)+'&key='+encodeURIComponent(ADMIN_KEY)+'&_='+Date.now(),
-      function(res){
-        sel.disabled = false;
-        if(!res || !res.ok){ sel.value = semula; kabar((res&&res.error)||'gagal', 'gagal'); return; }
-        sel.setAttribute('data-lama', res.vendor);
-        sel.className = 'inqvendor' + (res.vendor !== 'Radja Leather' ? ' lain' : '');
-        ((DATA&&DATA.inquiries)||[]).forEach(function(x){ if(x.id===id) x.vendor = res.vendor; });
-        var tb = sel.parentNode.querySelector('.inqpricing');
-        if(tb) tb.style.display = (res.vendor === 'Radja Leather') ? '' : 'none';
-        kabar('vendor: '+res.vendor, 'ok');
-        /* Channel yang telanjur dibuat waktu masih Radja tidak dihapus
-           otomatis (obrolan pricing-nya hilang, tidak bisa dibatalkan). Bot
-           berhenti menyentuhnya; yang membereskan admin sendiri. */
-        if(res.channelLama){
-          alert(id + ' sudah punya channel di Discord Radja (dibuat waktu vendornya masih Radja).\n\n' +
-                'Bot tidak akan menyentuhnya lagi, tapi channelnya masih terlihat di sana. ' +
-                'Hapus atau arsipkan sendiri di Discord kalau Radja tidak perlu tahu.');
-        }
-      });
-  }
-
-  /* Cuma pricing yang jadi langkah tambahan. "Harga masuk" dulu ditandai
-     tangan lewat tombolnya sendiri, dan itu satu tombol lagi yang harus diingat
-     padahal channelnya toh pindah sendiri begitu inquiry jadi order. */
-  function klikPricing(b){
-    var id = b.getAttribute('data-id');
-    var sudah = b.classList.contains('sudah');
-    if(!confirm((sudah ? 'Kirim ULANG brief ' + id + ' ke Radja?' : 'Kirim ' + id + ' ke Radja untuk dihargai?') +
-                String.fromCharCode(10,10) +
-                'Channel dibuat di PRICING WITH RADJA LEATHER, briefnya dikirim beserta foto referensi. ' +
-                'Pastikan draftnya sudah dirapikan.')) return;
-    var tag = b.parentNode.querySelector('.inqtag');
-    function kabar(teks, kelas){ if(tag){ tag.className = 'inqtag' + (kelas ? ' ' + kelas : ''); tag.textContent = teks; } }
-    b.disabled = true; kabar('mengirim…');
-    jsonp(WEB_APP_URL+'?page=admin&action=dcPricing&id='+encodeURIComponent(id)+
-          '&key='+encodeURIComponent(ADMIN_KEY)+'&_='+Date.now(),
-      function(res){
-        b.disabled = false;
-        if(!res || !res.ok){ kabar((res&&res.error)||'gagal', 'gagal'); return; }
-        b.className = 'cbtn sudah'; b.textContent = '✓ di pricing';
-        b.title = 'Briefnya sudah dikirim ke Radja — klik untuk mengirim ulang';
-        kabar('terkirim ✓', 'ok');
-      });
-  }
-
-
-
-  // ── Draft Card (edit deskripsi card sebelum → Order) ──
-  /* Enam draft pernah tersimpan berisi kata "Memuat…" - tombol Simpan ditekan
-     sementara isinya belum datang dari server, dan teks penunggu itu yang ikut
-     tersimpan. Deskripsi card ikut jadi "Memuat…" kalau lolos sampai dibuat. */
-  var DRAFT_ID='', DRAFT_SIAP=false;
-  function draftSiap_(){
-    if (DRAFT_SIAP) return true;
-    alert('Draftnya belum selesai dimuat. Tunggu sebentar, lalu simpan lagi.');
-    return false;
-  }
-  function openDraft(id){
-    DRAFT_ID=id; DRAFT_SIAP=false;
-    muatChip(gambarChipDraft);
-    document.getElementById('draftTitle').textContent='Draft Card — '+id;
-    document.getElementById('draftText').value='Memuat…';
-    document.getElementById('draftCardTitle').textContent='';
-    document.getElementById('draftHint').textContent='';
-    document.getElementById('draftModal').classList.add('show');
-    jsonp(WEB_APP_URL+'?page=admin&action=getDraft&id='+encodeURIComponent(id)+'&key='+encodeURIComponent(ADMIN_KEY)+'&_='+Date.now(),
-      function(res){
-        if(!res || !res.ok){ document.getElementById('draftText').value=''; document.getElementById('draftHint').textContent=(res&&res.error)||'Gagal memuat.'; return; }
-        DRAFT_SIAP=true;
-        document.getElementById('draftText').value=res.draft||'';
-        document.getElementById('draftCardTitle').textContent=res.title||'';
-        document.getElementById('draftHint').innerHTML = (res.saved ? '● Draft tersimpan, dipakai waktu cardnya dibuat' : '○ Belum disimpan — ini template auto dari data inquiry') +
-          ' · <span style="color:#e0a256">Harga jual, DP, dan tanggal bayar tidak ditulis di card — isi lewat tombol 💰 di baris order. ' +
-          'Yang ditulis di sini ikut terbawa ke sheet, bukan ke card.</span>';
-      });
-  }
-  function closeDraft(){ document.getElementById('draftModal').classList.remove('show'); }
-  function regenDraft(){
-    if(!confirm('Timpa isi editor dengan template auto dari data inquiry terbaru?\n(Draft tersimpan tidak berubah sampai kamu klik Simpan.)')) return;
-    var t=document.getElementById('draftText');
-    jsonp(WEB_APP_URL+'?page=admin&action=getDraft&fresh=1&id='+encodeURIComponent(DRAFT_ID)+'&key='+encodeURIComponent(ADMIN_KEY)+'&_='+Date.now(),
-      function(res){ if(res&&res.ok){ DRAFT_SIAP=true; t.value=res.draft||''; document.getElementById('draftHint').textContent='○ Template auto dimuat — klik Simpan untuk menyimpan'; } else alert((res&&res.error)||'Gagal.'); });
-  }
-  /* Hasilnya ikut dibaca (lewat token, seperti simpanan POST lain), bukan
-     sekadar menunggu 1,4 detik: server ikut memindahkan channel pricing kalau
-     HPP-nya sudah terisi, dan itu perlu dikabarkan ke layar. */
-  function postDraft(id, text, done){
-    var token='t'+Date.now()+Math.floor(Math.random()*9999);
-    var frameName=postFrame_();
-    var form=document.createElement('form'); form.method='POST'; form.action=WEB_APP_URL; form.target=frameName;
-    function add(n,v){ var i=document.createElement('input'); i.type='hidden'; i.name=n; i.value=v; form.appendChild(i); }
-    add('action','saveDraft'); add('key',ADMIN_KEY); add('id',id); add('draft',text); add('token',token);
-    document.body.appendChild(form); form.submit();
-    setTimeout(function(){ if(form.parentNode) document.body.removeChild(form); }, 1000);
-    var tries=0;
-    (function poll(){
-      tries++; if(tries>20){ if(done) done({ ok:false, error:'Server tidak menjawab.' }); return; }
-      jsonp(WEB_APP_URL+'?page=admin&action=pollResult&token='+token+'&key='+encodeURIComponent(ADMIN_KEY)+'&_='+Date.now(),
-        function(res){
-          if(res && !res.pending){ if(done) done(res); return; }
-          setTimeout(poll, tries<5 ? 600 : 1500);
-        });
-    })();
-  }
-  function saveDraft(btn){
-    if(!draftSiap_()) return;
-    var old=btn.textContent; btn.disabled=true; btn.textContent='Menyimpan…';
-    postDraft(DRAFT_ID, document.getElementById('draftText').value, function(res){
-      btn.disabled=false; btn.textContent=old;
-      var h=document.getElementById('draftHint');
-      if(!res || !res.ok){ h.innerHTML='<span style="color:#d97a7a">'+esc((res&&res.error)||'Gagal menyimpan.')+'</span>'; return; }
-      h.innerHTML='● Draft tersimpan, dipakai waktu cardnya dibuat'+
-        (res.pricing==='pindah'
-          ? ' · <span style="color:#16a34a">HPP terisi — channel Discord pindah ke PRICING DONE</span>'
-          : (res.pricing==='sudah' ? ' · <span style="color:#8a8a80">channel sudah di PRICING DONE</span>' : ''));
-    });
-  }
-  function saveConvertDraft(btn){
-    if(!draftSiap_()) return;
-    if(!confirm('Simpan draft ini lalu buat card Trello untuk '+DRAFT_ID+'?')) return;
-    var old=btn.textContent; btn.disabled=true; btn.textContent='Memproses…';
-    postDraft(DRAFT_ID, document.getElementById('draftText').value, function(simpan){
-      // Draftnya gagal tersimpan: cardnya jangan dibuat dari isi yang lama.
-      if(!simpan || !simpan.ok){
-        btn.disabled=false; btn.textContent=old;
-        alert((simpan && simpan.error) || 'Draft gagal tersimpan — card tidak dibuat.');
-        return;
-      }
-      jsonp(WEB_APP_URL+'?page=admin&action=convertInquiry&id='+encodeURIComponent(DRAFT_ID)+'&jenis='+tanyaJenis(DRAFT_ID)+'&key='+encodeURIComponent(ADMIN_KEY),
-        function(res){
-          btn.disabled=false; btn.textContent=old;
-          if(res && res.ok){ closeDraft(); if(res.cardUrl) window.open(res.cardUrl,'_blank'); loadData(); }
-          else alert((res && res.error) || 'Gagal convert.');
-        });
-    });
   }
 
   // ── Menu Pembayaran: empat dokumen dari satu tombol ──
@@ -8551,22 +8051,6 @@
     <div id="sheetPaper"></div>
   </div>
 </div>
-<div id="draftModal">
-  <div class="draft-wrap">
-    <div class="inv-bar" style="justify-content:flex-start;flex-wrap:wrap">
-      <strong id="draftTitle" style="color:#f5f4ef;margin-right:auto">Draft Card</strong>
-      <button class="cbtn" onclick="regenDraft()">↻ Template auto</button>
-      <button class="inv-save" onclick="saveDraft(this)">💾 Simpan</button>
-      <button class="inv-dl" onclick="saveConvertDraft(this)">→ Simpan &amp; Buat Card</button>
-      <button class="inv-cls" onclick="closeDraft()">Tutup</button>
-    </div>
-    <div class="draft-meta">Judul card: <b id="draftCardTitle"></b></div>
-    <div id="draftChip" class="chip-panel"><span class="chip-kosong">Memuat chip…</span></div>
-    <textarea id="draftText" spellcheck="false"></textarea>
-    <div class="draft-meta" id="draftHint"></div>
-  </div>
-</div>
-
 <div id="warnaModal">
   <div class="wwrap">
     <div class="khead"><h3>Ganti nama warna</h3></div>

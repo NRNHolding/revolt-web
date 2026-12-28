@@ -65,7 +65,7 @@ const TINGKAT={dimas:1,ucil:2,hub:3};
 const untuk=t=>TINGKAT[t.untuk]?t.untuk:'dimas';
 const atasan=(a,b)=>TINGKAT[a]>(TINGKAT[b]||0);
 const bolehIsi=t=>S.saya===untuk(t);                                         // yang lain mengingatkan
-const bolehCatat=()=>S.saya!=='hub';                                         // order, stok, konten: Dimas dan Ucil
+const bolehCatat=()=>S.saya!=='hub';                                         // order, inquiry, stok, konten: Dimas dan Ucil
 const bolehCek=t=>S.saya==='hub'||atasan(S.saya,untuk(t));
 const bolehAtur=t=>bolehCek(t)||t.oleh===S.saya;
 /* Yang bisa disaring: aku, bawahanku, dan siapa pun yang tugasnya kulihat. */
@@ -103,11 +103,12 @@ const cariOrder=id=>order().find(o=>o.id===id);
 const posisi=o=>{const l=ujung(o.log);return l&&l.h===o.st?l.k:o.st};
 const diam=o=>o.log.length?selisih(kini(),ujung(o.log).tgl):1e4;
 const ditagih=o=>posisi(o)!=='Shipped'&&diam(o)>=DIAM;
-/* Pengingat selesai kalau sudah dibaca, tugasnya dicentang, atau order dan kontennya diupdate sesudah itu. */
+/* Pengingat selesai kalau sudah dibaca, tugasnya dicentang, atau order, konten, dan inquiry-nya diupdate sesudah itu. */
 const ingatan=(r,k)=>(S.ingat||[]).filter(i=>i.r===r&&i.k===k);
 function tunggu(i){
   if(i.baca)return false;
   if(i.r==='k'){const k=cariKonten(i.k);return !!k&&k.status!=='Terposting'&&!(k.o===i.u&&k.w>=i.tgl+' '+i.jam)}
+  if(i.r==='q'){const q=cariInq(i.k);return !!q&&inqAktif(q)&&!(q.o===i.u&&q.w>=i.tgl+' '+i.jam)}
   const w=i.tgl+i.jam,o=i.r==='o'?cariOrder(i.k):satu(i.k);
   return !!o&&(i.r==='o'?!o.log.some(l=>l.o===i.u&&l.tgl+l.jam>=w):!o.d.lewat&&!(o.d.s&&o.d.s+o.d.j>=w));
 }
@@ -126,12 +127,24 @@ const urutKonten=(a,b)=>a.tgl+(a.jam||'99')<b.tgl+(b.jam||'99')?-1:1;
 const perluKonten=()=>konten().filter(k=>k.status!=='Terposting'&&k.tgl<=kini()&&k.tgl>=plus(kini(),-14)).sort(urutKonten);
 const LEBAR=matchMedia('(min-width:900px)');
 
+/* ── inquiry (kembarannya di TdlInquiry.gs) ──
+   Daftarnya ikut D. Kontak, HPP, dan briefnya baru diambil waktu dibuka, cuma ada
+   selama app-nya terbuka, dan tidak pernah ditulis ke memori HP. */
+const RADJA='Radja Leather',VENDOR=[RADJA,'CV Harmonis'],ISTATUS={New:'Baru',Dihubungi:'Dihubungi',Ditolak:'Ditolak',Batal:'Batal','Jadi Order':'Jadi order'};
+const inquiry=()=>S.inquiry||[];
+const cariInq=id=>inquiry().find(q=>q.id===id);
+const inqAktif=q=>!['Jadi Order','Ditolak','Batal'].includes(q.st);
+const tahapInq=q=>q.st==='Jadi Order'?3:q.h?2:q.r||q.v!==RADJA?1:0;
+const inqBaru=()=>inquiry().filter(q=>q.st==='New').sort(urutInq);
+const urutInq=(a,b)=>(b.tgl+b.id)<(a.tgl+a.id)?-1:1;
+
 /* ── keadaan ── */
 let D=null,S=null,ANTRE=[],TOKEN=HUB?null:gudang.baca('masuk');
 let V={tab:'hari',hari:kini(),bln:kini().slice(0,7)},M=null,batal=null,wRoti,GALAT_MASUK='',SEDANG_MASUK=false;
 let DS=null,wStok=0,vStok=0;                      // stok dari server, kapan terakhir diambil, dan urutan perubahannya
 let SIBUK=false,LAGI=false,PUTUS=0,wSinkron,SESI=0,SAMPAI='',PASANG=null;
-const TERKIRIM=new Set(),FOTO=new Map(),PIN_INFO={},DRAF={},JEJAK={},GERAK={},TULISAN={},KDRAF={};
+const TERKIRIM=new Set(),FOTO=new Map(),PIN_INFO={},DRAF={},JEJAK={},GERAK={},TULISAN={},KDRAF={},QDRAF={};
+let CHIP=null;                                     // pilihan isi cepat brief, dari Master Chip di hub
 const kunciHub=()=>{try{return sessionStorage.getItem('rvlt_admin_key')||''}catch{return ''}};
 const adaKunci=()=>HUB?!!kunciHub():!!TOKEN;
 const atur=()=>!!S.atur;
@@ -280,7 +293,7 @@ function keluarkan(pesan){
   SESI++;clearTimeout(wSinkron);clearTimeout(wRoti);$('roti').innerHTML='';
   if(!HUB){TOKEN=null;gudang.tulis('masuk',null)}
   gudang.tulis('data',null);gudang.tulis('stok',null);gudang.tulis('rapat',null);DS=null;wStok=0;
-  D=S=M=null;ANTRE=[];FOTO.clear();[DRAF,JEJAK,GERAK,TULISAN,KDRAF,RAPAT].forEach(x=>Object.keys(x).forEach(k=>delete x[k]));GALAT_MASUK=pesan||'';PUTUS=0;V.tab='hari';
+  D=S=M=null;ANTRE=[];FOTO.clear();[DRAF,JEJAK,GERAK,TULISAN,KDRAF,QDRAF,RAPAT].forEach(x=>Object.keys(x).forEach(k=>delete x[k]));GALAT_MASUK=pesan||'';PUTUS=0;V.tab='hari';
   gambarDlg();gambar();gambarAntre();
 }
 const acak=()=>[...crypto.getRandomValues(new Uint8Array(8))].map(b=>(b%36).toString(36)).join('');
@@ -357,6 +370,15 @@ const jamTeks=k=>k.jam?` jam ${k.jam.replace(':','.')}`:'';
 const statusKonten=k=>`${k.status}${kontenLewat(k)?`, lewat ${selisih(kini(),k.tgl)} hari`:''}`;
 const kelasKonten=k=>k.status==='Terposting'?'ok':kontenLewat(k)?'telat':'';
 const barisKonten=k=>`<li class="${kelasKonten(k)}">${tglKotak(k.tgl)}<button class="buka" data-a="konten" data-v="${e(k.id)}"><b class="potong">${e(k.ide)}</b><span>${e(k.jenis)}${jamTeks(k)}</span><span class="st sk">${batangKonten(k.status)}${statusKonten(k)}</span>${ingatBaris(ingatan('k',k.id))}</button></li>`;
+
+const isiInq=q=>[q.p,q.q&&(/^[0-9]+$/.test(q.q)?`${q.q} pcs`:q.q)].filter(Boolean).join(', ')||'Produknya belum diisi';
+const umurInq=q=>{if(!q.tgl)return '';const n=selisih(kini(),q.tgl);return n<=0?'Masuk hari ini':n===1?'Masuk kemarin':n<60?`Masuk ${n} hari lalu`:`Masuk ${pendek(q.tgl)} ${q.tgl.slice(0,4)}`};
+const stInq=q=>[umurInq(q),q.st==='New'?'belum dihubungi':q.st==='Dihubungi'?'sudah dihubungi':ISTATUS[q.st]?.toLowerCase()||q.st].filter(Boolean).join(', ');
+const namaTahap=q=>[`Belum minta harga`,`Menunggu harga dari ${q.v}`,'Harga sudah masuk','Sudah jadi order'][tahapInq(q)];
+const barisInq=(q,tahap)=>`<li class="${q.st==='Ditolak'||q.st==='Batal'?'lewat':''}"><button class="buka" data-a="inq" data-v="${e(q.id)}"><b>${e(q.n||q.id)}</b><span>${e(isiInq(q))}</span><span class="st">${e(stInq(q))}</span>${tahap?`<span class="cat">${e(namaTahap(q))}</span>`:''}${ingatBaris(ingatan('q',q.id))}</button>${q.st==='New'&&!bolehCatat()?`<button class="tb" data-a="ingatInq" data-v="${e(q.id)}" aria-label="Ingatkan soal inquiry ${e(q.n||q.id)}">Ingatkan</button>`:''}</li>`;
+const bagianOrder=()=>{const n=S.inquiry?inquiry().filter(inqAktif).length:0;
+  return `<div class="bagian" role="group" aria-label="Bagian Order">${[['order','Berjalan'],['inquiry','Inquiry'+(n?` (${n})`:'')]].map(([k,t])=>`<button data-a="tab" data-v="${k}" aria-pressed="${V.tab===k}">${t}</button>`).join('')}</div>`};
+const QSARING={'':['Belum jadi order',inqAktif],jadi:['Jadi order',q=>q.st==='Jadi Order'],batal:['Batal',q=>q.st==='Ditolak'||q.st==='Batal']};
 
 /* ── stok: satu baris per produk, varian dan isiannya di jendelanya ── */
 const rp=n=>'Rp '+String(n).replace(/\B(?=(\d{3})+$)/g,'.');
@@ -454,7 +476,7 @@ function sorot(r){
   const x=(a,n,x)=>({a,n,x});
   return [['Tugas terlambat',[...per.values()].map(a=>{const t=a[0];return x('t|'+t.k.split('|')[0],t.n,`${nm(t.u)}, ${a.length>1?`${a.length} kali belum dikerjakan sejak ${pendek(t.h)}`:`terlambat ${selisih(n,t.h)} hari`}`)})],
     ['Order lewat deadline',r.lewat.map(o=>x('o|'+o.id,o.n,`${o.p}. ${o.st}. Lewat ${selisih(n,o.due)} hari`)),r.lewatN],
-    ['Lainnya',[r.diam&&x('x|diam',`${r.diam} order tanpa catatan seminggu`,'Logbook-nya belum diisi 7 hari atau lebih'),r.inquiry.baru&&x('x|inquiry',`${r.inquiry.baru} inquiry belum dihubungi`,'Statusnya di hub masih New'),
+    ['Lainnya',[r.diam&&x('x|diam',`${r.diam} order tanpa catatan seminggu`,'Logbook-nya belum diisi 7 hari atau lebih'),r.inquiry.baru&&x('x|inquiry',`${r.inquiry.baru} inquiry belum dihubungi`,'Statusnya masih Baru, di menu Order'),
       lewat&&x('x|konten',`${lewat} konten belum terposting`,'Jadwalnya sudah lewat'),r.stok.minus&&x('x|minus',`${r.stok.minus} varian stok minus`,'Perlu dihitung ulang di toko')].filter(Boolean)]].filter(g=>g[1].length);
 }
 const persen=([a,n])=>n?Math.round(a/n*100):null;
@@ -494,7 +516,7 @@ hari(){
   const n=kini(),h=V.hari,sn=senin(h),mg=kejadian(sn,plus(sn,6)),ini=mg.filter(o=>o.h===h);
   const telat=kejadian(plus(n,-120),plus(n,-1)).filter(o=>belum(o)&&o.h!==h);
   const nanti=kejadian(plus(n,1),plus(n,45)).filter(o=>belum(o)&&o.h!==h).slice(0,6);
-  const cek=atur()?perluCek():[],tagih=perluLog(),pk=perluKonten(),ing=[...new Map((S.ingat||[]).filter(i=>i.u===S.saya&&tunggu(i)).map(i=>[i.r+i.k,i])).values()].reverse();
+  const cek=atur()?perluCek():[],tagih=perluLog(),pk=perluKonten(),qb=inqBaru(),ing=[...new Map((S.ingat||[]).filter(i=>i.u===S.saya&&tunggu(i)).map(i=>[i.r+i.k,i])).values()].reverse();
   const hitungan=ini.filter(o=>!o.d.lewat),sisa=ini.filter(belum).length;
   $('pita').innerHTML=pitaJudul(`<span>${HARI[dow(h)]}</span> ${tgl(h).getDate()} ${BLN[tgl(h).getMonth()]}`,
     (hitungan.length?(sisa?`${sisa} dari ${hitungan.length} tugas belum selesai`:`${hitungan.length} tugas, semua selesai`):'Tidak ada tugas terjadwal')+(telat.length?`, ${telat.length} terlambat`:''),geserBtn('minggu','Minggu',sn===senin(n)),utamaBtn('baru','Tambah tugas'))+saringOrang()+
@@ -503,11 +525,12 @@ hari(){
   const mt=rapatKini(),jr=selisih(mt,n),bh=jr<=1?bahasan(mt).filter(b=>b.m===mt).length:0,ln=jr<=1?lanjutan(mt).length:0;
   return `<div class="kolom"><div>
     ${jr<=1?`<section><ul class="daftar"><li><button class="buka" data-a="tab" data-v="rapat"><b>Meeting ${jr?'besok':'hari ini'} jam 13.00</b><span>${bh?`${bh} bahasan baru`:'Belum ada bahasan baru'}${ln?`, ${ln} lanjutan minggu lalu`:''}</span></button></li></ul></section>`:''}
-    ${ing.length?`<section><div class="kep"><h2>Kamu diingatkan (${ing.length})</h2></div><ul class="daftar diingat">${ing.map(i=>{const o=i.r==='o'?cariOrder(i.k):i.r==='k'?cariKonten(i.k):satu(i.k),[a,n]=i.r==='o'?['order',`Order ${o.n||o.id}`]:i.r==='k'?['konten',`Konten ${o.ide}`]:['detail',o.t.n];
-      return `<li><button class="buka" data-a="${a}" data-v="${e(i.k)}"><b class="potong">${e(n)}</b><span class="st">${e(nm(i.o))}, ${waktuIngat(i)}${i.r==='o'?'':`. Jadwal ${pendek(i.r==='k'?o.tgl:o.h)}`}</span>${i.x?`<span>${e(i.x)}</span>`:''}</button><button class="tb" data-a="ingatBaca" data-v="${e(i.id)}" aria-label="Sudah baca pengingat dari ${e(nm(i.o))}">Sudah baca</button></li>`}).join('')}</ul></section>`:''}
+    ${ing.length?`<section><div class="kep"><h2>Kamu diingatkan (${ing.length})</h2></div><ul class="daftar diingat">${ing.map(i=>{const o=i.r==='o'?cariOrder(i.k):i.r==='k'?cariKonten(i.k):i.r==='q'?cariInq(i.k):satu(i.k),[a,n]=i.r==='o'?['order',`Order ${o.n||o.id}`]:i.r==='q'?['inq',`Inquiry ${o.n||o.id}`]:i.r==='k'?['konten',`Konten ${o.ide}`]:['detail',o.t.n];
+      return `<li><button class="buka" data-a="${a}" data-v="${e(i.k)}"><b class="potong">${e(n)}</b><span class="st">${e(nm(i.o))}, ${waktuIngat(i)}${i.r==='o'||i.r==='q'?'':`. Jadwal ${pendek(i.r==='k'?o.tgl:o.h)}`}</span>${i.x?`<span>${e(i.x)}</span>`:''}</button><button class="tb" data-a="ingatBaca" data-v="${e(i.id)}" aria-label="Sudah baca pengingat dari ${e(nm(i.o))}">Sudah baca</button></li>`}).join('')}</ul></section>`:''}
     ${telat.length?`<section><div class="kep"><h2>Terlambat</h2></div>${daftar(telat)}</section>`:''}
     <section><div class="kep"><h2>${h===n?'Hari ini':panjang(h)}</h2></div>${daftar(ini.filter(o=>!cek.some(c=>c.k===o.k)),ini.length?'Semua sudah selesai, tinggal kamu cek.':'Tidak ada tugas di hari ini.')}</section></div>
     <div>${atur()?`<section><div class="kep"><h2>Perlu kamu cek${cek.length?` (${cek.length})`:''}</h2>${cek.length>1?'<button class="tb tipis" data-a="cekSemua">Cek semua</button>':''}</div>${cek.length?`<ul class="daftar">${cek.map(o=>`<li><button class="buka" data-a="detail" data-v="${e(o.k)}"><b>${e(o.t.n)}</b><span>${e(status(o))}</span></button><button class="tb" data-a="cek" data-v="${e(o.k)}" aria-label="Cek: ${e(o.t.n)}">Cek</button></li>`).join('')}</ul>`:'<p class="kosong">Semua yang selesai sudah dicek.</p>'}</section>`:''}
+    ${qb.length?`<section><div class="kep"><h2>Inquiry belum dihubungi (${qb.length})</h2></div><ul class="daftar">${qb.slice(0,3).map(q=>barisInq(q)).join('')}</ul>${lagiDi(qb.length-3,'Order, bagian Inquiry')}</section>`:''}
     ${tagih.length?`<section><div class="kep"><h2>Order perlu diupdate (${tagih.length})</h2></div><ul class="daftar">${tagih.slice(0,3).map(o=>barisOrder(o,1)).join('')}</ul>${lagiDi(tagih.length-3,'Order')}</section>`:''}
     ${pk.length?`<section><div class="kep"><h2>Konten perlu diposting (${pk.length})</h2></div><ul class="daftar">${pk.slice(0,3).map(barisKonten).join('')}</ul>${lagiDi(pk.length-3,'Konten')}</section>`:''}
     <section><div class="kep"><h2>Berikutnya</h2></div>${daftar(nanti,'Belum ada tugas terjadwal.',1)}</section></div></div>
@@ -515,10 +538,19 @@ hari(){
 },
 order(){
   const a=order(),t=perluLog().length;
-  $('pita').innerHTML=pitaJudul('Order <span>custom</span>',S.order?`${a.length} berjalan, ${t?`${t} perlu diupdate`:'semua sudah diupdate'}`:'Daftar order belum terbaca');
+  $('pita').innerHTML=pitaJudul('Order <span>custom</span>',S.order?`${a.length} berjalan, ${t?`${t} perlu diupdate`:'semua sudah diupdate'}`:'Daftar order belum terbaca')+bagianOrder();
   const per=STEP.map(s=>[s,a.filter(o=>posisi(o)===s).sort((x,y)=>diam(y)-diam(x)||((x.due||'9')<(y.due||'9')?-1:1))]).filter(x=>x[1].length);
   return per.length?`<div class="kolom k-order">${per.map(([s,b])=>`<section><div class="kep"><h2>${s} (${b.length})</h2></div><ul class="daftar">${b.map(o=>barisOrder(o)).join('')}</ul></section>`).join('')}</div>`
     :`<p class="kosong" style="margin-block:28px">${S.order?'Tidak ada order yang sedang berjalan.':'Dicoba lagi otomatis sebentar lagi.'}</p>`;
+},
+inquiry(){
+  const f=QSARING[V.qf||'']?V.qf||'':'',a=inquiry().filter(QSARING[f][1]).sort(urutInq),b=inqBaru().length;
+  $('pita').innerHTML=pitaJudul('Inquiry',S.inquiry?b?`${b} belum dihubungi`:'Semua sudah dihubungi':'Daftar inquiry belum terbaca',S.inquiry&&bolehCatat()&&utamaBtn('inqTambah','Tambah inquiry'))+bagianOrder()
+    +(S.inquiry?`<div class="saring" role="group" aria-label="Saring inquiry">${Object.entries(QSARING).map(([k,[t]])=>`<button data-a="qf" data-v="${k}" aria-pressed="${f===k}">${t}</button>`).join('')}</div>`:'');
+  if(!S.inquiry)return '<p class="kosong" style="margin-block:28px">Dicoba lagi otomatis sebentar lagi.</p>';
+  const per=(f?[[QSARING[f][0],a]]:[['Harga sudah masuk',a.filter(q=>tahapInq(q)===2)],['Belum minta harga',a.filter(q=>tahapInq(q)===0)],['Menunggu harga',a.filter(q=>tahapInq(q)===1)]]).filter(x=>x[1].length);
+  return (per.length?`<div class="kolom k-order">${per.map(([s,b])=>`<section><div class="kep"><h2>${s} (${b.length})</h2></div><ul class="daftar">${b.map(q=>barisInq(q)).join('')}</ul></section>`).join('')}</div>`
+    :`<p class="kosong" style="margin-block:28px">${f?'Tidak ada di 90 hari terakhir.':'Tidak ada inquiry yang menunggu.'}</p>`)+(f?'<p class="kaki">Yang tampil 90 hari terakhir. Yang lebih lama ada di Revolt Hub, tab Inquiry.</p>':'');
 },
 stok(){
   muatStok();
@@ -628,7 +660,7 @@ function gambar(){
   }
   if(V.orang&&!orangTampak().includes(V.orang))V.orang='';
   const f=document.activeElement,sel=f?.dataset?.a&&!f.closest('dialog')&&`[data-a="${f.dataset.a}"]${f.dataset.v?`[data-v="${CSS.escape(f.dataset.v)}"]`:''}`;
-  $('nav').innerHTML=[['hari','Hari ini'],['order','Order'],['stok','Stok'],['konten','Konten'],['rapat','Meeting'],['kalender','Tugas'],...(HUB?[['pin','PIN']]:[])].map(([k,t])=>`<button data-a="tab" data-v="${k}" ${(['tugas','rekap'].includes(V.tab)?'kalender':V.tab)===k?'aria-current="page"':''}>${t}</button>`).join('');
+  $('nav').innerHTML=[['hari','Hari ini'],['order','Order'],['stok','Stok'],['konten','Konten'],['rapat','Meeting'],['kalender','Tugas'],...(HUB?[['pin','PIN']]:[])].map(([k,t])=>`<button data-a="tab" data-v="${k}" ${({tugas:'kalender',rekap:'kalender',inquiry:'order'}[V.tab]||V.tab)===k?'aria-current="page"':''}>${t}</button>`).join('');
   $('siapa').innerHTML=HUB?'':`<button data-a="akun">${e(nm(S.saya))} <small>${e(S.orang[S.saya]?.j)}</small></button>`;
   $('app').innerHTML=LAYAR[V.tab]();
   if(V.tab==='stok')isiStok();
@@ -714,7 +746,7 @@ function dlgKartu(o){
 const salinKonten=k=>Object.fromEntries(KISI.map(f=>[f,k[f]||'']));
 const adaLink=v=>/^https?:\/\/\S+$/i.test(v.trim());
 const hurufKonten=v=>`${angka(v.length)} dari 2.200 huruf`;
-const simpanDraf=()=>{if(M?.j==='konten'&&M.kotor)KDRAF[M.k||'baru']={d:M.d,asli:M.asli}};
+const simpanDraf=()=>{if(!M?.kotor)return;if(M.j==='konten')KDRAF[M.k||'baru']={d:M.d,asli:M.asli};else if(M.j==='inqBaru'||M.j==='inq'&&M.form)QDRAF[kunciQ(M)]={d:M.d,asli:M.asli,h:M.h,foto:M.foto,u:M.u}};
 function bukaJendelaKonten(k,tg){
   const q=KDRAF[k||'baru'],n=kini(),b=V.kbln||n.slice(0,7),d=k?salinKonten(cariKonten(k)):{tgl:tg||(b===n.slice(0,7)?n:b+'-01'),jam:'',jenis:'',status:'Ide',ide:'',caption:'',link:''};
   M=q?{j:'konten',k,d:{...q.d},asli:q.asli,kotor:true,draf:true}:{j:'konten',k,d,asli:{...d}};
@@ -745,8 +777,147 @@ function dlgKonten(k){
     <div class="aksi"><button class="tb utama" data-a="simpanKonten">Simpan</button>${ingatK}${k?`<button class="tb tipis" data-a="hapusKonten">${M.yakin?'Yakin, hapus':'Hapus'}</button>`:''}</div>
     ${k?daftarIngat(ingatan('k',k.id)):''}</div>`;
 }
+/* ── jendela inquiry ──
+   Semua yang disimpan di sini langsung ke server, jadi hasilnya pasti sebelum
+   jendelanya berubah. Yang gagal tetap di layar dan boleh ditekan lagi: kuncinya
+   sama, jadi tidak pernah dobel. */
+const kunciQ=m=>m.j==='inqBaru'?'baru':m.k+'|'+m.form;
+const QISI={customer:['nama','phone','email','dob','address'],pesanan:['produk','qty','vendor','spec'],hpp:['hpp'],brief:['brief']};
+const QJUDUL={customer:'Ubah customer',pesanan:'Ubah pesanan',hpp:'Isi HPP',brief:'Ubah brief'};
+const nomorWa=s=>{const a=String(s).replace(/[^0-9]/g,''),n=a[0]==='0'?'62'+a.slice(1):a[0]==='8'?'62'+a:a;return n.length>9&&n.length<16?n:''};
+async function ambilInq(){
+  const m=M;m.galat='';m.isi=null;m.form='';gambarDlg();
+  const r=await api({a:'inq',k:m.k});if(!S)return;
+  if(r?.ok&&r.q)gantiInq(r.q);
+  if(M!==m)return;
+  if(r?.ok&&r.q)m.isi=r;else m.galat=r?.error||'Belum tersambung. Isi inquiry diambil langsung dari server, jadi perlu internet.';
+  gambarDlg();
+}
+/* Baris daftarnya ikut jawaban server, tanpa menunggu giliran memuat berikutnya. */
+function gantiInq(q){
+  if(!D.inquiry)return;
+  const i=D.inquiry.findIndex(x=>x.id===q.id);if(i<0)D.inquiry.push(q);else D.inquiry[i]=q;
+  D.rev='';gudang.tulis('data',D);susun();
+  if(!/^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName)||document.activeElement.closest('dialog'))gambar();
+}
+async function kirimInq(p,ok){
+  const m=M;if(m.simpan)return;
+  m.simpan=p.j;m.galat='';m.basi=0;gambarDlg();
+  const r=await api({a:'inqTulis',k:m.k,...p});
+  m.simpan='';if(!S)return;
+  if(!r?.ok){
+    m.galat=r?r.error||'Belum tersimpan.':'Tidak tersambung, jadi belum pasti tersimpan. Tekan lagi, tidak akan dobel.';m.basi=r?.basi;
+    if(r)m.ur='';
+    if(M===m)gambarDlg();else kabar(m.galat,0,1);
+    return;
+  }
+  delete QDRAF[kunciQ(m)];gantiInq(r.q);
+  if(M===m){M={j:'inq',k:r.q.id,isi:r};gambarDlg();if(m.form||m.j==='inqBaru')$('dlg').scrollTop=0}
+  kabar(r.info||ok,0,r.info);
+}
+function bukaFormInq(form){
+  const m=M,asli=Object.fromEntries(QISI[form].map(f=>[f,m.isi[f]])),q=QDRAF[m.k+'|'+form];
+  M={j:'inq',k:m.k,isi:m.isi,form,...(q?{d:{...q.d},asli:q.asli,h:q.h,kotor:true,draf:true}:{d:{...asli},asli,h:m.isi.h}),c:{}};
+  if(form==='brief')muatChip();
+  gambarDlg();$('dlg').scrollTop=0;if(form!=='brief')$('dlg').querySelector('.dl [data-f]').focus({preventScroll:true});
+}
+async function muatChip(){
+  if(CHIP)return;
+  const r=await api({a:'inqChip'});if(!S||!r?.ok||!Array.isArray(r.bagian))return;
+  CHIP=r.bagian.map(b=>({...b,isi:r.isi[b.k]||[]})).filter(b=>b.isi.length);
+  if($('isi-cepat'))$('isi-cepat').innerHTML=dlgChip();                         // yang sedang mengetik tidak diganggu
+}
+/* Pilihan yang dipakai jatuh di barisnya sendiri. Aturannya sama dengan yang dulu
+   dipakai hub: ganti = sesudah titik dua, nomor dan titik = butir berikutnya. */
+function tulisChip(teks,penanda,cara,nilai){
+  const b=teks.split('\n'),i=b.findIndex(t=>t.trimStart().startsWith(penanda));
+  if(i<0)return `${teks.trimEnd()}\n- ${nilai}`;
+  if(cara==='ganti'){const t=b[i].indexOf(':');b[i]=t<0?`${b[i].trimEnd()} : ${nilai}`:`${b[i].slice(0,t+1)} ${nilai}`;return b.join('\n')}
+  let akhir=i,kosong=-1,n=0;
+  for(let j=i+1;j<b.length;j++){
+    const t=b[j].trim(),no=t.match(/^([0-9]+)[.)]/);
+    if(!t)continue;
+    if(!no&&!/^[-*•]/.test(t)||/^\*\s*[A-Z]/.test(t)&&cara!=='titik')break;
+    akhir=j;if(no)n=Math.max(n,+no[1]);
+    if(kosong<0&&/^([0-9]+[.)]|[-*•])$/.test(t))kosong=j;
+  }
+  if(kosong>=0)b[kosong]=cara==='nomor'?`${b[kosong].trimEnd()} ${nilai}`:`- ${nilai}`;
+  else b.splice(akhir+1,0,cara==='nomor'?`${n+1}. ${nilai}`:`- ${nilai}`);
+  return b.join('\n');
+}
+const butirChip=()=>{const b=CHIP?.find(b=>b.k===M.c.k);return [b,b?.isi.find(x=>x.v===M.c.v)]};
+function dlgChip(){
+  if(!CHIP)return '<small>Memuat pilihan isi cepat…</small>';
+  if(!CHIP.length)return '';
+  const c=M.c,[b,x]=butirChip(),t=b?.tambahan,sel=(id,k,j,a,kosong)=>`<label for="${id}">${j}<select id="${id}" data-c="${k}"><option value="">${kosong}</option>${a.map(v=>`<option ${c[k]===v?'selected':''}>${e(v)}</option>`).join('')}</select></label>`;
+  return `<div class="f-due"><b>Isi cepat</b><div class="dua"><label for="f-ck">Bagian<select id="f-ck" data-c="k"><option value="">Pilih bagian</option>${CHIP.map(z=>`<option value="${e(z.k)}" ${c.k===z.k?'selected':''}>${e(z.j)}</option>`).join('')}</select></label>
+    ${b?sel('f-cv','v','Pilihan',b.isi.map(z=>z.v),'Pilih isinya'):''}
+    ${x&&t&&t!=='warna'&&x.bahan.length?sel('f-cb','b',t==='benang'?'Ukuran':'Bahan',x.bahan,'Tidak disebut'):''}${x&&t&&x.opsi.length?sel('f-cw','w','Warna',x.opsi,'Tidak disebut'):''}
+    ${x&&t==='aksesoris'?`<label for="f-cn">Jumlah<input id="f-cn" data-c="n" inputmode="numeric" maxlength="20" autocomplete="off" placeholder="pcs" value="${e(c.n||'')}"></label>`:''}</div>
+    ${x?'<div class="aksi"><button class="tb" data-a="pakaiChip">Masukkan ke brief</button></div>':''}<small role="status">${e(M.cInfo||'Pilih dari daftar, langsung masuk ke barisnya di bawah.')}</small></div>`;
+}
+/* Isian customer dan pesanan sama persis antara inquiry baru dan yang diubah. */
+const formCustomer=f=>`<label for="f-qn">Nama<input id="f-qn" data-f="nama" maxlength="120" autocomplete="off" value="${e(f.nama)}"></label>
+    <label for="f-qh">Nomor HP<input id="f-qh" type="tel" data-f="phone" maxlength="26" autocomplete="off" placeholder="Boleh menyusul" value="${e(f.phone==='-'?'':f.phone)}"></label>
+    <div class="dua"><label for="f-qe">Email<input id="f-qe" type="email" data-f="email" maxlength="120" autocomplete="off" placeholder="Boleh menyusul" value="${e(f.email)}"></label>
+    <label for="f-ql">Tanggal lahir<input id="f-ql" type="date" data-f="dob" min="1900-01-01" max="${kini()}" value="${e(f.dob)}"></label></div>
+    <label for="f-qa">Alamat<textarea id="f-qa" data-f="address" maxlength="500" placeholder="Boleh menyusul">${e(f.address)}</textarea></label>`;
+const formPesanan=f=>`<label for="f-qp">Produk<input id="f-qp" data-f="produk" maxlength="200" autocomplete="off" placeholder="Misalnya tas kerja kulit" value="${e(f.produk)}"></label>
+    <div class="dua"><label for="f-qq">Jumlah<input id="f-qq" data-f="qty" maxlength="60" autocomplete="off" placeholder="Misalnya 1" value="${e(f.qty)}"></label>
+    <label for="f-qv">Vendor<select id="f-qv" data-f="vendor">${VENDOR.map(v=>`<option ${f.vendor===v?'selected':''}>${v}</option>`).join('')}</select></label></div>
+    <label for="f-qs">Permintaan customer<textarea id="f-qs" class="tulis" data-f="spec" maxlength="5000" rows="5" placeholder="Bahan, warna, ukuran, detail yang diminta">${e(f.spec)}</textarea></label>`;
+const galatInq=()=>M.galat?`<p class="galat" role="alert">${e(M.galat)}</p>`:'';
+const drafInq=()=>M.draf?'<p class="draf">Ini isian yang belum sempat disimpan. <button class="taut" data-a="buangDrafInq">Buang isian ini</button></p>':'';
+function dlgInqBaru(){
+  const f=M.d,n=M.foto.length;
+  return `<div class="dl"><header><div><h2 id="dj">Tambah inquiry</h2><p>Untuk customer yang tidak mengisi form sendiri.</p></div>${tutupBtn}</header>${drafInq()}
+    ${formCustomer(f)}${formPesanan(f)}
+    <div class="lb">Foto referensi<div class="foto">${M.foto.map((d,i)=>`<img src="${d}" alt="Foto referensi ${i+1}">`).join('')}${n<6?`<input type="file" id="f-qfoto" accept="image/*" multiple><label for="f-qfoto" class="tb tipis">${n?'Tambah foto':'Pilih foto'}</label>`:''}${n?'<button class="taut" data-a="kosongkanFoto">Kosongkan foto</button>':''}</div><small>Paling banyak 6. Disimpan di folder Drive inquiry-nya.</small></div>
+    ${galatInq()}<div class="aksi"><button class="tb utama" data-a="simpanInqBaru" ${M.simpan?'disabled':''}>${M.simpan?'Menyimpan…':'Simpan inquiry'}</button></div>
+    <small>${f.vendor===RADJA?'Kabar inquiry baru masuk ke Discord, sama seperti dari form customer.':'Vendornya bukan Radja, jadi tidak ada kabar ke Discord.'}</small></div>`;
+}
+function dlgInqForm(r){
+  const f=M.d,k=M.form,q=r.q;
+  return `<div class="dl"><header><div><h2 id="dj">${k==='hpp'&&r.hpp?'Ubah HPP':QJUDUL[k]}</h2><p>${e(r.nama||q.id)}. ${e(isiInq(q))}</p></div>${tutupBtn}</header>${drafInq()}
+    ${k==='customer'?formCustomer(f)+(r.dobTeks&&!r.dob?`<small>Tanggal lahir yang tercatat: ${e(r.dobTeks)}</small>`:''):k==='pesanan'?formPesanan(f)
+    :k==='hpp'?`<label for="f-qhpp">HPP dari ${e(q.v)}<textarea id="f-qhpp" class="tulis" data-f="hpp" maxlength="3000" rows="3" placeholder="Misalnya 75.000/pcs">${e(f.hpp)}</textarea></label>
+      <small>Baris pertama memuat angkanya, rinciannya boleh di bawahnya.${q.r&&!q.h&&q.v===RADJA?' Channel Discord-nya pindah ke PRICING DONE. Angkanya tidak ikut dikirim.':''}</small>`
+    :`<div id="isi-cepat">${dlgChip()}</div><label for="f-qb">Brief<textarea id="f-qb" class="tulis" data-f="brief" rows="${Math.min(30,barisIsi(f.brief))}">${e(f.brief)}</textarea></label>
+      ${f.brief!==r.auto?'<button class="taut" data-a="susunInq">Susun ulang dari data inquiry</button>':''}
+      <small>Dipakai untuk brief ke vendor dan isi kartu Trello. Jangan tulis nomor HP atau alamat customer di sini.${r.tahan?` ${r.tahan} baris harga jual dan DP tidak ditampilkan, dan tetap tersimpan.`:''}</small>`}
+    ${galatInq()}<div class="aksi"><button class="tb utama" data-a="simpanInq" ${M.simpan?'disabled':''}>${M.simpan?'Menyimpan…':'Simpan'}</button><button class="tb tipis" data-a="${M.basi?'ambilInq':'batalInq'}" ${M.simpan?'disabled':''}>${M.basi?'Ambil isi terbaru':'Batal'}</button></div></div>`;
+}
+/* Satu langkah berikutnya, supaya jelas tombol mana yang ditekan sekarang. */
+function langkahInq(q,r){
+  const t=tahapInq(q),radja=q.v===RADJA,order=y=>`<button class="tb ${y?'utama':'tipis'}" data-a="yakinInq" data-v="jadi">Jadikan order</button>`,ya=(a,v,x)=>`<div class="aksi"><button class="tb utama" data-a="${a}" data-v="${v}" ${M.simpan?'disabled':''}>${M.simpan?'Memproses…':x}</button><button class="tb tipis" data-a="yakinInq" data-v="" ${M.simpan?'disabled':''}>Tidak jadi</button></div>`;
+  const kotak=(j,x,b)=>`<div class="f-due"><b>${j}</b><p>${x}</p>${b}</div>`,y=M.yakin;
+  if(y==='radja')return kotak(q.r?'Kirim ulang brief ke Radja?':'Kirim ke Radja sekarang?',`Radja langsung dapat kabar di Discord, lengkap dengan foto referensinya. ${r.rapi?'Pastikan briefnya tidak memuat nomor HP atau alamat customer.':'Briefnya belum dirapikan, jadi yang terkirim tulisan customer apa adanya. Pastikan tidak ada nomor HP atau alamat di dalamnya.'}`,ya('radjaInq','','Ya, kirim'));
+  if(y==='jadi')return kotak('Jadikan order sekarang?',`Kartu Trello baru dibuat dari brief ini${q.h?'':', walau HPP-nya belum diisi'}. Sesudah itu brief dan pesanannya diubah dari kartu ordernya.`,ya('jadiInq','','Ya, jadikan order'));
+  if(y==='Batal'||y==='Ditolak')return kotak(y==='Batal'?'Batalkan inquiry ini?':'Tandai ditolak?',q.r&&radja?'Radja dikabari kalau inquiry ini tidak perlu dikerjakan, dan channel-nya pindah ke CANCEL.':'Pindah ke saringan Batal. Masih bisa dibuka lagi.',ya('statusInq',y,y==='Batal'?'Ya, batalkan':'Ya, tandai ditolak'));
+  return t===0?kotak('Berikutnya: minta harga',`Brief dan foto referensinya dikirim ke ${e(q.v)} lewat Discord.`,`<div class="aksi"><button class="tb utama" data-a="yakinInq" data-v="radja">Kirim ke Radja</button>${order()}</div>`)
+    :t===1?kotak('Berikutnya: isi HPP',radja?'Briefnya sudah dikirim. Isi begitu harganya dijawab.':`${e(q.v)} tidak lewat Discord. Tanyakan sendiri, lalu isi harganya.`,`<div class="aksi"><button class="tb utama" data-a="formInq" data-v="hpp">Isi HPP</button>${order()}</div>`)
+    :kotak('Berikutnya: jadikan order','Kalau customer sudah setuju, buat kartu ordernya. Harga jual dan DP diisi di hub.',`<div class="aksi">${order(1)}</div>`);
+}
+function dlgInq(q){
+  const r=M.isi,isiDia=bolehCatat(),aktif=inqAktif(q),jadi=q.st==='Jadi Order',o=jadi&&q.c&&cariOrder(q.c),ingat=aktif&&bawahan().length?`<button class="tb ${isiDia?'tipis':'utama'}" data-a="ingatInq" data-v="${e(q.id)}">Ingatkan</button>`:'';
+  const kepala=(j,form,bisa=isiDia)=>`<div class="kiri-kanan"><span>${j}</span>${bisa?`<button class="taut" data-a="formInq" data-v="${form}">${form==='hpp'&&r.hpp?'Ubah HPP':QJUDUL[form]}</button>`:''}</div>`;
+  const data=(t,v,x='')=>`<li>${t}<div>${v?e(v):'<span>Belum ada</span>'}${x}</div></li>`,wa=r&&nomorWa(r.phone);
+  return `<div class="dl"><header><div><h2 id="dj">${e(r?.nama||q.n||q.id)}</h2><p>${e(isiInq(q))}. ${e(q.id)}. ${e(stInq(q))}</p></div>${tutupBtn}</header>
+    ${!r?(M.galat?`${galatInq()}<div class="aksi"><button class="tb utama" data-a="ambilInq">Coba lagi</button></div>`:'<p class="kosong">Mengambil isi inquiry…</p>'):`
+    ${aktif||jadi?`<div class="lb"><span class="rel empat" aria-hidden="true">${[0,1,2,3].map(i=>`<i class="${i<=tahapInq(q)?'ya':''}"></i>`).join('')}</span><span>${e(namaTahap(q))}, tahap ${tahapInq(q)+1} dari 4</span></div>`:''}
+    ${galatInq()}${isiDia&&(aktif||M.yakin)?langkahInq(q,r):''}${!isiDia&&ingat?`<div class="aksi">${ingat}</div>`:''}
+    ${jadi?(o?`<div class="aksi"><button class="tb utama" data-a="order" data-v="${e(o.id)}">Lihat order</button></div>`:`<p class="draf">Ordernya belum masuk daftar Berjalan, atau sudah dikirim.${r.url?` <a class="taut" href="${e(r.url)}" target="_blank" rel="noopener noreferrer">Buka kartunya</a>`:''}</p>`):isiDia?`<div class="lb"><span role="status">Status${M.simpan==='simpan'&&!M.yakin?'. Menyimpan…':''}</span><div class="cip empat">${Object.keys(ISTATUS).slice(0,4).map(s=>`<button data-a="pilihStatusInq" data-v="${s}" aria-pressed="${q.st===s}" ${M.simpan?'disabled':''}>${ISTATUS[s]}</button>`).join('')}</div></div>`:''}
+    <div class="lb">${kepala('Customer','customer')}<ul class="riw dt">${data('Nomor HP',r.phone==='-'?'':r.phone,wa?`<a class="taut" href="https://wa.me/${wa}" target="_blank" rel="noopener noreferrer">Chat WhatsApp</a>`:'')}${data('Email',r.email)}${data('Tanggal lahir',r.dob?`${pendek(r.dob)} ${r.dob.slice(0,4)}`:r.dobTeks)}${data('Alamat',r.address)}</ul></div>
+    <div class="lb">${kepala('Pesanan','pesanan',isiDia&&aktif)}<ul class="riw dt">${data('Produk',r.produk)}${data('Jumlah',r.qty)}${data('Vendor',r.vendor)}</ul>
+      <small>Permintaan customer</small>${r.spec?`<p class="isi-kartu">${e(r.spec)}</p>`:'<small>Belum ditulis.</small>'}${r.folder?`<a class="taut" href="${e(r.folder)}" target="_blank" rel="noopener noreferrer">Buka foto referensi</a>`:''}</div>
+    <div class="lb">${kepala('HPP','hpp',isiDia&&aktif&&tahapInq(q)!==1)}${r.hpp?`<p class="isi-kartu">${e(r.hpp)}</p>`:'<small>Belum ada.</small>'}</div>
+    <div class="lb">${kepala('Brief untuk vendor','brief',isiDia&&aktif)}${r.rapi?'':'<small>Belum dirapikan. Ini susunan otomatis dari isian customer.</small>'}<p class="isi-kartu">${e(r.brief.replace(/\*\*/g,''))}</p>${isiDia&&aktif&&q.r&&q.v===RADJA?'<button class="taut" data-a="yakinInq" data-v="radja">Kirim ulang ke Radja</button>':''}</div>
+    ${isiDia&&ingat?`<div class="aksi">${ingat}</div>`:''}${daftarIngat(ingatan('q',q.id))}
+    ${q.w?`<small>Terakhir diubah ${e(nm(q.o))}, ${pendek(q.w.slice(0,10))} ${e(q.w.slice(11))}</small>`:''}`}</div>`;
+}
 /* Yang diingatkan, untuk judul jendelanya dan pesan WhatsApp-nya. */
 function tentang(){
+  if(M.r==='q'){const q=cariInq(M.k);return q&&{judul:`Inquiry ${q.n||q.id}`,ket:`${isiInq(q)}. ${stInq(q)}`,wa:`inquiry ${q.id} (${q.n||'-'}, ${isiInq(q)}) tolong ditindaklanjuti. ${stInq(q)}.`}}
   if(M.r==='k'){const k=cariKonten(M.k),t=k&&(k.ide.length>80?k.ide.slice(0,80).trim()+'…':k.ide);
     return k&&{judul:`Konten ${pendek(k.tgl)}`,ket:`${t} ${k.jenis}, ${statusKonten(k).toLowerCase()}`,wa:`konten ${panjang(k.tgl)}${jamTeks(k)} (${k.jenis}, ${t}) tolong diupdate. Statusnya masih ${statusKonten(k).toLowerCase()}.`}}
   const o=M.r==='o'?cariOrder(M.k):satu(M.k);if(!o)return null;
@@ -781,6 +952,11 @@ function gambarDlg(){
     const k=M.k&&cariKonten(M.k); if(M.k&&!k){M=null;return gambarDlg()}
     if(k&&!M.kotor){M.d=salinKonten(k);M.asli={...M.d}}
     const atas=d.scrollTop;d.innerHTML=dlgKonten(k);d.scrollTop=atas;
+  }else if(M.j==='inq'){
+    const q=cariInq(M.k)||M.isi?.q; if(!q){M=null;return gambarDlg()}
+    const atas=d.scrollTop;d.innerHTML=M.form&&M.isi?dlgInqForm(M.isi):dlgInq(q);d.scrollTop=atas;
+  }else if(M.j==='inqBaru'){
+    const atas=d.scrollTop;d.innerHTML=dlgInqBaru();d.scrollTop=atas;
   }else if(M.j==='ingat'){
     const t=tentang(); if(!t){M=null;return gambarDlg()}
     const f=M.d;
@@ -910,6 +1086,36 @@ const AKSI={
   hapusKonten(){if(!M.yakin){M.yakin=1;return gambarDlg()}
     const k=M.k,v={...salinKonten(cariKonten(k)),b:1};delete KDRAF[k];M=null;ubah('Konten dihapus',[{j:'kontenHapus',k}],[{j:'konten',k,v}])},
   ingatKonten(k){simpanDraf();M={j:'ingat',r:'k',k,d:{u:bawahan()[0],x:''}};gambarDlg();$('dlg').scrollTop=0},
+  qf(v){V.qf=v;gambar()},
+  inq(k){simpanDraf();if(!cariInq(k))return;M={j:'inq',k};$('dlg').scrollTop=0;ambilInq()},
+  ambilInq(){delete QDRAF[kunciQ(M)];M.kotor=false;ambilInq()},
+  inqTambah(){const q=QDRAF.baru;M={j:'inqBaru',foto:[],u:'q'+skr().toString(36)+acak(),d:{nama:'',phone:'',email:'',dob:'',address:'',produk:'',qty:'',spec:'',vendor:RADJA},...(q?{d:{...q.d},foto:q.foto,u:q.u,kotor:true,draf:true}:{})};gambarDlg();$('dlg').scrollTop=0;$('f-qn').focus()},
+  formInq(v){bukaFormInq(v)},
+  batalInq(){delete QDRAF[kunciQ(M)];M={j:'inq',k:M.k,isi:M.isi};gambarDlg();$('dlg').scrollTop=0},
+  buangDrafInq(){delete QDRAF[kunciQ(M)];if(M.j==='inqBaru')return AKSI.inqTambah();const f=M.form;M={j:'inq',k:M.k,isi:M.isi};bukaFormInq(f)},
+  kosongkanFoto(){M.foto=[];M.kotor=true;gambarDlg()},
+  susunInq(){M.d.brief=M.isi.auto;M.kotor=true;gambarDlg();$('f-qb').focus({preventScroll:true})},
+  pakaiChip(){
+    const [b,x]=butirChip(),c=M.c,t=(p,cara,v)=>{M.d.brief=tulisChip(M.d.brief,p,cara,v)};
+    if(b.tambahan==='benang'){t(b.baris,'ganti',x.v);if(c.b&&b.barisUk)t(b.barisUk,'ganti',c.b);if(c.w&&b.barisWarna)t(b.barisWarna,'ganti',c.w)}
+    else{const n=(c.n||'').trim();t(b.baris,b.cara,[x.v,b.tambahan==='aksesoris'&&c.b,b.tambahan&&c.w,b.tambahan==='aksesoris'&&n&&(/^[0-9]+$/.test(n)?n+' pcs':n)].filter(Boolean).join(' - '))}
+    M.kotor=true;M.c={k:c.k};M.cInfo=`${x.v} masuk ke ${b.j}.`;gambarDlg();$('f-cv').focus({preventScroll:true});
+  },
+  simpanInq(){
+    const {d,asli,form,h}=M,rapi=f=>f==='phone'&&d[f].trim()===''&&asli[f]==='-'?'-':d[f],v=Object.fromEntries(QISI[form].filter(f=>rapi(f)!==asli[f]).map(f=>[f,rapi(f)]));
+    M.galat=!Object.keys(v).length?'Belum ada yang diubah.':'';if(M.galat)return gambarDlg();
+    kirimInq({j:'simpan',v,...(form==='brief'?{h}:{})},{customer:'Data customer tersimpan',pesanan:'Pesanan tersimpan',hpp:'HPP tersimpan',brief:'Brief tersimpan'}[form]);
+  },
+  simpanInqBaru(){
+    M.galat=!M.d.nama.trim()?'Isi dulu namanya.':!M.d.produk.trim()?'Isi dulu produknya.':'';if(M.galat)return gambarDlg();
+    kirimInq({j:'tambah',u:M.u,v:M.d,foto:M.foto},'Inquiry tersimpan');
+  },
+  yakinInq(v){M.yakin=v;M.galat='';gambarDlg();$('dlg').scrollTop=0;$('dlg').querySelector('.f-due .tb')?.focus({preventScroll:true})},
+  pilihStatusInq(v){if(v===M.isi.q.st)return;if(v==='Batal'||v==='Ditolak')return AKSI.yakinInq(v);M.yakin='';AKSI.statusInq(v)},
+  statusInq(v){kirimInq({j:'simpan',v:{status:v}},v==='New'?'Status jadi baru':v==='Dihubungi'?'Sudah dihubungi, tercatat':`Inquiry ${v.toLowerCase()}`)},
+  radjaInq(){M.ur=M.ur||acak();kirimInq({j:'radja',u:M.ur},'Terkirim ke Radja')},
+  jadiInq(){kirimInq({j:'jadi'},'Jadi order')},
+  ingatInq(k){simpanDraf();M={j:'ingat',r:'q',k,d:{u:bawahan()[0],x:''}};gambarDlg();$('dlg').scrollTop=0},
   stok(p){M={j:'stok',k:p,d:{m:V.sf==='belum'||V.sf==='habis'?'hitung':'jual',n:{},x:''}};gambarDlg();$('dlg').scrollTop=0},
   jenisStok(v){M.d.m=v;M.d.n={};M.galat='';gambarDlg();$('dlg').querySelector(`[data-a=jenisStok][data-v="${v}"]`).focus()},
   simpanStok(){
@@ -1050,6 +1256,7 @@ $('dlg').addEventListener('input',ev=>{
   else if(i.dataset.q){M.d.n[i.dataset.q]=i.value;$('t-stok').textContent=tombolStok()}
   else if(i.dataset.dl)M.dl[i.dataset.dl]=i.value;
   else if(i.dataset.kt){M.t[i.dataset.kt]=i.value;i.rows=barisIsi(i.value);TULISAN[M.k]={h:M.isi.h,t:M.t}}
+  else if(i.dataset.c==='n')M.c.n=i.value;
   else if(i.dataset.f){M.d[i.dataset.f]=i.value;M.kotor=true;
     if(i.id==='f-kap'){$('n-kap').textContent=hurufKonten(i.value);$('b-kap').hidden=!i.value.trim()}
     if(i.id==='f-klink'){const b=$('b-link');b.hidden=!adaLink(i.value);b.href=b.hidden?'#':i.value.trim()}}
@@ -1061,14 +1268,23 @@ $('dlg').addEventListener('change',async ev=>{
   if(['f-ke','f-list'].includes(i.id)){gambarDlg();$(i.id).focus()}
   if(i.id==='f-pola'||i.id==='f-mulai'&&i.value){gambarDlg();$(i.id).focus()}
   if(i.id==='f-cat')simpanCatat();
+  if(i.dataset.c&&i.dataset.c!=='n'){M.c=i.dataset.c==='k'?{k:i.value}:i.dataset.c==='v'?{k:M.c.k,v:i.value}:{...M.c,[i.dataset.c]:i.value};M.cInfo='';gambarDlg();$(i.id)?.focus({preventScroll:true})}
+  if(i.id==='f-qv'&&M.j==='inqBaru'){gambarDlg();$('f-qv').focus({preventScroll:true})}
+  if(i.id==='f-qfoto'&&i.files.length){const m=M;let gagal=0;
+    for(const f of [...i.files].slice(0,6-m.foto.length))try{m.foto.push(await kecilkan(f,1400,.75))}catch{gagal++}
+    m.kotor=true;if(M===m)gambarDlg();if(gagal)kabar(`${gagal} foto tidak bisa dibaca`)}
   if(i.id==='f-geser'&&i.value){const k=M.k,ke=i.value,o=satu(k);if(ke===o.h)return;
     if(ke<kini()||Math.abs(selisih(ke,o.asal))>60){kabar('Paling jauh 60 hari dari jadwalnya');i.value=o.h;return}
     simpanCatat();ubah(`Digeser ke ${panjang(ke)}`,[{j:'geser',k,v:ke}],[{j:'geser',k,v:o.h}])}
   if(i.id==='f-foto'&&i.files[0]){const k=M.k;simpanCatat();try{
-    const g=await createImageBitmap(i.files[0]),s=Math.min(1,1000/Math.max(g.width,g.height)),c=document.createElement('canvas');
-    c.width=Math.round(g.width*s);c.height=Math.round(g.height*s);c.getContext('2d').drawImage(g,0,0,c.width,c.height);
-    ubah('Foto terpasang',[{j:'foto',k,v:c.toDataURL('image/jpeg',.7)}])}catch{kabar('Foto itu tidak bisa dibaca')}}
+    ubah('Foto terpasang',[{j:'foto',k,v:await kecilkan(i.files[0],1000,.7)}])}catch{kabar('Foto itu tidak bisa dibaca')}}
 });
+
+async function kecilkan(f,sisi,mutu){
+  const g=await createImageBitmap(f),s=Math.min(1,sisi/Math.max(g.width,g.height)),c=document.createElement('canvas');
+  c.width=Math.round(g.width*s);c.height=Math.round(g.height*s);c.getContext('2d').drawImage(g,0,0,c.width,c.height);
+  return c.toDataURL('image/jpeg',mutu);
+}
 
 let hariBuka=kini();
 document.addEventListener('visibilitychange',()=>{
