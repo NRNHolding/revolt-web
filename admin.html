@@ -646,9 +646,6 @@
     .kt-nav { background: #1c1c17; border: 1px solid #2a2a22; color: #ddd; border-radius: 8px;
       padding: 6px 12px; cursor: pointer; font-size: 14px; font-family: inherit; }
     .kt-nav:hover { border-color: #e0912f; color: #e0912f; }
-    .kt-tambah { margin-left: auto; background: #e0912f; color: #17120a; border: none; border-radius: 8px;
-      padding: 8px 15px; font-weight: 700; cursor: pointer; font-size: 13px; font-family: inherit; }
-    .kt-tambah:hover { background: #eaa04a; }
     .kt-info { font-size: 11.5px; color: #9a9a8e; }
     .kt-legenda { display: flex; gap: 6px 14px; flex-wrap: wrap; font-size: 11.5px; color: #9a9a8e; margin: 0 0 10px; }
     .kt-legenda i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 5px; vertical-align: -1px; }
@@ -673,11 +670,10 @@
     .kt-lagi { font-size: 10.5px; color: #b0b0a4; padding: 1px 4px; background: none; border: none;
       text-align: left; cursor: pointer; font-family: inherit; }
     .kt-lagi:hover { color: #e0912f; }
-    /* Ikut .kt-pil button supaya menang dari latar tombol pilihan di form. */
-    .st-ide, .kt-pil button.st-ide { background: #505048; color: #f2f2ea; }
-    .st-produksi, .kt-pil button.st-produksi { background: #e0912f; color: #1a1206; }
-    .st-siap, .kt-pil button.st-siap { background: #2f6fd6; color: #fff; }
-    .st-terposting, .kt-pil button.st-terposting { background: #1f7a3d; color: #e8f5ec; }
+    .st-ide { background: #505048; color: #f2f2ea; }
+    .st-produksi { background: #e0912f; color: #1a1206; }
+    .st-siap { background: #2f6fd6; color: #fff; }
+    .st-terposting { background: #1f7a3d; color: #e8f5ec; }
 
     /* HP: grid sebulan terlalu sempit untuk dibaca - diganti daftar per tanggal */
     .kt-daftar { display: none; }
@@ -685,8 +681,6 @@
       .kt-grid { display: none; }
       .kt-daftar { display: block; }
       .kt-bulan { min-width: 0; font-size: 16px; }
-      .kt-tambah { margin-left: 0; }
-      .kt-petunjuk { display: none; }
     }
     .kt-dhari { border: 1px solid #2a2a22; border-radius: 10px; margin-bottom: 8px; overflow: hidden; }
     .kt-dkepala { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 9px 12px;
@@ -701,7 +695,7 @@
     .kt-ditem small { display: block; color: #9a9a8e; font-size: 11px; margin-top: 2px; }
     .kt-kosong { text-align: center; color: #888; padding: 30px 10px; border: 1px dashed #2a2a22; border-radius: 10px; }
 
-    /* Jendela tanggal & form konten */
+    /* Jendela tanggal & isi konten */
     #ktModal { position: fixed; inset: 0; background: rgba(0,0,0,.82); z-index: 230; display: none; overflow: auto; padding: 16px; }
     #ktModal.show { display: block; }
     .kt-kotak { max-width: 580px; margin: 4vh auto 30px; background: #16160f; border: 1px solid #3a3a2e;
@@ -710,28 +704,9 @@
     .kt-sub { font-size: 12px; color: #9a9a8e; }
     .kt-form label { display: block; font-size: 10.5px; letter-spacing: 1px; text-transform: uppercase; color: #999;
       margin: 13px 0 6px; }
-    .kt-form input, .kt-form textarea { width: 100%; background: #1c1c17; border: 1px solid #2a2a22; border-radius: 8px;
-      color: #ececec; padding: 9px 11px; font-family: inherit; font-size: 13px; }
-    .kt-form input:focus, .kt-form textarea:focus { outline: none; border-color: #e0912f; }
-    .kt-form textarea { resize: vertical; min-height: 74px; line-height: 1.5; }
-    .kt-dua { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-    .kt-pil { display: flex; flex-wrap: wrap; gap: 6px; }
-    .kt-pil button { background: #1c1c17; border: 1px solid #33332a; color: #ccc; border-radius: 16px; padding: 6px 12px;
-      font-size: 12px; cursor: pointer; font-family: inherit; }
-    .kt-pil button:hover { border-color: #e0912f; }
-    .kt-pil button.on { border-color: transparent; font-weight: 700; }
-    .kt-pil.jenis button.on { background: #ececec; color: #17120a; }
-    .kt-hitung { display: flex; justify-content: space-between; align-items: center; margin-top: 5px;
-      font-size: 11px; color: #888; }
     .kt-aksi { display: flex; gap: 8px; align-items: center; margin-top: 18px; flex-wrap: wrap; }
-    .kt-simpan { background: #e0912f; color: #17120a; border: none; border-radius: 8px; padding: 9px 18px;
-      font-weight: 700; cursor: pointer; font-size: 13px; font-family: inherit; }
-    .kt-simpan:disabled { opacity: .6; cursor: default; }
     .kt-batal { background: none; border: 1px solid #3a3a30; color: #ccc; border-radius: 8px; padding: 8px 14px;
       cursor: pointer; font-size: 13px; font-family: inherit; }
-    .kt-hapus { margin-left: auto; background: none; border: none; color: #d97a7a; cursor: pointer; font-size: 12.5px;
-      font-family: inherit; }
-    .kt-galat { color: #d97a7a; font-size: 12px; margin-top: 10px; }
     .kt-baca { white-space: pre-wrap; word-break: break-word; }
   </style>
   <link rel="icon" type="image/png" sizes="32x32" href="https://nrnholding.github.io/revolt-web/favicon-32.png">
@@ -1900,6 +1875,7 @@
   }
 
   // ── PAGE 6: Content schedule ──
+  // Cuma dibaca. Yang mengisi dari TDL, menu Konten (TdlKonten.gs).
   /* Kalender konten per bulan, seperti Google Calendar. Data diminta per
      tampilan bulan (termasuk tanggal bulan sebelah yang ikut tampil di grid),
      disimpan di KT.peta, dan digambar dari situ - bulan yang sudah pernah
@@ -1908,8 +1884,7 @@
      Semua penanda klik lewat atribut data-*, bukan argumen di onclick: ID dan
      tanggal tidak perlu di-escape di dalam string HTML. */
   var KT = { bulan: null, peta: {}, dimuat: {}, ambil: {}, segar: 0, jaga: null,
-             muat: false, ke: 0, galat: '', buka: null, kotor: false };
-  var KT_JENIS  = ['Story foto', 'Story video', 'Reels', 'Carousel', 'Single photo'];
+             muat: false, ke: 0, galat: '' };
   var KT_STATUS = ['Ide', 'Produksi', 'Siap posting', 'Terposting'];
   var KT_KELAS  = { 'Ide': 'st-ide', 'Produksi': 'st-produksi', 'Siap posting': 'st-siap', 'Terposting': 'st-terposting' };
   var KT_SINGKAT = { 'Story foto': 'Story', 'Story video': 'Story video', 'Reels': 'Reels', 'Carousel': 'Carousel', 'Single photo': 'Foto' };
@@ -1920,7 +1895,6 @@
   function ktDariIso_(s){ var p=String(s).split('-'); return new Date(+p[0], +p[1]-1, +p[2]); }
   function ktKunci_(d){ return d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2); }
   function ktNamaTgl_(iso){ var d=ktDariIso_(iso); return KT_HARI[d.getDay()]+', '+d.getDate()+' '+KT_BULAN[d.getMonth()]+' '+d.getFullYear(); }
-  function ktTanggalBaru_(){ var n=new Date(); return ktKunci_(n)===ktKunci_(KT.bulan) ? ktIso_(n) : ktIso_(KT.bulan); }
 
   // Grid mulai Senin, sebanyak minggu yang dibutuhkan bulan itu (4-6 baris).
   function ktRentang_(bulan){
@@ -2036,10 +2010,9 @@
         '<button class="kt-nav" onclick="ktHariIni()">Hari ini</button>'+
         '<button class="kt-nav" onclick="muatKonten()" title="Muat ulang jadwal konten">↻</button>'+
         '<span class="kt-info">'+info+'</span>'+
-        '<button class="kt-tambah" onclick="ktKlikTambah(null)">+ Konten</button>'+
       '</div>'+
       '<div class="kt-legenda">'+KT_STATUS.map(function(s){ return '<span><i class="'+KT_KELAS[s]+'"></i>'+s+'</span>'; }).join('')+
-        '<span class="kt-petunjuk" style="margin-left:auto">Klik tanggal untuk menambah konten</span></div>';
+        '<span class="kt-petunjuk" style="margin-left:auto">Diisi dari TDL, menu Konten</span></div>';
 
     // Grid bulan (laptop)
     h+='<div class="kt-grid">';
@@ -2072,7 +2045,7 @@
       var isi3=g[iso3]||[];
       h+='<div class="kt-dhari"><div class="kt-dkepala'+(iso3===kini?' kini':'')+'">'+
            '<span>'+ktNamaTgl_(iso3)+(iso3===kini?' · hari ini':'')+'</span>'+
-           '<button class="cbtn" data-tgl="'+iso3+'" onclick="ktKlikTambah(this)">+ Tambah</button></div>'+
+           '</div>'+
          (isi3.length ? isi3.map(ktBarisDaftar_).join('')
                       : '<div class="kt-ditem" style="cursor:default;color:#888">Belum ada konten.</div>')+
          '</div>';
@@ -2083,24 +2056,21 @@
 
   function ktKlikSel(el){ ktTanggal(el.getAttribute('data-tgl')); }
   function ktKlikLagi(ev, el){ ev.stopPropagation(); ktTanggal(el.getAttribute('data-tgl')); }
-  function ktKlikChip(ev, el){ ev.stopPropagation(); var k=KT.peta[el.getAttribute('data-id')]; if(k) ktForm(k); }
-  function ktKlikTambah(el){ ktForm(null, el ? el.getAttribute('data-tgl') : ktTanggalBaru_()); }
+  function ktKlikChip(ev, el){ ev.stopPropagation(); var k=KT.peta[el.getAttribute('data-id')]; if(k) ktLihat(k); }
 
-  // Klik tanggal: kosong → langsung form; sudah ada isinya → daftar hari itu + tombol tambah.
   function ktTanggal(iso){
     var isi=ktPerTanggal_()[iso]||[];
-    if(!isi.length){ ktForm(null, iso); return; }
+    if(!isi.length) return;
     ktModal_('<div class="kt-kotak"><h3>'+ktNamaTgl_(iso)+'</h3><div class="kt-sub">'+isi.length+' konten</div>'+
       '<div class="kt-dhari" style="margin-top:12px">'+isi.map(ktBarisDaftar_).join('')+'</div>'+
-      '<div class="kt-aksi"><button class="kt-simpan" data-tgl="'+iso+'" onclick="ktKlikTambah(this)">+ Tambah konten</button>'+
-      '<button class="kt-batal" onclick="ktTutup()">Tutup</button></div></div>');
+      '<div class="kt-aksi"><button class="kt-batal" onclick="ktTutup()">Tutup</button></div></div>');
   }
 
   function ktModal_(html){
     var m=document.getElementById('ktModal');
     if(!m){
       m=document.createElement('div'); m.id='ktModal';
-      m.addEventListener('click', function(e){ if(e.target===m) ktBatal(); });
+      m.addEventListener('click', function(e){ if(e.target===m) ktTutup(); });
       document.body.appendChild(m);
     }
     m.innerHTML=html; m.classList.add('show'); m.scrollTop=0;
@@ -2109,101 +2079,21 @@
   function ktTutup(){
     var m=document.getElementById('ktModal');
     if(m){ m.classList.remove('show'); m.innerHTML=''; }
-    document.body.style.overflow=''; KT.buka=null; KT.kotor=false;
-  }
-  // Form yang sudah diketik tidak hilang karena salah klik di luar kotak.
-  function ktBatal(){
-    if(KT.kotor && !confirm('Buang perubahan yang belum disimpan?')) return;
-    ktTutup();
+    document.body.style.overflow='';
   }
   document.addEventListener('keydown', function(e){
     var m=document.getElementById('ktModal');
-    if(e.key==='Escape' && m && m.classList.contains('show')) ktBatal();
+    if(e.key==='Escape' && m && m.classList.contains('show')) ktTutup();
   });
 
-  function ktForm(k, tgl){
-    KT.buka={ id: k ? k.id : '', jenis: k ? k.jenis : '', status: k ? k.status : 'Ide' };
-    var h='<div class="kt-kotak kt-form">'+
-      '<h3>'+(k ? 'Edit konten' : 'Konten baru')+'</h3>'+
-      '<div class="kt-sub">'+(k ? esc(ktNamaTgl_(k.tanggal)) : 'Ide dan jenis wajib. Caption dan link bisa menyusul.')+'</div>'+
-      '<div class="kt-dua"><div><label>Tanggal</label><input type="date" id="ktTgl" value="'+esc(k ? k.tanggal : tgl)+'"></div>'+
-        '<div><label>Jam posting</label><input type="time" id="ktJam" value="'+esc(k ? k.jam : '')+'"></div></div>'+
-      '<label>Jenis konten</label><div class="kt-pil jenis">'+KT_JENIS.map(function(j){
-          return '<button type="button" data-v="'+j+'"'+(KT.buka.jenis===j ? ' class="on"' : '')+' onclick="ktPilih(this,1)">'+j+'</button>'; }).join('')+'</div>'+
-      '<label>Status</label><div class="kt-pil">'+KT_STATUS.map(function(s){
-          return '<button type="button" data-v="'+s+'"'+(KT.buka.status===s ? ' class="on '+KT_KELAS[s]+'"' : '')+' onclick="ktPilih(this,0)">'+s+'</button>'; }).join('')+'</div>'+
-      '<label>Ide konten</label><textarea id="ktIde" rows="3" placeholder="Mis. behind the scene jahit tote bag, close-up detail stitching">'+esc(k ? k.ide : '')+'</textarea>'+
-      '<label>Caption</label><textarea id="ktCap" rows="6" maxlength="2200" placeholder="Caption dan hashtag">'+esc(k ? k.caption : '')+'</textarea>'+
-      '<div class="kt-hitung"><span id="ktCapN"></span><button type="button" class="cbtn" onclick="ktSalinCaption(this)">Salin caption</button></div>'+
-      '<label>Link asset konten</label><input type="url" id="ktLink" placeholder="https://drive.google.com/…" value="'+esc(k ? k.link : '')+'">'+
-      '<div class="kt-hitung" id="ktBukaLink"></div>'+
-      '<div class="kt-galat" id="ktGalat"></div>'+
-      '<div class="kt-aksi"><button class="kt-simpan" onclick="ktSimpan(this)">Simpan</button>'+
-        '<button class="kt-batal" onclick="ktBatal()">Batal</button>'+
-        (k ? '<button class="kt-hapus" onclick="ktHapus(this)">Hapus</button>' : '')+'</div>'+
-      '</div>';
-    ktModal_(h);
-    KT.kotor=false;
-    var cap=document.getElementById('ktCap'), link=document.getElementById('ktLink');
-    function hitung(){ document.getElementById('ktCapN').textContent=cap.value.length+' / 2200'; }
-    function tautan(){
-      var v=link.value.trim();
-      document.getElementById('ktBukaLink').innerHTML = /^https?:[/][/]/i.test(v)
-        ? '<a class="link" target="_blank" rel="noopener" href="'+esc(v)+'">Buka link asset ↗</a>' : '';
-    }
-    cap.addEventListener('input', hitung); link.addEventListener('input', tautan);
-    hitung(); tautan();
-    document.querySelector('#ktModal .kt-form').addEventListener('input', function(){ KT.kotor=true; });
-    if(!k) document.getElementById('ktIde').focus();
-  }
-
-  function ktPilih(btn, jenis){
-    var v=btn.getAttribute('data-v');
-    Array.prototype.forEach.call(btn.parentNode.children, function(b){ b.className=''; });
-    if(jenis){ btn.className='on'; KT.buka.jenis=v; }
-    else { btn.className='on '+KT_KELAS[v]; KT.buka.status=v; }
-    KT.kotor=true;
-  }
-
-  function ktSalinCaption(b){
-    var v=document.getElementById('ktCap').value;
-    b.textContent = v ? 'tersalin ✓' : 'caption kosong';
-    if(v) copyText(v);
-    setTimeout(function(){ b.textContent='Salin caption'; }, 1400);
-  }
-
-  function ktSimpan(btn){
-    var g=document.getElementById('ktGalat');
-    var data={ id: KT.buka.id, tanggal: document.getElementById('ktTgl').value, jam: document.getElementById('ktJam').value,
-               jenis: KT.buka.jenis, status: KT.buka.status, ide: document.getElementById('ktIde').value.trim(),
-               caption: document.getElementById('ktCap').value, link: document.getElementById('ktLink').value.trim() };
-    if(!data.tanggal){ g.textContent='Tanggal wajib diisi.'; return; }
-    if(!data.jenis){ g.textContent='Pilih jenis kontennya.'; return; }
-    if(!data.ide){ g.textContent='Ide konten wajib diisi.'; return; }
-    if(data.link && !/^https?:[/][/]/i.test(data.link)){ g.textContent='Link asset harus diawali http:// atau https://'; return; }
-    g.textContent=''; btn.disabled=true; btn.textContent='Menyimpan…';
-    postJson('kontenSimpan', data, function(res){
-      btn.disabled=false; btn.textContent='Simpan';
-      if(!res || !res.ok){ g.textContent=(res&&res.error)||'Gagal menyimpan.'; return; }
-      KT.peta[res.item.id]=res.item;
-      ktTutup();
-      // Dijadwalkan ke bulan lain: pindah ke sana, supaya kelihatan tersimpan.
-      var d=ktDariIso_(res.item.tanggal);
-      if(ktKunci_(d)!==ktKunci_(KT.bulan)){ KT.bulan=new Date(d.getFullYear(), d.getMonth(), 1); bukaKonten(); }
-      else gambarKonten();
-    });
-  }
-
-  function ktHapus(btn){
-    if(!KT.buka || !KT.buka.id || !confirm('Hapus konten ini?')) return;
-    var id=KT.buka.id, g=document.getElementById('ktGalat');
-    btn.disabled=true; btn.textContent='Menghapus…';
-    jsonp(WEB_APP_URL+'?page=admin&action=kontenHapus&id='+encodeURIComponent(id)+'&key='+encodeURIComponent(ADMIN_KEY),
-      function(res){
-        btn.disabled=false; btn.textContent='Hapus';
-        if(!res || !res.ok){ if(g) g.textContent=(res&&res.error)||'Gagal menghapus.'; return; }
-        delete KT.peta[id]; ktTutup(); gambarKonten();
-      });
+  function ktLihat(k){
+    var kosong='<span style="color:#888">Belum diisi.</span>';
+    ktModal_('<div class="kt-kotak kt-form"><h3>'+esc(ktNamaTgl_(k.tanggal))+(k.jam ? ' · '+esc(k.jam) : '')+'</h3>'+
+      '<div class="kt-sub"><span class="kt-titik '+(KT_KELAS[k.status]||'st-ide')+'" style="display:inline-block;margin-right:8px">'+esc(k.status)+'</span>'+esc(k.jenis)+'</div>'+
+      '<label>Ide konten</label><div class="kt-baca">'+esc(k.ide)+'</div>'+
+      '<label>Caption</label><div class="kt-baca">'+(k.caption ? esc(k.caption) : kosong)+'</div>'+
+      '<label>Link asset konten</label><div>'+(/^https?:[/][/]/i.test(k.link||'') ? '<a class="link" target="_blank" rel="noopener" href="'+esc(k.link)+'">Buka link asset ↗</a>' : kosong)+'</div>'+
+      '<div class="kt-aksi"><button class="kt-batal" onclick="ktTutup()">Tutup</button></div></div>');
   }
 
   // ── PAGE 3: Database Customer ──
