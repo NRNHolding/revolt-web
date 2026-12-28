@@ -109,7 +109,7 @@ let D=null,S=null,ANTRE=[],TOKEN=HUB?null:gudang.baca('masuk');
 let V={tab:'hari',hari:kini(),bln:kini().slice(0,7)},M=null,batal=null,wRoti,GALAT_MASUK='',SEDANG_MASUK=false;
 let DS=null,wStok=0,vStok=0;                      // stok dari server, kapan terakhir diambil, dan urutan perubahannya
 let SIBUK=false,LAGI=false,PUTUS=0,wSinkron,SESI=0,SAMPAI='',PASANG=null;
-const TERKIRIM=new Set(),FOTO=new Map(),PIN_INFO={},DRAF={},JEJAK={},GERAK={};
+const TERKIRIM=new Set(),FOTO=new Map(),PIN_INFO={},DRAF={},JEJAK={},GERAK={},TULISAN={};
 const kunciHub=()=>{try{return sessionStorage.getItem('rvlt_admin_key')||''}catch{return ''}};
 const adaKunci=()=>HUB?!!kunciHub():!!TOKEN;
 const atur=()=>!!S.atur;
@@ -147,6 +147,13 @@ function terapkan(x){
   if(x.j==='log'){
     const o=cariOrder(x.v.id);
     if(o&&!o.log.some(l=>l.id===x.k)){const {id,...v}=x.v;if(v.l)o.st=x.v.k;o.log.push({...v,id:x.k,o:saya,tgl:fTgl.format(x.w),jam:fJam.format(x.w).replace(':','.')})}
+    return;
+  }
+  if(x.j==='due'){
+    const o=cariOrder(x.v.id);
+    if(o&&!o.log.some(l=>l.id===x.k)){
+      const t=s=>`${pendek(s)} ${s.slice(0,4)}`,p=x.v.d;
+      o.log.push({id:x.k,d:p,k:p,s:'',x:`${x.v.h?`Deadline ${t(x.v.h)} jadi ${t(x.v.ke)}`:`Deadline diisi ${t(x.v.ke)}`}. ${x.v.x}`,h:o.st,o:saya,tgl:fTgl.format(x.w),jam:fJam.format(x.w).replace(':','.')});o.due=x.v.ke}
     return;
   }
   if(x.j==='stok'||x.j==='stokBatal'){
@@ -228,7 +235,7 @@ function keluarkan(pesan){
   SESI++;clearTimeout(wSinkron);clearTimeout(wRoti);$('roti').innerHTML='';
   if(!HUB){TOKEN=null;gudang.tulis('masuk',null)}
   gudang.tulis('data',null);gudang.tulis('stok',null);DS=null;wStok=0;
-  D=S=M=null;ANTRE=[];FOTO.clear();[DRAF,JEJAK,GERAK].forEach(x=>Object.keys(x).forEach(k=>delete x[k]));GALAT_MASUK=pesan||'';PUTUS=0;V.tab='hari';
+  D=S=M=null;ANTRE=[];FOTO.clear();[DRAF,JEJAK,GERAK,TULISAN].forEach(x=>Object.keys(x).forEach(k=>delete x[k]));GALAT_MASUK=pesan||'';PUTUS=0;V.tab='hari';
   gambarDlg();gambar();gambarAntre();
 }
 const acak=()=>[...crypto.getRandomValues(new Uint8Array(8))].map(b=>(b%36).toString(36)).join('');
@@ -241,7 +248,7 @@ function ubah(teks,ops,balik,tahan){
   ANTRE.push(...ops);simpanAntre();susun();semuanya();
   if(teks)kabar(teks,balik&&(()=>{
     if(ops.every(x=>!TERKIRIM.has(x.id)))ANTRE=ANTRE.filter(x=>!ops.some(y=>y.id===x.id));
-    else if(balik===1)return kabar('Sudah terlanjur terkirim. Pindahkan lagi dari logbook-nya');
+    else if(balik===1)return kabar('Sudah terlanjur terkirim. Ubah lagi dari ordernya');
     else ANTRE.push(...siapkan(balik));
     simpanAntre();susun();semuanya();sinkron();
   }));
@@ -481,6 +488,8 @@ function dlgOrder(o){
   muatJejak(o);
   return `<div class="dl"><header><div><h2 id="dj">${e(o.n||o.id)}</h2><p>${e(isiOrder(o))}. ${e(o.id)}. ${e(dueOrder(o))}</p></div>${tutupBtn}</header>
     <div class="lb"><div class="rel" aria-hidden="true">${STEP.map((s,j)=>`<i class="${j<=i?'ya':''}"></i>`).join('')}</div><span>${p}, step ${i+1} dari ${STEP.length}</span>${p!==o.st?`<small>Kartunya di hub masih di ${o.st}.</small>`:''}</div>
+    <div class="lb">Kartu Trello<div class="cip"><button data-a="bukaDue" aria-expanded="${!!M.dl}" aria-pressed="${!!M.dl}">Ubah deadline</button><button data-a="kartu">Lihat isi kartu</button></div></div>
+    ${M.dl?dlgDue(o):''}
     <div class="dua">${pilih('f-dari','d','Dari step')}${pilih('f-ke','k','Sekarang di step')}</div>
     ${tj.length?`<label for="f-list">Kartu di hub<select id="f-list" data-f="l"><option value="">${f.k===o.st?`Tetap di ${e(jj?.list?namaList(jj.list):o.st)}`:`Biarkan di ${e(o.st)}`}</option>${tj.map(l=>`<option value="${l}" ${f.l===l?'selected':''}>Pindah ke ${e(namaList(l))}</option>`).join('')}</select>${f.l?`<small>Kartu Trello ikut pindah. Kalau vendornya Radja, channel Discord-nya dapat kabar.${f.l==='SHIPPED'?' Order ini lalu keluar dari daftar.':''}</small>`:''}</label>`:''}
     <div class="lb">Kabar dari<div class="cip">${KABAR.map(s=>`<button data-a="kabarDari" data-v="${s}" aria-pressed="${f.s===s}">${s}</button>`).join('')}</div></div>
@@ -488,6 +497,32 @@ function dlgOrder(o){
     ${M.galat?`<p class="galat" role="alert">${e(M.galat)}</p>`:''}
     <div class="aksi"><button class="tb utama" data-a="simpanLog">Simpan ke logbook</button></div>
     <div class="lb">Logbook${riw.length?`<ul class="log">${riw.map(l=>`<li class="${l.hub?'hub':''}"><b>${arah(l)}</b>${l.x?`<p>${e(l.x)}</p>`:''}<span>${panjang(l.tgl)} ${e(l.jam)}, ${l.hub?(l.d?'pindah di hub':'order dibuat'):e(nm(l.o))+(l.s?`, kabar dari ${e(l.s)}`:'')+(l.l?`, kartu pindah ke ${e(namaList(l.l))}`:'')}</span>${!l.hub&&(l.o===S.saya||atasan(S.saya,l.o))?`<button class="taut" data-a="hapusLog" data-v="${e(l.id)}">Hapus</button>`:''}</li>`).join('')}</ul>`:'<small>Belum ada catatan.</small>'}</div></div>`;
+}
+/* ── kartu Trello: deadline dan isinya. Harga dan kontak sudah ditahan server. ── */
+const dlgDue=o=>{const f=M.dl;return `<div class="f-due"><div class="dua"><label for="f-dl">Deadline baru<input type="date" id="f-dl" data-dl="v" value="${e(f.v)}" min="${kini()}" max="${plus(kini(),730)}"></label>
+    <label for="f-dlx">Kenapa berubah<input id="f-dlx" data-dl="x" maxlength="300" autocomplete="off" placeholder="Boleh kosong" value="${e(f.x)}"></label></div>
+    ${f.galat?`<p class="galat" role="alert">${e(f.galat)}</p>`:''}
+    <div class="aksi"><button class="tb utama" data-a="simpanDue">Simpan deadline</button></div>
+    <small>Deadline di Trello dan hub ikut berubah. Kalau vendornya Radja, pengingat di Discord ikut tanggal baru ini.</small></div>`};
+async function ambilKartu(){
+  const m=M;m.galat='';m.isi=null;m.ubah=false;gambarDlg();
+  const r=await api({a:'kartu',k:m.k});if(M!==m||!S)return;
+  if(!r?.ok||!Array.isArray(r.t))m.galat=r?.error||'Belum tersambung. Isi kartunya diambil langsung dari Trello, jadi perlu internet.';
+  else{m.isi=r;const t=TULISAN[m.k];m.t=t?.h===r.h?t.t:[...r.t];m.ubah=t?.h===r.h}
+  gambarDlg();
+}
+const barisIsi=t=>t.split('\n').reduce((n,b)=>n+Math.max(1,Math.ceil(b.length/38)),1);
+function dlgKartu(o){
+  const r=M.isi,tahan=r?.tahan?`<small>${r.tahan} baris tidak ditampilkan: harga, kontak, dan tautan Drive. Itu cuma bisa diubah di Trello.</small>`:'';
+  return `<div class="dl"><header><div><h2 id="dj">Isi kartu</h2><p>${e(o.n||o.id)}. ${e(o.id)}</p></div>${tutupBtn}</header>
+    ${!r?(M.galat?`<p class="galat" role="alert">${e(M.galat)}</p><div class="aksi"><button class="tb utama" data-a="ambilKartu">Coba lagi</button></div>`:'<p class="kosong">Mengambil dari Trello…</p>')
+    :M.ubah?`${M.t.map((t,i)=>`<textarea class="tulis" data-kt="${i}" rows="${barisIsi(t)}" aria-label="Isi kartu${M.t.length>1?` bagian ${i+1}`:''}">${e(t)}</textarea>`).join('')}${tahan}
+      ${M.galat?`<p class="galat" role="alert">${e(M.galat)}</p>`:''}
+      <div class="aksi"><button class="tb utama" data-a="simpanKartu" ${M.simpan?'disabled':''}>${M.simpan?'Menyimpan…':'Simpan ke Trello'}</button><button class="tb tipis" data-a="batalKartu" ${M.simpan?'disabled':''}>${M.basi?'Ambil isi terbaru':'Batal'}</button></div>
+      <small>Vendor tidak dikabari otomatis. Kalau pengerjaannya ikut berubah, kabari juga vendornya.</small>`
+    :`${r.t.length?`<p class="isi-kartu">${e(r.t.join('\n').replace(/\*\*/g,'').trim())}</p>`:'<p class="kosong">Belum ada isi yang bisa ditampilkan.</p>'}${tahan}
+      <div class="aksi">${r.t.length?'<button class="tb utama" data-a="ubahKartu">Ubah isi kartu</button>':''}${r.url?`<a class="tb tipis" href="${e(r.url)}" target="_blank" rel="noopener noreferrer">Buka di Trello</a>`:''}</div>`}
+    <button class="taut" data-a="keOrder">Kembali ke order</button></div>`;
 }
 function gambarDlg(){
   const d=$('dlg');
@@ -506,6 +541,9 @@ function gambarDlg(){
   }else if(M.j==='order'){
     const o=cariOrder(M.k); if(!o){M=null;return gambarDlg()}
     const atas=d.scrollTop;d.innerHTML=dlgOrder(o);d.scrollTop=atas;
+  }else if(M.j==='kartu'){
+    const o=cariOrder(M.k); if(!o){M=null;return gambarDlg()}
+    const atas=d.scrollTop;d.innerHTML=dlgKartu(o);d.scrollTop=atas;
   }else if(M.j==='stok'){
     const a=(S.stok||[]).filter(b=>b.p===M.k).sort(urutVarian); if(!a.length){M=null;return gambarDlg()}
     const atas=d.scrollTop;d.innerHTML=dlgStok(M.k,a);d.scrollTop=atas;
@@ -581,6 +619,30 @@ const AKSI={
   detail(k){M={j:'detail',k};gambarDlg()},
   /* Yang sudah diketik tetap ada kalau jendelanya tertutup sebelum disimpan. */
   order(id){const o=cariOrder(id);if(!o)return;const p=posisi(o);if(!DRAF[id]?.x)DRAF[id]={d:p,k:p,s:'',x:'',l:''};M={j:'order',k:id,d:DRAF[id]};gambarDlg();$('dlg').scrollTop=0},
+  bukaDue(){const o=cariOrder(M.k);M.dl=M.dl?null:{v:o.due>=kini()?o.due:'',x:''};gambarDlg();$(M.dl?'f-dl':'dj')?.focus()},
+  simpanDue(){
+    const o=cariOrder(M.k),{v,x}=M.dl;
+    M.dl.galat=!v?'Pilih dulu tanggalnya.':v<kini()?'Tanggalnya sudah lewat.':v>plus(kini(),730)?'Tanggalnya terlalu jauh.':v===o.due?'Tanggalnya masih sama.':'';
+    if(M.dl.galat)return gambarDlg();
+    M=null;ubah(`Deadline ${o.n||o.id} jadi ${pendek(v)}`,[{j:'due',k:'l'+skr().toString(36)+acak(),v:{id:o.id,ke:v,h:o.due||'',x:x.trim(),d:posisi(o)}}],1,1);
+  },
+  kartu(){M={j:'kartu',k:M.k};$('dlg').scrollTop=0;ambilKartu()},
+  ambilKartu(){ambilKartu()},
+  keOrder(){AKSI.order(M.k)},
+  ubahKartu(){M.ubah=true;gambarDlg();$('dlg').querySelector('.tulis').focus({preventScroll:true})},
+  batalKartu(){delete TULISAN[M.k];if(M.basi){M.basi=0;return ambilKartu()}M.ubah=false;M.galat='';M.t=[...M.isi.t];gambarDlg()},
+  async simpanKartu(){
+    const m=M,o=cariOrder(m.k);
+    m.galat=JSON.stringify(m.t)===JSON.stringify(m.isi.t)?'Belum ada yang diubah.':'';
+    if(m.galat)return gambarDlg();
+    m.simpan=true;gambarDlg();
+    const r=await api({a:'tulis',op:[{id:acak(),w:skr(),j:'isi',k:'l'+skr().toString(36)+acak(),v:{id:o.id,h:m.isi.h,t:m.t,d:posisi(o)}}]});
+    m.simpan=false;if(!S)return;
+    const g=!r?'Tidak tersambung, jadi belum tersimpan. Tulisanmu masih ada di sini.':!r.ok?r.error||'Belum tersimpan.':r.hasil?.[0]?.error||'';
+    if(g){m.galat=g;m.basi=/baru saja diubah/.test(g);if(M===m)gambarDlg();else kabar(g,0,1);return}
+    delete TULISAN[m.k];if(M===m){M=null;gambarDlg()}
+    kabar('Isi kartu tersimpan di Trello');D.rev='';sinkron();
+  },
   kabarDari(v){M.d.s=M.d.s===v?'':v;gambarDlg();$('dlg').querySelector(`[data-a=kabarDari][data-v="${v}"]`).focus()},
   simpanLog(){
     const o=cariOrder(M.k),f=M.d,x=f.x.trim(),k='l'+skr().toString(36)+acak();
@@ -649,11 +711,14 @@ document.addEventListener('submit',ev=>{
   else if(ev.target.dataset.pin)pasangPin(ev.target.dataset.pin,ev.target.querySelector('input'));
 });
 $('app').addEventListener('input',ev=>{if(ev.target.id==='cari-stok'){V.cari=ev.target.value;isiStok()}if(ev.target.id==='f-pin'&&ev.target.value.length===6)masuk(ev.target.value)});
-$('dlg').addEventListener('close',()=>{if(M){simpanCatat();M=null}});
+/* Kabar tutupnya bisa datang terlambat, sesudah jendela berikutnya terbuka. */
+$('dlg').addEventListener('close',()=>{if(M&&!$('dlg').open){simpanCatat();M=null}});
 $('dlg').addEventListener('input',ev=>{
   const i=ev.target;
   if(i.id==='f-cat')M.cat=i.value;
   else if(i.dataset.q){M.d.n[i.dataset.q]=i.value;$('t-stok').textContent=tombolStok()}
+  else if(i.dataset.dl)M.dl[i.dataset.dl]=i.value;
+  else if(i.dataset.kt){M.t[i.dataset.kt]=i.value;i.rows=barisIsi(i.value);TULISAN[M.k]={h:M.isi.h,t:M.t}}
   else if(i.dataset.f)M.d[i.dataset.f]=i.value;
 });
 $('dlg').addEventListener('change',async ev=>{
