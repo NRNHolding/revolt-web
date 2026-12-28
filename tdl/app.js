@@ -107,8 +107,9 @@ const perluLog=()=>order().filter(ditagih).sort((a,b)=>diam(b)-diam(a)||((a.due|
 /* ── keadaan ── */
 let D=null,S=null,ANTRE=[],TOKEN=HUB?null:gudang.baca('masuk');
 let V={tab:'hari',hari:kini(),bln:kini().slice(0,7)},M=null,batal=null,wRoti,GALAT_MASUK='',SEDANG_MASUK=false;
+let DS=null,wStok=0,vStok=0;                      // stok dari server, kapan terakhir diambil, dan urutan perubahannya
 let SIBUK=false,LAGI=false,PUTUS=0,wSinkron,SESI=0,SAMPAI='',PASANG=null;
-const TERKIRIM=new Set(),FOTO=new Map(),PIN_INFO={},DRAF={},JEJAK={};
+const TERKIRIM=new Set(),FOTO=new Map(),PIN_INFO={},DRAF={},JEJAK={},GERAK={};
 const kunciHub=()=>{try{return sessionStorage.getItem('rvlt_admin_key')||''}catch{return ''}};
 const adaKunci=()=>HUB?!!kunciHub():!!TOKEN;
 const atur=()=>!!S.atur;
@@ -119,7 +120,8 @@ function pakaiData(r){
   D=r; if(lama!==D.saya)ANTRE=gudang.baca('antre-'+D.saya)||[];
   gudang.tulis('data',D);
 }
-function susun(){S=salin(D);ANTRE.forEach(terapkan)}
+function pakaiStok(r){DS=r;gudang.tulis('stok',DS)}
+function susun(){S=salin(D);S.stok=DS&&DS.item.map(([s,p,w,u,h,q,t,o])=>({s,p,w,u,h,q,t,o}));ANTRE.forEach(terapkan)}
 
 /* Hasil satu perubahan, ditebak di HP sebelum jawaban server datang. */
 function terapkan(x){
@@ -145,6 +147,13 @@ function terapkan(x){
   if(x.j==='log'){
     const o=cariOrder(x.v.id);
     if(o&&!o.log.some(l=>l.id===x.k)){const {id,...v}=x.v;if(v.l)o.st=x.v.k;o.log.push({...v,id:x.k,o:saya,tgl:fTgl.format(x.w),jam:fJam.format(x.w).replace(':','.')})}
+    return;
+  }
+  if(x.j==='stok'||x.j==='stokBatal'){
+    const b=S.stok?.find(b=>b.s===(x.v?.s||x.salinan?.s));if(!b)return;
+    if(x.j==='stokBatal'){Object.assign(b,x.salinan);return}
+    const n=+x.v.n;
+    if(x.v.m==='hitung'){b.q=n;b.t=fTgl.format(x.w);b.o=saya}else if(x.v.m==='masuk')b.q+=n;else if(n<=b.q)b.q-=n;
     return;
   }
   if(x.j==='logHapus'){
@@ -198,7 +207,8 @@ async function sinkron(){
   let berubah=op.length>0;
   if(r?.ok){
     PUTUS=0;SAMPAI=jam();
-    if(!r.sama){const {hasil,ok,...data}=r;pakaiData(data);berubah=true}
+    if(!r.sama){const {hasil,ok,stok,...data}=r;pakaiData(data);berubah=true;
+      if(stok?.length){vStok++;wStok=0;if(DS){const baru=new Map(stok.map(a=>[a[0],a]));pakaiStok({...DS,rev:'',item:DS.item.map(a=>baru.get(a[0])||a)})}}}
     if(op.length){
       ANTRE=ANTRE.filter(x=>!op.some(y=>y.id===x.id));simpanAntre();
       if(op.some(x=>x.v?.l))Object.values(JEJAK).forEach(x=>x.w=0);
@@ -209,6 +219,7 @@ async function sinkron(){
   if(D&&(berubah||pertama)){susun();segarkan()}
   else if(!D)gambar();
   if(putusTadi!==PUTUS||op.length)gambarAntre();
+  if(V.tab==='stok'&&S)muatStok();
   const lagi=LAGI;LAGI=false;
   const tunggu=PUTUS?[4,10,20,40,60][PUTUS-1]*1e3:ANTRE.length?Math.max(150,(ANTRE[0].tahan||0)-skr()+50):lagi?150:6e4;
   wSinkron=setTimeout(()=>{if(!document.hidden||ANTRE.length)sinkron()},tunggu);
@@ -216,8 +227,8 @@ async function sinkron(){
 function keluarkan(pesan){
   SESI++;clearTimeout(wSinkron);clearTimeout(wRoti);$('roti').innerHTML='';
   if(!HUB){TOKEN=null;gudang.tulis('masuk',null)}
-  gudang.tulis('data',null);
-  D=S=M=null;ANTRE=[];FOTO.clear();[DRAF,JEJAK].forEach(x=>Object.keys(x).forEach(k=>delete x[k]));GALAT_MASUK=pesan||'';PUTUS=0;V.tab='hari';
+  gudang.tulis('data',null);gudang.tulis('stok',null);DS=null;wStok=0;
+  D=S=M=null;ANTRE=[];FOTO.clear();[DRAF,JEJAK,GERAK].forEach(x=>Object.keys(x).forEach(k=>delete x[k]));GALAT_MASUK=pesan||'';PUTUS=0;V.tab='hari';
   gambarDlg();gambar();gambarAntre();
 }
 const acak=()=>[...crypto.getRandomValues(new Uint8Array(8))].map(b=>(b%36).toString(36)).join('');
@@ -282,6 +293,55 @@ const isiOrder=o=>[o.p,o.q&&`${o.q} pcs`].filter(Boolean).join(', ');
 const dueOrder=o=>o.due?`Deadline ${pendek(o.due)}${o.due<kini()&&posisi(o)!=='Shipped'?`, lewat ${selisih(kini(),o.due)} hari`:''}`:'Deadline belum diisi';
 const barisOrder=(o,step)=>`<li class="${o.due&&o.due<kini()&&posisi(o)!=='Shipped'?'telat':''}"><button class="buka" data-a="order" data-v="${e(o.id)}"><b>${e(o.n||o.id)}</b><span>${e(isiOrder(o))}</span><span class="st">${e(dueOrder(o))}</span><span class="cat">${e(stOrder(o,step))}</span></button>${ditagih(o)?`<button class="tb" data-a="order" data-v="${e(o.id)}" aria-label="Isi logbook: ${e(o.n||o.id)}">Isi</button>`:''}</li>`;
 
+/* ── stok: satu baris per produk, varian dan isiannya di jendelanya ── */
+const rp=n=>'Rp '+String(n).replace(/\B(?=(\d{3})+$)/g,'.');
+const angka=n=>String(n).replace(/\B(?=(\d{3})+$)/g,'.').replace('-','\u2212');
+const varian=b=>[b.w,b.u].filter(Boolean).join(' ')||'Tanpa varian';
+const UKURAN=['XXS','XS','S','M','L','XL','XXL','2XL','3XL'];
+const urutVarian=(a,b)=>a.w.localeCompare(b.w)||UKURAN.indexOf(a.u.toUpperCase())-UKURAN.indexOf(b.u.toUpperCase())||a.u.localeCompare(b.u,'id',{numeric:true});
+const hargaTeks=a=>{const h=[...new Set(a.map(b=>b.h).filter(Boolean))].sort((x,y)=>x-y);return !h.length?'Harga belum diisi':h.length===1?rp(h[0]):`${rp(h[0])} sampai ${rp(h[h.length-1])}`};
+const jumlah=a=>a.reduce((n,b)=>n+Math.max(0,b.q),0);
+const SARING={ada:['Ada',b=>b.q>0],belum:['Belum dihitung',b=>b.q&&!b.t],habis:['Habis',b=>b.q<=0],semua:['Semua',()=>true]};
+const GERAK_NAMA={jual:'Terjual',masuk:'Masuk',hitung:'Hitung ulang'};
+async function muatStok(){
+  if(!adaKunci()||skr()-wStok<6e4)return;
+  wStok=skr();const v=vStok,sesi=SESI,r=await api({a:'stok',rev:DS?.rev});
+  if(sesi!==SESI||!S)return;
+  if(v!==vStok){wStok=0;return muatStok()}                 // sempat ada yang berubah selagi diambil
+  if(!r?.ok){wStok=skr()-5e4;setTimeout(()=>{if(V.tab==='stok')muatStok()},10500);return}
+  if(!r.sama){const {ok,...isi}=r;pakaiStok(isi);susun();segarkan();isiStok()}
+}
+function isiStok(){
+  const w=$('hasil-stok');if(!w||!S?.stok)return;
+  const kata=(V.cari||'').toLowerCase().split(/\s+/).filter(Boolean),f=SARING[V.sf||'ada'][1],per=new Map();
+  for(const b of S.stok)if(f(b)&&kata.every(k=>`${b.p} ${b.w} ${b.u} ${b.s}`.toLowerCase().includes(k)))per.has(b.p)?per.get(b.p).push(b):per.set(b.p,[b]);
+  w.innerHTML=per.size?`<ul class="daftar stok">${[...per].map(([p,a])=>{
+    const isi=[...a].sort((x,y)=>y.q-x.q),t=isi.slice(0,5).map(b=>`${varian(b)}: ${angka(b.q)}`).join(', ');
+    return `<li><button class="buka" data-a="stok" data-v="${e(p)}"><b>${e(p)}</b><span class="hg">${hargaTeks(a)}</span><span>${e(t)}${isi.length>5?`, ${isi.length-5} varian lagi`:''}</span></button><span class="jml">${angka(jumlah(a))}<small>pcs</small></span></li>`}).join('')}</ul>`
+    :`<p class="kosong">Tidak ada yang cocok.${(V.sf||'ada')!=='semua'&&kata.length?' <button class="taut" data-a="sf" data-v="semua">Cari di semua barang</button>':''}</p>`;
+}
+async function muatGerak(p){
+  const ada=GERAK[p];if(ada&&skr()-ada.w<6e4&&ada.v===vStok)return;
+  GERAK[p]={a:[],...ada,w:skr(),v:vStok};
+  const r=await api({a:'gerak',k:p});if(!r?.ok||!Array.isArray(r.gerak))return;
+  GERAK[p].a=r.gerak;if(S&&M?.j==='stok'&&M.k===p)segarkan();
+}
+const terisi=()=>Object.entries(M.d.n).filter(([,n])=>String(n).trim()!=='');
+const tombolStok=()=>{const a=terisi(),j=a.reduce((x,[,n])=>x+(+n||0),0);return !a.length?'Simpan':M.d.m==='hitung'?`Simpan hitungan ${a.length} varian`:M.d.m==='jual'?`Catat ${j} terjual`:`Catat ${j} masuk`};
+function dlgStok(p,a){
+  const f=M.d,g=GERAK[p]?.a||[],bisa=f.m==='jual'?a.filter(b=>b.q>0):a,beda=new Set(a.map(b=>b.h)).size>1,belum=a.filter(b=>b.q&&!b.t).length;
+  muatGerak(p);
+  return `<div class="dl"><header><div><h2 id="dj">${e(p)}</h2><p>${hargaTeks(a)}. ${angka(jumlah(a))} pcs</p></div>${tutupBtn}</header>
+    ${belum?`<p>${belum} varian belum dihitung. Angkanya masih dari AIS, ${pendek(DS.per)} ${DS.per.slice(0,4)}.</p>`:''}
+    <div class="lb">Yang mau dicatat<div class="cip">${Object.entries(GERAK_NAMA).map(([k,t])=>`<button data-a="jenisStok" data-v="${k}" aria-pressed="${f.m===k}">${t}</button>`).join('')}</div>
+      <small>${{jual:'Isi berapa yang terjual.',masuk:'Isi berapa yang baru datang.',hitung:'Isi jumlah yang benar-benar ada di toko. Kalau habis, isi 0.'}[f.m]}</small></div>
+    ${bisa.length?`<ul class="vr">${bisa.map(b=>`<li><label for="q-${e(b.s)}"><b>${e(varian(b))}</b><span>${beda?`${b.h?rp(b.h):'Harga belum diisi'}. `:''}${b.t?`Dihitung ${pendek(b.t)} ${e(nm(b.o))}`:b.q?'Belum dihitung':'Habis'}</span></label><span class="ada ${b.q<0?'minus':''}">${angka(b.q)}</span><input id="q-${e(b.s)}" data-q="${e(b.s)}" inputmode="numeric" maxlength="5" autocomplete="off" placeholder="${f.m==='hitung'?'Ada':'0'}" value="${e(f.n[b.s]??'')}"></li>`).join('')}</ul>`:'<p class="kosong">Semua variannya tercatat habis. Kalau barangnya ada, pilih Hitung ulang.</p>'}
+    <label for="f-kets">Keterangan<input id="f-kets" data-f="x" maxlength="300" autocomplete="off" placeholder="Boleh dikosongkan" value="${e(f.x)}"></label>
+    ${M.galat?`<p class="galat" role="alert">${e(M.galat)}</p>`:''}
+    <div class="aksi"><button class="tb utama" data-a="simpanStok" id="t-stok">${tombolStok()}</button></div>
+    <div class="lb">Perubahan terakhir${g.length?`<ul class="riw">${g.map(x=>`<li><div>${e(varian(x))}<small>${panjang(x.tgl)} ${e(x.jam)}, ${e(nm(x.o))}${x.x?`. ${e(x.x)}`:''}</small></div><span>${x.m==='hitung'?`Dihitung, ${angka(x.dari)} jadi ${angka(x.jadi)}`:`${x.m==='jual'?'Terjual':'Masuk'} ${x.b}, sisa ${angka(x.jadi)}`}</span></li>`).join('')}</ul>`:'<small>Belum ada.</small>'}</div></div>`;
+}
+
 /* ── layar ── */
 const LAYAR={
 hari(){
@@ -308,6 +368,14 @@ order(){
   const per=STEP.map(s=>[s,a.filter(o=>posisi(o)===s).sort((x,y)=>diam(y)-diam(x)||((x.due||'9')<(y.due||'9')?-1:1))]).filter(x=>x[1].length);
   return per.length?`<div class="kolom k-order">${per.map(([s,b])=>`<section><div class="kep"><h2>${s} (${b.length})</h2></div><ul class="daftar">${b.map(o=>barisOrder(o)).join('')}</ul></section>`).join('')}</div>`
     :`<p class="kosong" style="margin-block:28px">${S.order?'Tidak ada order yang sedang berjalan.':'Dicoba lagi otomatis sebentar lagi.'}</p>`;
+},
+stok(){
+  muatStok();
+  const a=S.stok;
+  $('pita').innerHTML=pitaJudul('Stok <span>toko</span>',a?`${angka(jumlah(a))} pcs dari ${a.filter(b=>b.q>0).length} varian, ${a.filter(SARING.belum[1]).length} belum dihitung`:PUTUS?'Belum tersambung':'Mengambil daftar stok')+
+    (a?`<div class="saring" role="group" aria-label="Saring stok">${Object.entries(SARING).map(([k,[t]])=>`<button data-a="sf" data-v="${k}" aria-pressed="${(V.sf||'ada')===k}">${t}</button>`).join('')}</div>`:'');
+  if(!a)return '';
+  return `<div class="stk"><input id="cari-stok" type="search" aria-label="Cari barang" placeholder="Cari nama, warna, atau SKU" autocomplete="off" value="${e(V.cari||'')}"><div id="hasil-stok"></div></div>`;
 },
 kalender(){
   const [y,m]=V.bln.split('-').map(Number),n=kini(),a1=`${V.bln}-01`,z=`${V.bln}-${akhirBln(y,m-1)}`,g0=senin(a1),jml=Math.ceil((selisih(z,g0)+1)/7)*7;
@@ -364,9 +432,10 @@ function gambar(){
   }
   if(V.orang&&!orangTampak().includes(V.orang))V.orang='';
   const f=document.activeElement,sel=f?.dataset?.a&&!f.closest('dialog')&&`[data-a="${f.dataset.a}"]${f.dataset.v?`[data-v="${CSS.escape(f.dataset.v)}"]`:''}`;
-  $('nav').innerHTML=[['hari','Hari ini'],['order','Order'],['kalender','Kalender'],['rekap','Rekap'],['tugas','Rutin'],...(HUB?[['pin','PIN']]:[])].map(([k,t])=>`<button data-a="tab" data-v="${k}" ${V.tab===k?'aria-current="page"':''}>${t}</button>`).join('');
+  $('nav').innerHTML=[['hari','Hari ini'],['order','Order'],['stok','Stok'],['kalender','Kalender'],['rekap','Rekap'],['tugas','Rutin'],...(HUB?[['pin','PIN']]:[])].map(([k,t])=>`<button data-a="tab" data-v="${k}" ${V.tab===k?'aria-current="page"':''}>${t}</button>`).join('');
   $('siapa').innerHTML=HUB?'':`<button data-a="akun">${e(nm(S.saya))} <small>${e(S.orang[S.saya]?.j)}</small></button>`;
   $('app').innerHTML=LAYAR[V.tab]();
+  if(V.tab==='stok')isiStok();
   if(sel)document.querySelector(sel)?.focus({preventScroll:true});
   setTimeout(()=>document.body.classList.add('sudah'),900);
 }
@@ -387,6 +456,7 @@ async function muatFoto(o){
 }
 /* Konten yang terjadwal di hub, supaya yang setor tahu apa yang ditunggu. */
 function kontenHub(o){
+  if(o.t.id==='opname')return '<div class="aksi"><button class="tb" data-a="bukaOpname">Buka stok yang belum dihitung</button></div>';
   if(o.t.id!=='konten')return '';
   const a=(S.konten||[]).filter(x=>x.tgl>=o.h&&x.tgl<=plus(o.h,7)&&x.status!=='Terposting').slice(0,8);
   return `<div class="lb">Jadwal konten di hub, seminggu dari tanggal ini${a.length?`<ul class="ktn">${a.map(x=>`<li>${e(x.ide)}<span>${panjang(x.tgl)}${x.jam?' '+e(x.jam):''}, ${e(x.jenis)}, ${e(x.status.toLowerCase())}</span></li>`).join('')}</ul>`:'<small>Belum ada yang dijadwalkan.</small>'}</div>`;
@@ -436,6 +506,9 @@ function gambarDlg(){
   }else if(M.j==='order'){
     const o=cariOrder(M.k); if(!o){M=null;return gambarDlg()}
     const atas=d.scrollTop;d.innerHTML=dlgOrder(o);d.scrollTop=atas;
+  }else if(M.j==='stok'){
+    const a=(S.stok||[]).filter(b=>b.p===M.k).sort(urutVarian); if(!a.length){M=null;return gambarDlg()}
+    const atas=d.scrollTop;d.innerHTML=dlgStok(M.k,a);d.scrollTop=atas;
   }else if(M.j==='akun'){
     d.innerHTML=`<div class="dl"><header><div><h2 id="dj">${e(nm(S.saya))}</h2><p>${ANTRE.length?`${ANTRE.length} isian belum terkirim`:SAMPAI?`Tersimpan semua, terakhir dicek jam ${SAMPAI}`:'Data terakhir di HP ini'}</p></div>${tutupBtn}</header>
       ${terpasang()?'':`<div class="lb">Pasang di layar utama${PASANG?'<button class="tb utama" data-a="pasang">Pasang di HP ini</button>':'<small>Android: buka di Chrome, tekan titik tiga, pilih Tambahkan ke layar utama.<br>iPhone: buka di Safari, tekan tombol Bagikan, pilih Tambah ke Layar Utama.</small>'}</div>`}
@@ -479,6 +552,20 @@ const AKSI={
   orang(v){V.orang=v;gambar()},
   untukSiapa(v){M.d.untuk=v;gambarDlg();$('dlg').querySelector(`[data-a=untukSiapa][data-v="${v}"]`).focus()},
   tab(v){V.tab=v;gambar();scrollTo(0,0)},
+  sf(v){V.sf=v;gambar()},
+  bukaOpname(){simpanCatat();M=null;gambarDlg();V.sf='belum';V.cari='';AKSI.tab('stok')},
+  stok(p){M={j:'stok',k:p,d:{m:V.sf==='belum'||V.sf==='habis'?'hitung':'jual',n:{},x:''}};gambarDlg();$('dlg').scrollTop=0},
+  jenisStok(v){M.d.m=v;M.d.n={};M.galat='';gambarDlg();$('dlg').querySelector(`[data-a=jenisStok][data-v="${v}"]`).focus()},
+  simpanStok(){
+    const {m,n,x}=M.d,p=M.k,a=terisi(),lama=s=>S.stok.find(b=>b.s===s);
+    const salah=a.find(([s,v])=>!/^\d{1,5}$/.test(v.trim())||m!=='hitung'&&+v<1),lebih=m==='jual'&&a.find(([s,v])=>+v>lama(s).q);
+    M.galat=!a.length?'Isi dulu jumlahnya.':salah?`${varian(lama(salah[0]))}: isi dengan angka${m==='hitung'?'':' minimal 1'}.`:lebih?`${varian(lama(lebih[0]))} cuma tercatat ${lama(lebih[0]).q}. Pilih Hitung ulang kalau tidak cocok.`:'';
+    if(M.galat)return gambarDlg();
+    const ops=a.map(([s,v],i)=>({j:'stok',k:'s'+skr().toString(36)+acak()+i,v:{s,m,n:+v,x:x.trim()}}));
+    const balik=ops.map(o=>{const {s,q,t,o:oleh}=lama(o.v.s);return {j:'stokBatal',k:o.k,salinan:{s,q,t,o:oleh}}});
+    const j=a.reduce((z,[,v])=>z+ +v,0);M=null;
+    ubah(m==='hitung'?`${p}: ${a.length} varian dihitung`:`${p}: ${j} ${m==='jual'?'terjual':'masuk'}`,ops,balik);
+  },
   hari(v){V.hari=v;gambar()}, tgl(v){V.hari=v;V.bln=v.slice(0,7);gambar()},
   kini(){V.hari=kini();V.bln=V.hari.slice(0,7);gambar()},
   minggu(v){V.hari=plus(V.hari,7*v);V.bln=V.hari.slice(0,7);gambar()},
@@ -561,11 +648,12 @@ document.addEventListener('submit',ev=>{
   if(ev.target.id==='f-masuk')masuk($('f-pin').value);
   else if(ev.target.dataset.pin)pasangPin(ev.target.dataset.pin,ev.target.querySelector('input'));
 });
-$('app').addEventListener('input',ev=>{if(ev.target.id==='f-pin'&&ev.target.value.length===6)masuk(ev.target.value)});
+$('app').addEventListener('input',ev=>{if(ev.target.id==='cari-stok'){V.cari=ev.target.value;isiStok()}if(ev.target.id==='f-pin'&&ev.target.value.length===6)masuk(ev.target.value)});
 $('dlg').addEventListener('close',()=>{if(M){simpanCatat();M=null}});
 $('dlg').addEventListener('input',ev=>{
   const i=ev.target;
   if(i.id==='f-cat')M.cat=i.value;
+  else if(i.dataset.q){M.d.n[i.dataset.q]=i.value;$('t-stok').textContent=tombolStok()}
   else if(i.dataset.f)M.d[i.dataset.f]=i.value;
 });
 $('dlg').addEventListener('change',async ev=>{
@@ -594,7 +682,7 @@ addEventListener('online',()=>{PUTUS=0;sinkron()});
 addEventListener('beforeinstallprompt',ev=>{ev.preventDefault();PASANG=ev});
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 
-if(adaKunci()){const d=gudang.baca('data');if(d?.tugas&&d.isian){D=d;ANTRE=gudang.baca('antre-'+D.saya)||[];susun()}}
+if(adaKunci()){const d=gudang.baca('data');if(d?.tugas&&d.isian){D=d;DS=gudang.baca('stok');if(!Array.isArray(DS?.item))DS=null;ANTRE=gudang.baca('antre-'+D.saya)||[];susun()}}
 gambar();
 sinkron();
 }

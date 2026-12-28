@@ -40,8 +40,8 @@ header>img{position:absolute;right:-30px;top:-40px;height:135%;opacity:.09;point
 .siapa{margin-left:auto}
 .siapa button{padding:0 16px;min-height:44px;border:1px solid #4a4d4c;border-radius:999px;font-size:15px;font-weight:600;white-space:nowrap}
 .siapa button:hover{border-color:#fff}
-nav{position:fixed;inset:auto 0 0 0;z-index:5;background:var(--naik);border-top:1px solid var(--garis);display:grid;grid-auto-flow:column;grid-auto-columns:1fr;color:var(--redup);padding-bottom:env(safe-area-inset-bottom,0px)}
-nav button{min-height:60px;text-align:center;font-size:14px;border-top:3px solid transparent}
+nav{position:fixed;inset:auto 0 0 0;z-index:5;background:var(--naik);border-top:1px solid var(--garis);display:grid;grid-auto-flow:column;grid-auto-columns:auto;color:var(--redup);padding-bottom:env(safe-area-inset-bottom,0px)}
+nav button{min-height:60px;text-align:center;font-size:14px;white-space:nowrap;border-top:3px solid transparent}
 nav button[aria-current=page]{color:var(--ink);font-weight:600;border-color:var(--merah)}
 .judul{display:flex;flex-wrap:wrap;align-items:end;justify-content:space-between;gap:14px 24px;padding-block:16px 20px;position:relative}
 h1{font-size:clamp(32px,6vw,52px);line-height:1.05;font-weight:600;text-transform:uppercase;letter-spacing:-.01em}
@@ -190,12 +190,28 @@ dialog::backdrop{background:#000a}
 .saring button{min-height:44px;padding:0 12px;border:1px solid #4a4d4c;border-radius:999px;color:#fff;font-size:15px}
 .saring button:hover{border-color:#fff}
 .saring button[aria-pressed=true]{background:#fff;color:#000;border-color:#fff;font-weight:600}
+@media (max-width:400px){.saring{gap:6px}.saring button{padding:0 9px;font-size:14.5px}}
 .buka .siapa-t,.rutin .siapa-t,.dl>.siapa-t{color:var(--ink);font-weight:600;font-size:15px}
 .cek.mati{border-style:dotted;border-color:var(--redup)}
 .cek.mati:hover{background:none}
 .ok .cek.mati,.ok .cek.mati:hover{background:var(--redup)}
 .orang em{font-style:normal;color:var(--merah-teks);font-weight:600}
 .rk b small{font-size:15px;font-weight:500;color:var(--redup)}
+
+/* stok */
+.stk{padding-block:20px 28px;display:grid;gap:14px}
+#cari-stok{width:100%;max-width:560px;min-height:48px;padding:11px 16px;background:var(--naik);border:1.5px solid var(--ink);border-radius:999px}
+.stok .hg{color:var(--ink);font-weight:600}
+.jml{flex:none;font-size:30px;font-weight:300;line-height:1.1;text-align:end;font-variant-numeric:tabular-nums}
+.jml small{display:block;font-size:13px;font-weight:500;color:var(--redup)}
+.vr li{display:grid;grid-template-columns:minmax(0,1fr) auto 76px;gap:12px;align-items:center;padding:10px 0;border-top:1px solid var(--garis)}
+.vr label{display:block}
+.vr b{font-weight:600;font-size:16px;display:block}
+.vr label span{color:var(--redup);font-size:14px;font-weight:500}
+.vr .ada{font-size:22px;font-weight:300;font-variant-numeric:tabular-nums}
+.vr .minus{color:var(--merah-teks);font-weight:600}
+.dl .vr input{text-align:center;font-size:18px;padding-inline:6px}
+.riw small{display:block}
 
 /* order dan logbook */
 .buka .cat{margin-top:3px}
@@ -237,6 +253,8 @@ dialog::backdrop{background:#000a}
   .kolom.k2{grid-template-columns:minmax(0,1.9fr) minmax(0,1fr);gap:44px}
   .kolom.k3{grid-template-columns:minmax(0,1fr) minmax(0,1.5fr)}
   .kolom.k1{grid-template-columns:minmax(0,1fr)}
+  .stok{display:grid;grid-template-columns:1fr 1fr;column-gap:64px}
+  .stk{padding-block:32px}
   .kolom.k-order{grid-template-columns:1fr 1fr;gap:36px 64px;align-items:start}
   .kal button{min-height:104px;align-items:stretch;padding:6px 8px}
   .kal .angka{align-self:flex-start;padding-inline:6px}
