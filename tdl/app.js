@@ -737,7 +737,7 @@ function gambarDlg(){
   }else{
     const f=M.d,t=f.t;
     d.innerHTML=`<div class="dl"><header><h2 id="dj">${M.id?'Ubah tugas':atur()?'Beri tugas':'Tambah tugas'}</h2>${tutupBtn}</header>
-      <div class="lb">Untuk<div class="cip">${Object.keys(S.orang).map(o=>`<button data-a="untukSiapa" data-v="${o}" aria-pressed="${f.untuk===o}">${e(nm(o))}${o===S.saya?' (aku)':''}</button>`).join('')}</div></div>
+      <label for="f-untuk">Tugas untuk<select id="f-untuk" data-f="untuk">${f.untuk?'':'<option value="" selected>Pilih orangnya</option>'}${Object.keys(S.orang).sort((a,b)=>(b===S.saya)-(a===S.saya)).map(o=>`<option value="${o}" ${f.untuk===o?'selected':''}>${e(nm(o))}${o===S.saya?' (aku)':''}</option>`).join('')}</select></label>
       <label for="f-nama">Nama tugas<input id="f-nama" data-f="n" value="${e(f.n)}" autocomplete="off" maxlength="60"></label>
       <label for="f-ket">Keterangan<textarea id="f-ket" data-f="ket" maxlength="1000">${e(f.ket)}</textarea></label>
       <label for="f-pola">Jadwal<select id="f-pola" data-f="t">${[['sekali','Sekali saja'],['harian','Setiap hari'],['minggu','Hari tertentu setiap minggu'],['dua','Setiap 2 minggu'],['bulan','Tanggal tertentu setiap bulan']].map(([v,x])=>`<option value="${v}" ${v===t?'selected':''}>${x}</option>`).join('')}</select></label>
@@ -777,7 +777,6 @@ function simpanHasil(){
 
 const AKSI={
   orang(v){V.orang=v;gambar()},
-  untukSiapa(v){M.d.untuk=v;gambarDlg();$('dlg').querySelector(`[data-a=untukSiapa][data-v="${v}"]`).focus()},
   tab(v){V.tab=v;V.rapat='';gambar();scrollTo(0,0)},
   rapatGeser(v){const m=plus(rapatTampil(),7*v);V.rapat=+v&&m>=RAPAT_AWAL&&m<rapatKini()?m:'';gambar()},
   sorotSemua(v){V.sorot=v;gambar()},
@@ -799,7 +798,7 @@ const AKSI={
   /* Tindak lanjut = tugas TDL biasa, jadi muncul di Hari ini yang punya tugas. */
   tugasBahas(){
     simpanHasil();const {k,m}=M,b=cariBahas(k,m),h=[plus(m,6),kini()].sort().pop();
-    M={j:'tugas',bahas:{k,m},d:{untuk:S.saya==='dimas'?'dimas':'ucil',n:'',ket:`Dari meeting ${pendek(m)}: ${b.j}`,t:'sekali',tgl:h,hari:[dow(h)],mulai:h,tb:tgl(h).getDate()}};gambarDlg();$('f-nama').focus()},
+    M={j:'tugas',bahas:{k,m},d:{untuk:atur()?'':S.saya,n:'',ket:`Dari meeting ${pendek(m)}: ${b.j}`,t:'sekali',tgl:h,hari:[dow(h)],mulai:h,tb:tgl(h).getDate()}};gambarDlg();$('f-nama').focus()},
   nilai(o){const m=rapatTampil();M={j:'nilai',e:o,m,d:{x:nilaiOrang(o,m)?.x||''}};gambarDlg();$('f-nilai').focus()},
   simpanNilai(){const {e:o,m,d}=M,lama=nilaiOrang(o,m)?.x||'',x=d.x.trim();M=null;if(x===lama)return gambarDlg();
     ubah(x?`Evaluasi ${nm(o)} tersimpan`:`Evaluasi ${nm(o)} dikosongkan`,[{j:'nilai',k:'nilai',v:{m,e:o,x}}],[{j:'nilai',k:'nilai',v:{m,e:o,x:lama}}])},
@@ -884,12 +883,12 @@ const AKSI={
   akun(){M={j:'akun'};gambarDlg()},
   keluar(){if(ANTRE.length&&!M.yakin){M.yakin=1;return gambarDlg()}keluarkan()},
   async pasang(){const p=PASANG;PASANG=null;if(p){p.prompt();await p.userChoice.catch(()=>{})}gambarDlg()},
-  baru(){const h=V.hari<kini()?kini():V.hari;M={j:'tugas',d:{untuk:V.orang||(S.saya==='hub'?'ucil':'dimas'),n:'',ket:'',t:'sekali',tgl:h,hari:[dow(h)],mulai:h,tb:tgl(h).getDate()}};gambarDlg();$('f-nama').focus()},
+  baru(){const h=V.hari<kini()?kini():V.hari;M={j:'tugas',d:{untuk:V.orang||(atur()?'':S.saya),n:'',ket:'',t:'sekali',tgl:h,hari:[dow(h)],mulai:h,tb:tgl(h).getDate()}};gambarDlg();$('f-nama').focus()},
   ubah(id){simpanCatat();const t=cari(id),p=polaKini(t),n=kini();M={j:'tugas',id,d:{untuk:untuk(t),n:t.n,ket:t.ket||'',t:p.t,tgl:p.t==='sekali'?p.tgl:n,hari:p.hari||[dow(n)],mulai:p.mulai||n,tb:p.t==='bulan'?p.tgl:tgl(n).getDate()}};gambarDlg()},
   pilihHari(v){const h=M.d.hari,i=+v;M.d.hari=h.includes(i)?h.filter(x=>x!==i):[...h,i];gambarDlg()},
   simpanTugas(){
     const f=M.d,nama=f.n.trim(),tb=+f.tb;
-    M.galat=!nama?'Nama tugasnya belum diisi.':f.t==='minggu'&&!f.hari.length?'Pilih minimal satu hari.':f.t==='bulan'&&!(Number.isInteger(tb)&&tb>=1&&tb<=31)?'Tanggalnya antara 1 dan 31.':(f.t==='sekali'&&!f.tgl)||(f.t==='dua'&&!f.mulai)?'Tanggalnya belum dipilih.':'';
+    M.galat=!f.untuk?'Pilih dulu tugasnya untuk siapa.':!nama?'Nama tugasnya belum diisi.':f.t==='minggu'&&!f.hari.length?'Pilih minimal satu hari.':f.t==='bulan'&&!(Number.isInteger(tb)&&tb>=1&&tb<=31)?'Tanggalnya antara 1 dan 31.':(f.t==='sekali'&&!f.tgl)||(f.t==='dua'&&!f.mulai)?'Tanggalnya belum dipilih.':'';
     if(M.galat)return gambarDlg();
     const pola={sekali:{t:'sekali',tgl:f.tgl},harian:{t:'harian'},minggu:{t:'minggu',hari:[...f.hari].sort()},dua:{t:'dua',mulai:f.mulai},bulan:{t:'bulan',tgl:tb}}[f.t];
     const id=M.id,k=id||'t'+skr().toString(36)+acak().slice(0,4),lama=id&&cari(id),dari=M.bahas;
