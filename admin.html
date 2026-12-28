@@ -1586,17 +1586,44 @@
     if (n===9) bukaToko();
   }
 
-  // ── PAGE 9: Toko (harga, diskon, voucher web sementara) ──
-  // Halamannya toko/atur.html, dibingkai seperti TDL di bawah ini.
+  // ── PAGE 9: Toko web ──
+  // Cuma laporan. Yang mengisi Dimas dan Ucil, di TDL menu Toko (TdlToko.gs).
   var TOKO_ALAMAT = 'https://nrnholding.github.io/revolt-web/toko/';
+  var TK = { d:null, bagian:'pesanan', galat:'', muat:false, waktu:0 };
   function bukaToko(){
-    var el = document.getElementById('tokoBody'); if (!el || el.firstChild) return;
-    if (/\/admin\.html$/.test(location.pathname)) {
-      el.innerHTML = '<iframe src="toko/atur.html" title="Atur toko" style="display:block;width:100%;height:calc(100vh - 150px);min-height:560px;border:1px solid #2a2a22;border-radius:12px;background:#F4F6F5"></iframe>' +
-        '<p style="margin-top:10px;font-size:12px;color:#8a8a80">Alamat web untuk pembeli: <a style="color:#e0912f" href="'+TOKO_ALAMAT+'" target="_blank" rel="noopener">'+TOKO_ALAMAT+'</a></p>';
-    } else {
-      el.innerHTML = '<div class="loading">Toko cuma bisa diatur dari hub yang ini: <a style="color:#e0912f" href="https://nrnholding.github.io/revolt-web/admin.html" target="_blank" rel="noopener">nrnholding.github.io/revolt-web</a></div>';
-    }
+    gambarToko();
+    if(TK.muat || Date.now()-TK.waktu < 3000) return;
+    TK.muat=true;
+    jsonp(WEB_APP_URL+'?page=admin&action=tokoLaporan&key='+encodeURIComponent(ADMIN_KEY), function(res){
+      TK.muat=false; TK.waktu=Date.now();
+      if(res && res.ok){ TK.d=res; TK.galat=''; } else TK.galat=(res&&res.error)||'Server tidak menjawab.';
+      gambarToko();
+    });
+  }
+  function tkTab(k){ TK.bagian=k; gambarToko(); }
+  function tkTgl_(s){ return s ? Number(s.slice(8,10))+' '+['Jan','Feb','Mar','Apr','Mei','Jun','Jul','Agu','Sep','Okt','Nov','Des'][Number(s.slice(5,7))-1]+' '+s.slice(0,4)+(s.length>10?' '+s.slice(11):'') : ''; }
+  function tkTabel_(judul, baris, kosong){
+    if(!baris.length) return '<div class="loading">'+kosong+'</div>';
+    return '<div class="table-scroll tall"><table class="rtable"><thead><tr>'+judul.map(function(j){ return '<th>'+j+'</th>'; }).join('')+'</tr></thead><tbody>'+
+      baris.map(function(b){ return '<tr>'+b.map(function(s,i){ return '<td data-label="'+judul[i]+'"'+(String(s||'').length<18?' style="white-space:nowrap"':'')+'>'+(i?esc(s||'-'):'<b>'+esc(s)+'</b>')+'</td>'; }).join('')+'</tr>'; }).join('')+'</tbody></table></div>';
+  }
+  function gambarToko(){
+    var el=document.getElementById('tokoBody'), d=TK.d; if(!el) return;
+    if(!d){ el.innerHTML='<div class="loading">'+(TK.galat?esc(TK.galat)+' <button class="cbtn" onclick="bukaToko()">Coba lagi</button>':'Memuat laporan toko…')+'</div>'; return; }
+    var baru=d.pesanan.filter(function(p){ return p.st==='Baru'; }).length, isi='';
+    if(TK.bagian==='pesanan') isi=tkTabel_(['Nomor','Masuk','Isi','Total','Ongkir','Voucher','Status','Diubah'], d.pesanan.map(function(p){
+        return [p.id, tkTgl_(p.tgl+' '+p.jam), p.x, p.t==='Rp 0'?'Dihitung nanti':p.t, p.ko, p.v, p.st, p.o?p.o+', '+tkTgl_(p.w):'']; }), 'Belum ada pesanan dari web dalam 90 hari terakhir.');
+    else if(TK.bagian==='katalog') isi=tkTabel_(['Produk','Kelompok','Harga normal','Diskon','Di web','Status','Diubah'], d.produk.map(function(p){
+        return [p.n, p.k, rp(p.harga), String(p.diskon||'').replace(/^diskon /i,''), p.st==='Disembunyikan'?'Tidak tampil':rp(p.promo||p.harga), p.st+(p.habis&&p.st==='Dijual'?', semua ukuran habis':'')+(p.foto?'':', belum ada foto'), p.o?p.o+', '+tkTgl_(p.w):'']; }), 'Katalognya masih isi bawaan. Muncul di sini sesudah menu Toko di TDL dibuka sekali.');
+    else if(TK.bagian==='promo') isi=
+        '<div class="section-title">Pengumuman web</div><div style="font-size:13px">'+(d.umum.id?esc(d.umum.id)+' <span style="color:#888">('+(!d.umum.aktif?'tidak tampil':d.umum.sampai&&d.umum.sampai<d.tgl?'sudah lewat '+tkTgl_(d.umum.sampai):'tampil'+(d.umum.sampai?' sampai '+tkTgl_(d.umum.sampai):''))+')</span>':'Tidak ada.')+'</div>'+
+        '<div class="section-title">Voucher</div>'+tkTabel_(['Kode','Potongan','Paling banyak','Belanja minimal','Berlaku','Keadaan','Catatan'], d.voucher.map(function(v){
+          return [v.kode, v.potong, v.maks?rp(v.maks):'', v.min?rp(v.min):'', (v.dari?'dari '+tkTgl_(v.dari)+' ':'')+(v.sampai?'sampai '+tkTgl_(v.sampai):'')||'Tanpa batas', !v.aktif?'Mati':v.sampai&&v.sampai<d.tgl?'Sudah lewat':v.dari&&v.dari>d.tgl?'Belum mulai':'Menyala', v.catatan]; }), 'Belum ada voucher.');
+    else isi=tkTabel_(['Nama','Perubahan','Bagian','Oleh','Waktu'], d.log.map(function(l){ return [l.n, l.x, l.b, l.o, tkTgl_(l.w)]; }), 'Belum ada perubahan.');
+    el.innerHTML='<div class="subtabs">'+[['pesanan','Pesanan'+(baru?' ('+baru+' baru)':'')],['katalog','Katalog ('+d.produk.length+')'],['promo','Promo'],['log','Perubahan terakhir']].map(function(t){
+        return '<button class="stab'+(TK.bagian===t[0]?' active':'')+'" onclick="tkTab(\''+t[0]+'\')">'+t[1]+'</button>'; }).join('')+'</div>'+
+      '<div style="color:#888;font-size:11px;margin:2px 0 8px">Diisi dari TDL, menu Toko. Ongkir ke '+d.kota+' kota juga diatur di sana. Alamat web untuk pembeli: <a class="link" href="'+TOKO_ALAMAT+'" target="_blank" rel="noopener">'+TOKO_ALAMAT+'</a>'+
+      (TK.galat?'<br>Belum bisa disegarkan: '+esc(TK.galat):'')+'</div>'+isi;
   }
 
   // ── PAGE 8: TDL Revolt ──

@@ -6,7 +6,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self';style-src 'self' 'unsafe-inline';img-src 'self' data: blob:;connect-src 'self' https://script.google.com https://script.googleusercontent.com;object-src 'none';base-uri 'none';form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self';style-src 'self' 'unsafe-inline';img-src 'self' data: blob: https://drive.google.com https://*.googleusercontent.com;connect-src 'self' https://script.google.com https://script.googleusercontent.com;object-src 'none';base-uri 'none';form-action 'none'">
 <meta name="theme-color" content="#000000">
 <meta name="apple-mobile-web-app-title" content="TDL Revolt">
 <link rel="manifest" href="manifest.webmanifest">
@@ -207,7 +207,7 @@ dialog::backdrop{background:#000a}
 
 /* stok */
 .stk{padding-block:20px 28px;display:grid;gap:14px}
-#cari-stok{width:100%;max-width:560px;min-height:48px;padding:11px 16px;background:var(--naik);border:1.5px solid var(--ink);border-radius:999px}
+.cari{width:100%;max-width:560px;min-height:48px;padding:11px 16px;background:var(--naik);border:1.5px solid var(--ink);border-radius:999px}
 .stok .hg{color:var(--ink);font-weight:600}
 .jml{flex:none;font-size:30px;font-weight:300;line-height:1.1;text-align:end;font-variant-numeric:tabular-nums}
 .jml small{display:block;font-size:13px;font-weight:500;color:var(--redup)}
@@ -219,6 +219,26 @@ dialog::backdrop{background:#000a}
 .vr .minus{color:var(--merah-teks);font-weight:600}
 .dl .vr input{text-align:center;font-size:18px;padding-inline:6px}
 .riw small{display:block}
+
+/* toko web */
+.stk .kolom{padding-block:0}
+.buka .hg{color:var(--ink);font-weight:600}
+.buka s{color:var(--redup);font-weight:500;margin-left:4px}
+.daftar>li:has(>.mini){align-items:center}
+.mini{flex:none;width:60px;height:60px;border-radius:10px;object-fit:cover;background:var(--garis)}
+.lewat .mini{opacity:.55}
+.ubin{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+.ubin li{display:grid;gap:4px;align-content:start;font-size:13px;line-height:1.3;font-weight:500;overflow-wrap:anywhere}
+.ubin img,.ubin .mini{width:100%;height:auto;aspect-ratio:1;object-fit:cover;border-radius:10px;background:var(--garis)}
+.dl .ubin .taut{justify-self:center}
+.tiga-k{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;align-items:end}
+.ukr{display:grid;grid-template-columns:1fr 1.3fr auto auto;gap:8px;align-items:end}
+.ukr .cip button{min-height:48px;padding:0 12px}
+.foto .rona{font-weight:500;gap:8px;cursor:default}
+.dl .foto .rona input{position:static;opacity:1;width:48px;min-height:44px;height:44px;padding:4px;cursor:pointer}
+.contoh-u{background:#000;color:#fff;text-align:center;padding:11px 14px;border-radius:10px;font-size:15px;overflow-wrap:anywhere}
+@media(max-width:480px){.bagian.lima{justify-content:space-between;gap:4px 6px;font-size:14.5px}}
+@media(max-width:350px){.bagian.lima{font-size:13px}}
 
 /* pengingat */
 .buka .ing{color:var(--ink);font-weight:600;margin-top:3px}
@@ -382,7 +402,7 @@ a.tb{display:inline-flex;align-items:center;justify-content:center;text-decorati
   .kolom.k2{grid-template-columns:minmax(0,1.9fr) minmax(0,1fr);gap:44px}
   .kolom.k3{grid-template-columns:minmax(0,1fr) minmax(0,1.5fr)}
   .kolom.k1{grid-template-columns:minmax(0,1fr)}
-  .stok{display:grid;grid-template-columns:1fr 1fr;column-gap:64px}
+  .stok,.kota{display:grid;grid-template-columns:1fr 1fr;column-gap:64px}
   .stk{padding-block:32px}
   .kolom.k-order{grid-template-columns:1fr 1fr;gap:36px 64px;align-items:start}
   .kal button{min-height:104px;align-items:stretch;padding:6px 8px}

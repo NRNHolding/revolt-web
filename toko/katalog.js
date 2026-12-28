@@ -1,4 +1,4 @@
-/* Isi bawaan katalog Revolt Industry. Harga, diskon, dan produk yang berlaku diatur di Revolt Hub, tab Toko;
+/* Isi bawaan katalog Revolt Industry. Harga, diskon, dan produk yang berlaku diatur di TDL, menu Toko;
    daftar produk di sini cuma dipakai kalau hub tidak bisa dihubungi. */
 // w: [Inggris, Indonesia, warna bulatan, foto]   a: warna yang tampil pertama
 // uj: arti angka ukurannya (t = lingkar telapak, p = panjang sabuk)   uk: [ukuran, cm]   g: berat paket (gram)   d: dus (cm)
