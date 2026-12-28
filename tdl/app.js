@@ -80,6 +80,11 @@ const kelas=o=>o.d.s?'ok':o.d.lewat?'lewat':o.h<kini()?'telat':'';
 
 /* ── order custom: step di hub berasal dari kartunya, logbook diisi di sini ── */
 const STEP=['Order Received','Proses Desain','Approval Desain','Produksi','Review Customer','Quality Check','Shipped'];
+/* List Trello di tiap step, kuncinya sama dengan di Tdl.gs. */
+const LISTNYA={'Order Received':{TIMO:'TIMO',ADMIN_REQ:'Administration - REQ DEADLINE'},'Proses Desain':{DESIGN_REQ:'Design Request',GOING_DESIGN:'On Going Design'},
+  'Approval Desain':{DESIGN_PREVIEW:'Design Preview Done'},'Produksi':{DEADLINE_FINAL:'DeadLine Final Request',READY_BRIEF:'Ready To Brief',PROCESS_PROD:'Process to Production'},
+  'Review Customer':{ON_REVIEW:'ON REVIEW CUSTOMER'},'Quality Check':{PROD_DONE_QC:'Production - Done (QC)'},'Shipped':{SHIPPED:'Shipped'}};
+const namaList=l=>Object.values(LISTNYA).find(x=>x[l])?.[l]||'';
 const KABAR=['Customer','Vendor','Desain','Toko'],DIAM=3;                    // hari tanpa catatan sebelum ditagih
 const order=()=>S.order||[];
 const cariOrder=id=>order().find(o=>o.id===id);
@@ -127,7 +132,7 @@ function terapkan(x){
   }
   if(x.j==='log'){
     const o=cariOrder(x.v.id);
-    if(o&&!o.log.some(l=>l.id===x.k)){const {id,...v}=x.v;o.log.push({...v,id:x.k,o:saya,tgl:fTgl.format(x.w),jam:fJam.format(x.w).replace(':','.')})}
+    if(o&&!o.log.some(l=>l.id===x.k)){const {id,...v}=x.v;if(v.l)o.st=x.v.k;o.log.push({...v,id:x.k,o:saya,tgl:fTgl.format(x.w),jam:fJam.format(x.w).replace(':','.')})}
     return;
   }
   if(x.j==='logHapus'){
@@ -184,7 +189,8 @@ async function sinkron(){
     if(!r.sama){const {hasil,ok,...data}=r;pakaiData(data);berubah=true}
     if(op.length){
       ANTRE=ANTRE.filter(x=>!op.some(y=>y.id===x.id));simpanAntre();
-      const g=(r.hasil||[]).find(h=>h.error);if(g)kabar('Tidak tersimpan. '+g.error);
+      if(op.some(x=>x.v?.l))Object.values(JEJAK).forEach(x=>x.w=0);
+      const g=(r.hasil||[]).find(h=>h.error||h.info);if(g)kabar(g.error?'Tidak tersimpan. '+g.error:g.info,0,1);
     }
   }else if(r?.keluar){keluarkan(HUB?'Kunci hub tidak diterima. Muat ulang hub-nya.':'PIN sudah diganti atau sesinya habis. Masukkan PIN lagi.');return}
   else PUTUS=Math.min(PUTUS+1,5);
@@ -212,6 +218,7 @@ function ubah(teks,ops,balik,tahan){
   ANTRE.push(...ops);simpanAntre();susun();semuanya();
   if(teks)kabar(teks,balik&&(()=>{
     if(ops.every(x=>!TERKIRIM.has(x.id)))ANTRE=ANTRE.filter(x=>!ops.some(y=>y.id===x.id));
+    else if(balik===1)return kabar('Sudah terlanjur terkirim. Pindahkan lagi dari logbook-nya');
     else ANTRE.push(...siapkan(balik));
     simpanAntre();susun();semuanya();sinkron();
   }));
@@ -366,25 +373,31 @@ function kontenHub(o){
 }
 /* Perpindahan step yang sudah tercatat di hub, ditampilkan bersama catatan kita. */
 async function muatJejak(o){
-  const k=o.id+'|'+o.st;if(JEJAK[k])return;
-  JEJAK[k]=[];
+  const k=o.id+'|'+o.st,ada=JEJAK[k];if(ada&&skr()-ada.w<6e4)return;
+  JEJAK[k]={jejak:[],list:'',...ada,w:skr()};
   const r=await api({a:'jejak',k:o.id});
-  if(r?.ok&&Array.isArray(r.jejak))JEJAK[k]=r.jejak;else delete JEJAK[k];
-  if(S&&r?.ok&&r.jejak.length&&M?.j==='order'&&M.k===o.id)segarkan();
+  if(r?.ok&&Array.isArray(r.jejak))JEJAK[k]={...r,w:skr()};
+  if(S&&r?.ok&&M?.j==='order'&&M.k===o.id)segarkan();
 }
+/* Pilihan untuk kartunya: list di step yang dipilih, kecuali tempatnya sekarang. */
+const tujuan=(o,ke)=>Object.keys(LISTNYA[ke]).filter(l=>l!==(JEJAK[o.id+'|'+o.st]?.list||(Object.keys(LISTNYA[o.st]).length===1&&Object.keys(LISTNYA[o.st])[0])));
 const arah=l=>l.d&&l.d!==l.k?`${e(l.d)} <i aria-label="ke">&#8594;</i> ${e(l.k)}`:e(l.k);
 function dlgOrder(o){
   const f=M.d,p=posisi(o),i=STEP.indexOf(p),pilih=(id,k,t)=>`<label for="${id}">${t}<select id="${id}" data-f="${k}">${STEP.map(s=>`<option ${s===f[k]?'selected':''}>${s}</option>`).join('')}</select></label>`;
-  const riw=[...o.log,...(JEJAK[o.id+'|'+o.st]||[]).map(x=>({...x,hub:1}))].sort((a,b)=>a.tgl+a.jam<b.tgl+b.jam?1:-1);
+  const jj=JEJAK[o.id+'|'+o.st],tj=tujuan(o,f.k);
+  if(!tj.includes(f.l))f.l='';
+  // Perpindahan yang dibuat dari sini sudah punya catatannya sendiri.
+  const riw=[...o.log,...(jj?.jejak||[]).filter(x=>!o.log.some(l=>l.l&&l.d===x.d&&l.k===x.k&&l.tgl===x.tgl)).map(x=>({...x,hub:1}))].sort((a,b)=>a.tgl+a.jam<b.tgl+b.jam?-1:a.tgl+a.jam>b.tgl+b.jam?1:0).reverse();
   muatJejak(o);
   return `<div class="dl"><header><div><h2 id="dj">${e(o.n||o.id)}</h2><p>${e(isiOrder(o))}. ${e(o.id)}. ${e(dueOrder(o))}</p></div>${tutupBtn}</header>
     <div class="lb"><div class="rel" aria-hidden="true">${STEP.map((s,j)=>`<i class="${j<=i?'ya':''}"></i>`).join('')}</div><span>${p}, step ${i+1} dari ${STEP.length}</span>${p!==o.st?`<small>Kartunya di hub masih di ${o.st}.</small>`:''}</div>
     <div class="dua">${pilih('f-dari','d','Dari step')}${pilih('f-ke','k','Sekarang di step')}</div>
+    ${tj.length?`<label for="f-list">Kartu di hub<select id="f-list" data-f="l"><option value="">${f.k===o.st?`Tetap di ${e(jj?.list?namaList(jj.list):o.st)}`:`Biarkan di ${e(o.st)}`}</option>${tj.map(l=>`<option value="${l}" ${f.l===l?'selected':''}>Pindah ke ${e(namaList(l))}</option>`).join('')}</select>${f.l?`<small>Kartu Trello ikut pindah. Kalau vendornya Radja, channel Discord-nya dapat kabar.${f.l==='SHIPPED'?' Order ini lalu keluar dari daftar.':''}</small>`:''}</label>`:''}
     <div class="lb">Kabar dari<div class="cip">${KABAR.map(s=>`<button data-a="kabarDari" data-v="${s}" aria-pressed="${f.s===s}">${s}</button>`).join('')}</div></div>
     <label for="f-sudah">Sudah apa<textarea id="f-sudah" data-f="x" maxlength="1000" placeholder="Misalnya preview kedua sudah dikirim, tunggu jawaban customer">${e(f.x)}</textarea></label>
     ${M.galat?`<p class="galat" role="alert">${e(M.galat)}</p>`:''}
     <div class="aksi"><button class="tb utama" data-a="simpanLog">Simpan ke logbook</button></div>
-    <div class="lb">Logbook${riw.length?`<ul class="log">${riw.map(l=>`<li class="${l.hub?'hub':''}"><b>${arah(l)}</b>${l.x?`<p>${e(l.x)}</p>`:''}<span>${panjang(l.tgl)} ${e(l.jam)}, ${l.hub?(l.d?'pindah di hub':'order dibuat'):e(nm(l.o))+(l.s?`, kabar dari ${e(l.s)}`:'')}</span>${!l.hub&&(atur()||l.o===S.saya)?`<button class="taut" data-a="hapusLog" data-v="${e(l.id)}">Hapus</button>`:''}</li>`).join('')}</ul>`:'<small>Belum ada catatan.</small>'}</div></div>`;
+    <div class="lb">Logbook${riw.length?`<ul class="log">${riw.map(l=>`<li class="${l.hub?'hub':''}"><b>${arah(l)}</b>${l.x?`<p>${e(l.x)}</p>`:''}<span>${panjang(l.tgl)} ${e(l.jam)}, ${l.hub?(l.d?'pindah di hub':'order dibuat'):e(nm(l.o))+(l.s?`, kabar dari ${e(l.s)}`:'')+(l.l?`, kartu pindah ke ${e(namaList(l.l))}`:'')}</span>${!l.hub&&(atur()||l.o===S.saya)?`<button class="taut" data-a="hapusLog" data-v="${e(l.id)}">Hapus</button>`:''}</li>`).join('')}</ul>`:'<small>Belum ada catatan.</small>'}</div></div>`;
 }
 function gambarDlg(){
   const d=$('dlg');
@@ -430,9 +443,9 @@ function segarkan(){
   if(!(ketik&&f.closest('main')))gambar();
   if(M&&!(ketik&&f.closest('dialog'))&&M.j!=='tugas')gambarDlg();
 }
-function kabar(t,f){
+function kabar(t,f,lama){
   clearTimeout(wRoti);batal=f;$('roti').innerHTML=`<span>${e(t)}</span>${f?'<button data-a="batal">Batalkan</button>':'<i></i>'}`;
-  wRoti=setTimeout(()=>{$('roti').innerHTML='';batal=null},6000);
+  wRoti=setTimeout(()=>{$('roti').innerHTML='';batal=null},lama?14000:6000);
 }
 function simpanCatat(){
   if(M?.j!=='detail'||M.cat==null)return;
@@ -457,13 +470,15 @@ const AKSI={
   lewati(k){const o=satu(k),l=!!o.d.lewat;ubah(l?`${o.t.n} tidak jadi libur`:`${o.t.n} diliburkan`,[{j:'lewati',k,v:!l}],[{j:'lewati',k,v:l}])},
   detail(k){M={j:'detail',k};gambarDlg()},
   /* Yang sudah diketik tetap ada kalau jendelanya tertutup sebelum disimpan. */
-  order(id){const o=cariOrder(id);if(!o)return;const p=posisi(o);if(!DRAF[id]?.x)DRAF[id]={d:p,k:p,s:'',x:''};M={j:'order',k:id,d:DRAF[id]};gambarDlg();$('dlg').scrollTop=0},
+  order(id){const o=cariOrder(id);if(!o)return;const p=posisi(o);if(!DRAF[id]?.x)DRAF[id]={d:p,k:p,s:'',x:'',l:''};M={j:'order',k:id,d:DRAF[id]};gambarDlg();$('dlg').scrollTop=0},
   kabarDari(v){M.d.s=M.d.s===v?'':v;gambarDlg();$('dlg').querySelector(`[data-a=kabarDari][data-v="${v}"]`).focus()},
   simpanLog(){
     const o=cariOrder(M.k),f=M.d,x=f.x.trim(),k='l'+skr().toString(36)+acak();
     if(!x){M.galat='Isi dulu sudah apa.';gambarDlg();$('f-sudah').focus();return}
     delete DRAF[M.k];M=null;
-    ubah(`Logbook ${o.n||o.id} tersimpan`,[{j:'log',k,v:{id:o.id,d:f.d,k:f.k,s:f.s,x,h:o.st}}],[{j:'logHapus',k}]);
+    const v={id:o.id,d:f.d,k:f.k,s:f.s,x,h:o.st};
+    if(f.l)ubah(`${o.n||o.id} pindah ke ${namaList(f.l)}`,[{j:'log',k,v:{...v,l:f.l}}],1,1);
+    else ubah(`Logbook ${o.n||o.id} tersimpan`,[{j:'log',k,v}],[{j:'logHapus',k}]);
   },
   hapusLog(k){const o=cariOrder(M.k),l=o.log.find(x=>x.id===k);if(!l)return;
     ubah('Catatan dihapus',[{j:'logHapus',k}],[{j:'logHapus',k,v:false,salinan:{order:o.id,log:salin(l)}}],1)},
@@ -532,6 +547,9 @@ $('dlg').addEventListener('input',ev=>{
 });
 $('dlg').addEventListener('change',async ev=>{
   const i=ev.target;
+  /* Step di hub ikut step yang dipilih, kecuali kartunya sengaja dibiarkan. */
+  if(i.id==='f-ke'){const o=cariOrder(M.k);M.d.l=i.value===o.st?'':tujuan(o,i.value)[0]||''}
+  if(['f-ke','f-list'].includes(i.id)){gambarDlg();$(i.id).focus()}
   if(i.id==='f-pola'||i.id==='f-mulai'&&i.value){gambarDlg();$(i.id).focus()}
   if(i.id==='f-cat')simpanCatat();
   if(i.id==='f-geser'&&i.value){const k=M.k,ke=i.value,o=satu(k);if(ke===o.h)return;

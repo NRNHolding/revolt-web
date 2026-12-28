@@ -5980,6 +5980,7 @@
     });
     document.getElementById('kartuModal').classList.add('show');
     muatDokKartu(orderId);
+    muatLogKartu(orderId);
   }
   function tutupKartu(){ document.getElementById('kartuModal').classList.remove('show'); }
 
@@ -6068,6 +6069,9 @@
          menghubungi, mengunggah foto, membuka riwayat dan tautan. */
       '<div class="kh" style="margin-top:16px">Checklist order</div>'+
       '<div id="kartuCek">'+ isiChecklist(o) +'</div>'+
+
+      '<div class="kh" style="margin-top:16px">Logbook</div>'+
+      '<div id="kartuLog"><div class="kkosong">Memuat…</div></div>'+
 
       /* Yang tersisa di sini dokumen yang tidak terikat satu langkah:
          penawaran dikirim sebelum ordernya jadi, sheet dan PO menyusul
@@ -6224,6 +6228,24 @@
 
   /* Dokumen diambil terpisah supaya rinciannya langsung terbuka, tidak
      menunggu server. Gagal ambil bukan alasan menutup seluruh panelnya. */
+  /* Catatan yang ditulis Dimas dan Ucil di app TDL. Menulisnya dari tab TDL. */
+  function muatLogKartu(orderId){
+    jsonp(WEB_APP_URL+'?page=admin&action=tdlLog&key='+encodeURIComponent(ADMIN_KEY)+
+          '&id='+encodeURIComponent(orderId)+'&_='+Date.now(),
+      function(res){
+        var el=document.getElementById('kartuLog');
+        if(!el || KARTU_ID!==orderId) return;
+        if(!res || !res.ok){ el.innerHTML='<div class="kkosong">Gagal memuat logbook.</div>'; return; }
+        var L=res.isi||[];
+        el.innerHTML = L.length ? L.map(function(x){
+          var t=String(x.tgl).split('-');
+          return '<div class="kbayar"><div><b>'+(x.d!==x.k?esc(x.d)+' → ':'')+esc(x.k)+'</b>'+
+                 '<div style="white-space:pre-line;overflow-wrap:anywhere">'+esc(x.x)+'</div>'+
+                 '<div class="ksub">'+esc(t[2]+'/'+t[1]+'/'+t[0].slice(2)+' '+x.jam+' · '+x.o+(x.s?' · kabar dari '+x.s:'')+(x.l?' · kartu dipindah ke '+x.l:''))+'</div></div></div>';
+        }).join('') : '<div class="kkosong">Belum ada catatan. Diisi dari tab TDL, bagian Order.</div>';
+      });
+  }
+
   function muatDokKartu(orderId){
     jsonp(WEB_APP_URL+'?page=admin&action=dokList&key='+encodeURIComponent(ADMIN_KEY)+
           '&id='+encodeURIComponent(orderId)+'&_='+Date.now(),
