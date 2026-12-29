@@ -240,6 +240,14 @@ dialog::backdrop{background:#000a}
 @media(max-width:480px){.bagian.lima{justify-content:space-between;gap:4px 6px;font-size:14.5px}}
 @media(max-width:350px){.bagian.lima{font-size:13px}}
 
+/* uang dan dokumen order */
+.kv{display:block;width:100%;background:#fff;border:1px solid var(--garis);border-radius:10px}
+.dl .riw.dok .taut{display:block;text-decoration:none;text-align:start;flex:1}
+.riw.dok b{font-weight:600;display:block}
+.riw.dok .taut b{text-decoration:underline;text-underline-offset:3px}
+.riw.dok span{white-space:nowrap}
+.dl .f-due .dua{align-items:end}
+
 /* pengingat */
 .buka .ing{color:var(--ink);font-weight:600;margin-top:3px}
 .diingat .st{color:var(--merah-teks);font-weight:600}
@@ -437,6 +445,7 @@ a.tb{display:inline-flex;align-items:center;justify-content:center;text-decorati
 <div id="roti" role="status"></div>
 <dialog id="dlg" aria-labelledby="dj"></dialog>
 <noscript>Halaman ini butuh JavaScript.</noscript>
+<script src="dokumen.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

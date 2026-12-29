@@ -58,8 +58,7 @@
     .table-scroll { overflow: auto; border: 1px solid #242420; border-radius: 10px; }
     .table-scroll.tall { max-height: 68vh; }
     .wrap tbody tr:hover { background: #191914; }
-    .wrap .edit { cursor: text; }
-    .wrap .edit:focus { outline: 1px solid #e0912f; background: #191914; }
+
     .wrap td .cbtn { padding: 2px 6px; margin: 1px 0; }
     .wrap .mini td, .wrap .mini th { padding: 6px 8px; }
 
@@ -119,8 +118,7 @@
     .kpisah { width: 1px; height: 20px; background: #3a3a2e; margin: 0 3px; flex: none; }
     .kperingatan { background: #241d12; border: 1px solid #6b4d1f; border-radius: 8px;
       padding: 9px 11px; font-size: 12px; color: #e8c88a; line-height: 1.6; }
-    .kform { display: grid; grid-template-columns: 108px 1fr; gap: 6px 9px; align-items: center; }
-    .kform label { color: #9a9a8e; font-size: 11.5px; }
+
     @media (max-width:640px){ .kgrid { grid-template-columns: 1fr; } #kartuModal { padding: 8px; } }
 
     /* Papan per fase. Kolomnya digulir menyamping karena tujuh fase tidak
@@ -144,19 +142,11 @@
     .cbtn.aktif { border-color:#e0912f; color:#e0912f; background:#241d12; }
     @media (max-width:640px){ .pipa-kol { flex:0 0 82vw; } }
 
-    #invModal { position: fixed; inset: 0; background: rgba(0,0,0,0.85); z-index: 200; display: none; overflow: auto; padding: 20px; }
-    #invModal.show { display: block; }
-    .inv-wrap { max-width: 860px; margin: 0 auto; }
     .inv-bar { display: flex; gap: 8px; justify-content: flex-end; margin-bottom: 12px; }
     .inv-bar button { padding: 9px 16px; border: none; border-radius: 8px; font-weight: 700; font-size: 13px; cursor: pointer; }
     .inv-dl { background: #e0912f; color: #141414; }
     .inv-save { background: #16a34a; color: #fff; }
     .inv-cls { background: #333; color: #fff; }
-    #invPaper { background: #fff; color: #111; width: 820px; margin: 0 auto; padding: 40px 44px; font-family: Arial, Helvetica, sans-serif; }
-    #invPaper .ed { border-bottom: 1px dashed #bbb; min-width: 30px; display: inline-block; outline: none; }
-    #invPaper .ed:focus { background: #fff7ec; }
-    #invPaper td[contenteditable]:focus, #invPaper span[contenteditable]:focus { background: #fff7ec; outline: 1px solid #e0912f; }
-    #invPaper.exporting .inv-x { display: none !important; }
 
     /* ── Custom Sheet ── */
     #sheetModal { position: fixed; inset: 0; background: rgba(0,0,0,0.85); z-index: 200; display: none; overflow: auto; padding: 20px; }
@@ -445,11 +435,11 @@
       table.rtable td[colspan] { display: block; text-align: left; }
       table.rtable td[colspan]::before { content: ''; }
       /* Modal & dokumen: bar tombol lengket + kertas bisa digeser */
-      #invModal, #poModal, #sheetModal, #tlModal { padding: 8px; }
+      #poModal, #sheetModal, #tlModal { padding: 8px; }
       .inv-bar { position: sticky; top: 0; background: #12120f; padding: 7px 4px; z-index: 6; border-radius: 8px; }
       .inv-bar button { padding: 9px 11px; font-size: 12px; }
-      .inv-wrap, #poModal > div, #sheetModal > div, .tl-wrap { max-width: 100% !important; }
-      #invPaper, #poPaper, #sheetPaper { transform-origin: top left; }
+      #poModal > div, #sheetModal > div, .tl-wrap { max-width: 100% !important; }
+      #poPaper, #sheetPaper { transform-origin: top left; }
       .eval-report { padding: 14px 12px; }
       .ev-kpis { grid-template-columns: repeat(2, 1fr); }
       /* hint geser horizontal utk tabel lebar */
@@ -590,7 +580,7 @@
 
   /* ── Library PDF dimuat saat dibutuhkan ──
 
-     html2canvas dan jsPDF cuma dipakai waktu menerbitkan invoice, PO, custom
+     html2canvas dan jsPDF cuma dipakai waktu menerbitkan PO, custom
      sheet, dan PDF evaluasi. Dulu dua-duanya ada di <head> dan menahan
      tampilan: 133 KB terkompresi (±550 KB setelah dibuka) yang harus diunduh
      dan diurai sebelum dashboard muncul. Di HP itu terasa sebagai layar kosong
@@ -861,14 +851,10 @@
     }
     if (dok === 'po') return '<button class="cbtn" style="border-color:#e0912f;color:#e0912f" '+
         'data-id="'+esc(o.orderId)+'" onclick="ckPO(this)">PO</button>';
-    if (!dok) return '';
-    var nama = { dp: 'Invoice DP', lunas: 'Invoice Pelunasan', kwt: 'Cash Receipt', quo: 'Quotation' }[dok] || dok;
-    return '<button class="cbtn" style="border-color:#b5762e;color:#e0a256" data-id="'+esc(o.orderId)+'" '+
-      'data-t="'+dok+'" onclick="ckDok(this)">'+nama+'</button>';
+    return '';   // invoice, kwitansi, dan penawaran terbit dari TDL
   }
   function ckSheet(b){ openSheet(b.getAttribute('data-id')); }
   function ckPO(b){ openPO(b.getAttribute('data-id')); }
-  function ckDok(b){ openInvoice(b.getAttribute('data-id'), b.getAttribute('data-t')); }
 
   /* Massal dikenali dari awalan judul kartunya, sama seperti yang dipakai bot
      Discord: Prototype dan Mass masuk wholesale, Custom dan Repair tidak.
@@ -1691,62 +1677,34 @@
 
     return '<div class="section-title">Database Customer ('+list.length+')</div>' +
       '<div class="kpis">' + kpiCard('Total Customer', list.length) + kpiCard('Total Nilai Order', rp(grand), 'accent') + '</div>' +
-      '<div class="toolbar"><input id="qcust" placeholder="Cari nama / phone / email…" oninput="filterCust()"><span style="color:#888;font-size:11px">Klik sel Nama/Phone/Email/Alamat/Lahir untuk edit · “Pembelian” untuk lihat riwayat order</span></div>' +
+      '<div class="toolbar"><input id="qcust" placeholder="Cari nama / phone / email…" oninput="filterCust()"><span style="color:#888;font-size:11px">Kontak diubah dari TDL, menu Order · “Pembelian” untuk lihat riwayat order</span></div>' +
       '<div class="table-scroll tall"><table id="custtable" class="rtable"><thead><tr>' +
         '<th class="sortable" onclick="sortT(this,0)">Nama</th><th>Kontak</th><th>Ulang Tahun</th><th>Alamat</th>' +
         '<th class="num sortable" onclick="sortT(this,4)">#Order</th><th class="num sortable" onclick="sortT(this,5)">Total Belanja</th><th>Pembelian</th>' +
       '</tr></thead><tbody>' + custRows(list) + '</tbody></table></div>';
   }
-  // sel editable customer → simpan ke inquiry (atau buat baris kontak baru bila belum ada)
-  function ce(idx, field, val, c, extra){
-    return '<span class="custedit edit" contenteditable="true" data-idx="'+idx+'" data-field="'+field+'"'+
-      ' data-id="'+esc(c.inqId||'')+'" data-phone="'+esc(c.phone||'')+'" data-name="'+esc(c.name||'')+'"'+
-      ' data-orig="'+esc(val||'')+'" onblur="saveCust(this)"'+(extra||'')+'>'+esc(val||'')+'</span>';
-  }
   function custRows(list){
     if(!list.length) return '<tr data-no-sort="1"><td colspan="7" style="text-align:center;color:#888">Belum ada customer.</td></tr>';
     return list.map(function(c,idx){
       var wa=String(c.phone||'').replace(/[^0-9]/g,'');
-      var kontak = ce(idx,'phone',c.phone,c,' data-ph2="1"') + (wa?' '+waAnchor(c.phone,'wa'):'') +
-        '<br><span style="color:#999;font-size:11px">' + ce(idx,'email',c.email,c) + '</span>';
+      var kontak = esc(c.phone||'') + (wa?' '+waAnchor(c.phone,'wa'):'') +
+        '<br><span style="color:#999;font-size:11px">' + esc(c.email||'') + '</span>';
       var search=(c.name+' '+c.phone+' '+c.email).toLowerCase();
       var pur='<table class="ev-t" style="margin-top:4px"><thead><tr style="color:#888"><td>Order</td><td>Produk</td><td class="num">Nilai</td><td>Tanggal</td><td>Status</td></tr></thead><tbody>'+
         c.purchases.sort(function(a,b){return (a.done?0:1)-(b.done?0:1);}).map(function(p){
           return '<tr><td><b>'+esc(p.orderId)+'</b></td><td>'+esc(p.product)+'</td><td class="num">'+rp(p.value)+'</td><td>'+esc(p.date||'-')+'</td><td>'+(p.done?'<span style="color:#16a34a">Selesai</span>':esc(p.status))+'</td></tr>';
         }).join('')+'</tbody></table>';
       return '<tr data-s="'+esc(search)+'">'+
-          '<td data-v="'+esc(c.name)+'">'+ce(idx,'nama',c.name,c,' style="font-weight:700;color:#e0912f"')+'</td>'+
+          '<td data-v="'+esc(c.name)+'">'+'<b style="color:#e0912f">'+esc(c.name)+'</b>'+'</td>'+
           '<td>'+kontak+'</td>'+
-          '<td>'+ce(idx,'dob',c.dob,c,' title="dd/mm/yyyy"')+'</td>'+
-          '<td style="max-width:200px">'+ce(idx,'address',c.address,c)+'</td>'+
+          '<td>'+esc(c.dob||'')+'</td>'+
+          '<td style="max-width:200px">'+esc(c.address||'')+'</td>'+
           '<td class="num" data-v="'+(c.active+c.done)+'">'+(c.active+c.done)+'<div style="font-size:9px;color:#999">'+c.active+' aktif · '+c.done+' selesai</div></td>'+
           '<td class="num" data-v="'+c.total+'">'+rp(c.total)+'</td>'+
           '<td><button class="cbtn" onclick="toggleCust('+idx+',this)">Pembelian ('+c.purchases.length+')</button></td>'+
         '</tr>'+
         '<tr id="cust-det-'+idx+'" style="display:none"><td colspan="7" style="background:#151510">'+pur+'</td></tr>';
     }).join('');
-  }
-  // Simpan editan sel customer. Ada inqId → update inquiry; belum ada → buat/temukan kontak by HP.
-  function saveCust(el){
-    var v=el.textContent.trim();
-    if(el.getAttribute('data-orig')===v) return;
-    el.setAttribute('data-orig',v);
-    var field=el.getAttribute('data-field'), id=el.getAttribute('data-id');
-    el.style.outline='1px solid #e0912f';
-    function done(res){
-      var ok=res&&res.ok;
-      el.style.outline= ok ? '1px solid #16a34a' : '1px solid #cc3333';
-      setTimeout(function(){ el.style.outline=''; }, 900);
-      if(ok && res.id && !id){   // baris kontak baru dibuat → semua sel customer ini pakai id itu
-        var idx=el.getAttribute('data-idx');
-        document.querySelectorAll('.custedit[data-idx="'+idx+'"]').forEach(function(x){ x.setAttribute('data-id',res.id); });
-      }
-    }
-    if(id){
-      jsonp(WEB_APP_URL+'?page=admin&action=updateInquiry&id='+encodeURIComponent(id)+'&field='+encodeURIComponent(field)+'&value='+encodeURIComponent(v)+'&key='+encodeURIComponent(ADMIN_KEY), done);
-    } else {
-      jsonp(WEB_APP_URL+'?page=admin&action=saveContact&phone='+encodeURIComponent(el.getAttribute('data-phone')||'')+'&name='+encodeURIComponent(el.getAttribute('data-name')||'')+'&field='+encodeURIComponent(field)+'&value='+encodeURIComponent(v)+'&key='+encodeURIComponent(ADMIN_KEY), done);
-    }
   }
   function toggleCust(idx,btn){ var r=document.getElementById('cust-det-'+idx); if(!r)return; var show=r.style.display==='none'; r.style.display=show?'':'none'; btn.textContent=(show?'Tutup':'Pembelian ('+((window.__CUST&&window.__CUST[idx])?window.__CUST[idx].purchases.length:0)+')'); }
   function filterCust(){
@@ -2149,69 +2107,25 @@
     var man = d.manual.length
       ? '<div class="table-scroll"><table class="rtable"><thead><tr><th>Tanggal</th><th>Order</th>'+
           '<th>Customer</th><th>Sumber</th><th class="num">Subtotal</th><th class="num">Diskon</th>'+
-          '<th class="num">%</th><th>Catatan</th><th>Aksi</th></tr></thead><tbody>'+
+          '<th class="num">%</th><th>Catatan</th></tr></thead><tbody>'+
         d.manual.map(function(m){
           return '<tr><td>'+esc(m.date)+'</td><td><b>'+esc(m.order)+'</b></td><td>'+esc(m.nama)+'</td>'+
             '<td>'+esc(labelTipe(m.tipe))+'</td><td class="num">'+rp(m.sub)+'</td>'+
             '<td class="num" style="color:#e0912f;font-weight:700">'+rp(m.disc)+'</td>'+
-            '<td class="num">'+m.pct+'%</td><td>'+esc(m.note||'')+'</td>'+
-            '<td><button class="cbtn" style="border-color:#8a3b3b;color:#d97a7a" onclick="hapusDiskon(\''+
-              esc(m.order)+'\',\''+esc(m.tipe)+'\')">✕ Hapus</button></td></tr>';
+            '<td class="num">'+m.pct+'%</td><td>'+esc(m.note||'')+'</td></tr>';
         }).join('')+'</tbody></table></div>'
       : '<div class="loading">Belum ada diskon custom order tercatat di periode ini.</div>';
-
-    var formCustom =
-      '<div class="ocard" style="max-width:660px;margin-top:10px">'+
-        '<div style="font-size:11px;font-weight:700;color:#e0912f;letter-spacing:.5px;margin-bottom:8px">'+
-          'CATAT DISKON CUSTOM ORDER</div>'+
-        '<div class="pgrid" style="grid-template-columns:repeat(2,1fr);gap:9px">'+
-          '<div class="pf"><label>Order ID</label><input id="dkOrder" placeholder="mis. RVLT-0123"></div>'+
-          '<div class="pf"><label>Customer</label><input id="dkNama" placeholder="nama customer"></div>'+
-          '<div class="pf"><label>Subtotal (Rp)</label><input id="dkSub" placeholder="mis. 2.000.000"></div>'+
-          '<div class="pf"><label>Diskon (Rp)</label><input id="dkDisc" placeholder="mis. 250.000"></div>'+
-        '</div>'+
-        '<div class="pf"><label>Catatan</label><input id="dkNote" placeholder="alasan diskon, mis. repeat order"></div>'+
-        '<div style="display:flex;gap:7px;align-items:center">'+
-          '<button class="cbtn" style="border-color:#16a34a;color:#16a34a" onclick="simpanDiskon()">Simpan</button>'+
-          '<span id="dkMsg" style="color:#888;font-size:11px">Satu catatan per Order ID — simpan ulang menimpa yang lama.</span>'+
-        '</div>'+
-      '</div>';
 
     var catatan =
       '<div class="warn-box" style="margin-top:10px"><div class="warn-h">Kenapa invoice lama tidak ada di sini</div>'+
       '<div style="font-size:11.5px;color:#bbb;padding:2px 0 0;line-height:1.6">'+
       'Invoice yang terbit sebelum fitur ini disimpan sebagai gambar JPG — angka Disc-nya ikut ter-render jadi piksel, '+
       'tidak pernah tersimpan sebagai data, jadi tidak bisa ditarik balik. '+
-      'Sekarang ada dua jalan masuk: tombol <b>Simpan ke Drive</b> di invoice mencatat otomatis, '+
-      'atau isi manual lewat formulir di atas.</div></div>';
+      'Sekarang diskon tercatat dari TDL, menu Order, bagian Uang: otomatis dari invoicenya, atau diisi di Ubah uang.</div></div>';
 
     el.innerHTML = kpi +
-      sec('Custom Order ('+d.manual.length+')', man + formCustom + catatan, true);
+      sec('Custom Order ('+d.manual.length+')', man + catatan, true);
     labelTables();
-  }
-
-  function simpanDiskon(){
-    var m=document.getElementById('dkMsg');
-    var order=(document.getElementById('dkOrder').value||'').trim();
-    if(!order){ m.textContent='Order ID wajib diisi.'; document.getElementById('dkOrder').focus(); return; }
-    m.textContent='Menyimpan…';
-    jsonp(WEB_APP_URL+'?page=admin&action=diskonSave&key='+encodeURIComponent(ADMIN_KEY)+
-          '&order='+encodeURIComponent(order)+
-          '&nama='+encodeURIComponent((document.getElementById('dkNama').value||'').trim())+
-          '&subtotal='+encodeURIComponent((document.getElementById('dkSub').value||'').trim())+
-          '&disc='+encodeURIComponent((document.getElementById('dkDisc').value||'').trim())+
-          '&note='+encodeURIComponent((document.getElementById('dkNote').value||'').trim()),
-      function(res){
-        if(!res||!res.ok){ m.textContent=(res&&res.error)||'Gagal.'; return; }
-        loadDiskon();
-      });
-  }
-  function hapusDiskon(order, tipe){
-    if(!confirm('Hapus catatan diskon untuk '+order+'?')) return;
-    // diskon nol = barisnya dihapus; tipe invoice ikut dikirim biar yang benar yang kena
-    jsonp(WEB_APP_URL+'?page=admin&action=diskonSave&key='+encodeURIComponent(ADMIN_KEY)+
-          '&order='+encodeURIComponent(order)+'&tipe='+encodeURIComponent(tipe)+'&disc=0',
-      function(res){ loadDiskon(); });
   }
 
   // ── Discord: satu webhook untuk semua pemberitahuan ──
@@ -2959,32 +2873,17 @@
       '<div class="kh" style="margin-top:16px">Dokumen terbit</div>'+
       '<div id="kartuDok"><div class="kkosong">Memuat…</div></div>'+
 
-      /* Empat dokumen ditaruh terbuka, tidak disembunyikan di balik menu.
-         Menunya dulu dibuat karena tombolnya berdesakan di baris tabel;
-         di panel selebar ini alasan itu sudah tidak ada, dan menyembunyikannya
-         cuma menambah satu klik untuk pekerjaan yang paling sering dilakukan. */
-      /* Sheet dan PO ikut di sini, bukan di Tindakan - dua-duanya dokumen yang
-         diterbitkan untuk order ini, sama seperti empat yang lain. Bedanya
-         cuma tidak bernomor, jadi warnanya dibedakan supaya kelompoknya masih
-         terbaca sekilas. Tindakan tinggal berisi yang benar-benar tindakan:
-         menghubungi, mengunggah foto, membuka riwayat dan tautan. */
       '<div class="kh" style="margin-top:16px">Checklist order</div>'+
       '<div id="kartuCek">'+ isiChecklist(o) +'</div>'+
 
       '<div class="kh" style="margin-top:16px">Logbook</div>'+
       '<div id="kartuLog"><div class="kkosong">Memuat…</div></div>'+
 
-      /* Yang tersisa di sini dokumen yang tidak terikat satu langkah:
-         penawaran dikirim sebelum ordernya jadi, sheet dan PO menyusul
-         kebutuhan. Invoice dan kwitansi sudah berdiri di checklist. */
-      /* Yang tersisa di sini dokumen yang tidak terikat satu langkah. Di order
-         massal, penawaran dan PO sudah berdiri di checklist - menampilkannya
-         dua kali cuma membuat ragu yang mana yang dicatat. */
+      /* Invoice, kwitansi, dan penawaran terbit dari TDL. Di sini tinggal
+         sheet dan PO; di order massal PO sudah berdiri di checklist. */
       '<div class="kh" style="margin-top:16px">Dokumen lain</div>'+
       '<div style="display:flex;gap:7px;flex-wrap:wrap;align-items:center">'+
         (orderMassal(o) ? '' :
-          '<button class="cbtn" style="border-color:#b5762e;color:#e0a256" data-id="'+esc(o.orderId)+'" '+
-            'data-t="quo" onclick="ckDok(this)">Quotation</button>'+
           '<button class="cbtn" style="border-color:#e0912f;color:#e0912f" data-id="'+esc(o.orderId)+'" '+
             'onclick="ckPO(this)">PO</button>'+
           '<span class="kpisah"></span>')+
@@ -3000,15 +2899,14 @@
       '</div>';
   }
 
-  /* ── Uang order diisi dari sini ──
-     Sebelumnya angka uang cuma bisa diketik ke deskripsi card Trello lalu
-     ditunggu sampai sync 15 menit berikutnya. Sekarang disimpan langsung:
-     Sheet diperbarui saat itu juga, deskripsi card ikut ditulis ulang. */
+  /* ── Uang order ──
+     Baca saja. Yang mengisi TDL, menu Order, bagian Uang. HPP dibaca dari
+     baris "HPP :" di kartu Trello, disinkronkan tiap 15 menit. */
   function isiUang(o){
     var hj=Number(o.hargaJual)||0, hpp=Number(o.hpp)||0;
     var dp=Number(o.dp)||0, sisa=Number(o.sisaTagihan)||0, margin=hj-hpp;
-    var kepala = '<div class="kh">Uang <button class="cbtn" style="float:right;padding:0 7px;font-size:10.5px" '+
-        'onclick="ubahUang()">Ubah</button></div>';
+    var kepala = '<div class="kh">Uang</div>',
+        kaki = '<div class="ksub" style="margin-top:7px">Diisi dari TDL, menu Order, bagian Uang. HPP dari kartu Trello.</div>';
     var pokok = barisK('Harga jual', rp(hj))+
       barisK('HPP', rp(hpp))+
       barisK('Margin', rp(margin), false, margin<0?'#cc3333':'#e0912f');
@@ -3018,7 +2916,7 @@
     if(o.selesai){
       return kepala + pokok +
         barisK('Status', o.tglLunas ? 'Lunas '+esc(o.tglLunas) : 'sudah dikirim',
-               true, o.tglLunas ? '#16a34a' : '#9a9a8e');
+               true, o.tglLunas ? '#16a34a' : '#9a9a8e') + kaki;
     }
     var tanpaDp = String(o.tglDP||'').trim()==='-', tanpaLns = String(o.tglLunas||'').trim()==='-';
     return kepala + pokok +
@@ -3026,93 +2924,7 @@
                                  : rp(dp)+(o.tglDP?' <span class="ksub">'+esc(o.tglDP)+'</span>':''))+
       (tanpaLns
         ? barisK('Tagihan', 'tanpa pelunasan', true, '#4a7c59')
-        : barisK('Sisa tagihan', rp(sisa), true, sisa>0?'#e0912f':'#16a34a'));
-  }
-
-  function ubahUang(){
-    var o=orderKartu_();
-    if(!o) return;
-    var tdp=String(o.tglDP||'').trim(), tln=String(o.tglLunas||'').trim();
-    function inp(id,val,ph){
-      return '<input id="'+id+'" value="'+esc(val==null?'':String(val))+'" placeholder="'+ph+'" '+
-             'style="width:100%;font-size:12px;padding:3px 6px">';
-    }
-    document.getElementById('kboxUang').innerHTML =
-      '<div class="kh">Ubah uang</div>'+
-      '<div class="kform">'+
-        '<label>Harga jual</label>'+inp('uHj', Number(o.hargaJual)||'', '0')+
-        '<label>HPP</label>'+inp('uHpp', Number(o.hpp)||'', '0')+
-        '<label>DP masuk</label>'+inp('uDp', Number(o.dp)||'', '0')+
-        '<label>Tanggal DP</label>'+inp('uTdp', tdp==='-'?'':tdp, 'dd/mm/yyyy')+
-        '<label>Tanggal pelunasan</label>'+inp('uTln', tln==='-'?'':tln, 'kosongkan bila belum')+
-      '</div>'+
-      /* Sampling ke client jalan tanpa DP, kadang tanpa tagihan sama sekali.
-         Tanpa dua pilihan ini, order begitu selamanya terbaca "belum bayar". */
-      '<div class="ukbaris" style="margin-top:8px;gap:14px">'+
-        '<label style="display:flex;gap:6px;align-items:center;cursor:pointer;font-size:12px">'+
-          '<input type="checkbox" id="uTanpaDp"'+(tdp==='-'?' checked':'')+' onchange="uangTanpa(this,1)"> Tanpa DP</label>'+
-        '<label style="display:flex;gap:6px;align-items:center;cursor:pointer;font-size:12px">'+
-          '<input type="checkbox" id="uTanpaLns"'+(tln==='-'?' checked':'')+' onchange="uangTanpa(this,0)"> Tanpa pelunasan (sampling)</label>'+
-      '</div>'+
-      '<div style="display:flex;gap:7px;margin-top:10px;flex-wrap:wrap">'+
-        '<button class="cbtn" style="border-color:#16a34a;color:#16a34a" onclick="simpanUang(this)">Simpan</button>'+
-        '<button class="cbtn" onclick="batalUang()">Batal</button>'+
-        '<button class="cbtn" onclick="isiHariIni()">Tanggal hari ini</button>'+
-      '</div>'+
-      '<div id="uMsg" style="margin-top:8px;font-size:11.5px"></div>';
-    // Kolom tanggalnya ikut terkunci sejak form dibuka, bukan hanya waktu dicentang.
-    [['uTanpaDp',1],['uTanpaLns',0]].forEach(function(x){
-      var c=document.getElementById(x[0]); if(c && c.checked) uangTanpa(c, x[1]);
-    });
-  }
-  function uangTanpa(el, dp){
-    var kolom=document.getElementById(dp ? 'uTdp' : 'uTln');
-    if(!kolom) return;
-    if(el.checked){ kolom.value=''; kolom.placeholder='tidak ada'; kolom.disabled=true; kolom.style.opacity=.5; }
-    else { kolom.disabled=false; kolom.style.opacity=1; kolom.placeholder = dp ? 'dd/mm/yyyy' : 'kosongkan bila belum'; }
-  }
-  function batalUang(){
-    var o=orderKartu_();
-    if(o) document.getElementById('kboxUang').innerHTML = isiUang(o);
-  }
-  function isiHariIni(){
-    var t=new Date();
-    var s=('0'+t.getDate()).slice(-2)+'/'+('0'+(t.getMonth()+1)).slice(-2)+'/'+t.getFullYear();
-    var el=document.getElementById('uTdp');
-    if(el && !el.value.trim()) el.value=s; else { var l=document.getElementById('uTln'); if(l) l.value=s; }
-  }
-  function simpanUang(btn){
-    var id=KARTU_ID, msg=document.getElementById('uMsg');
-    function v(x){ return (document.getElementById(x).value||'').trim(); }
-    function tgl(x, centang){ return document.getElementById(centang).checked ? '-' : v(x); }
-    var teks=btn.textContent; btn.disabled=true; btn.textContent='Menyimpan\u2026';
-    msg.innerHTML='<span style="color:#888">Menulis ke Sheet dan card Trello\u2026</span>';
-    jsonp(WEB_APP_URL+'?page=admin&action=uangSimpan&key='+encodeURIComponent(ADMIN_KEY)+
-          '&id='+encodeURIComponent(id)+
-          '&hargaJual='+encodeURIComponent(v('uHj'))+'&hpp='+encodeURIComponent(v('uHpp'))+
-          '&dp='+encodeURIComponent(v('uDp'))+
-          '&tglDP='+encodeURIComponent(tgl('uTdp','uTanpaDp'))+'&tglLunas='+encodeURIComponent(tgl('uTln','uTanpaLns'))+
-          '&_='+Date.now(),
-      function(res){
-        btn.disabled=false; btn.textContent=teks;
-        if(!res||!res.ok){ msg.innerHTML='<span style="color:#d97a7a">'+esc((res&&res.error)||'Gagal menyimpan.')+'</span>'; return; }
-        var o=orderKartu_();
-        if(o){
-          o.hargaJual=Number(v('uHj').replace(/[^0-9]/g,''))||0;
-          o.hpp=Number(v('uHpp').replace(/[^0-9]/g,''))||0;
-          o.dp=Number(v('uDp').replace(/[^0-9]/g,''))||0;
-          o.tglDP=tgl('uTdp','uTanpaDp'); o.tglLunas=tgl('uTln','uTanpaLns');
-          o.paymentStatus=res.status; o.sisaTagihan=res.sisa;
-          document.getElementById('kboxUang').innerHTML=isiUang(o);
-          var bd=document.querySelector('#kartuBody .kbadge');
-          if(bd) bd.innerHTML=statusBadge(o.status)+' '+payBadge(o.paymentStatus);
-          renderPipeline();
-        }
-        // Kegagalan Trello dilaporkan apa adanya - Sheet-nya sudah tersimpan
-        msg.innerHTML = (res.trello==='ok' || res.trello==='tanpa card')
-          ? '<span style="color:#16a34a">Tersimpan. Card Trello ikut diperbarui.</span>'
-          : '<span style="color:#e0912f">Tersimpan di Sheet, tapi card Trello gagal: '+esc(res.trello)+'</span>';
-      });
+        : barisK('Sisa tagihan', rp(sisa), true, sisa>0?'#e0912f':'#16a34a')) + kaki;
   }
 
   /* Fase tetap milik Trello, jadi card yang baru digeser tetap perlu ditarik.
@@ -3173,7 +2985,7 @@
               (o.tglDP ? '('+esc(o.tglDP)+')' : (o.tglLunas ? '('+esc(o.tglLunas)+')' : ''))+
               ' tapi belum ada dokumen yang tercatat di sini. '+
               'Kalau invoicenya sudah pernah dikirim sebelum penomoran dipakai, '+
-              'terbitkan ulang lewat tombol di bawah supaya ikut bernomor dan tercatat.</div>'
+              'terbitkan ulang dari TDL supaya ikut bernomor dan tercatat.</div>'
           : '<div class="kkosong">Belum ada dokumen terbit untuk order ini.</div>';
       });
   }
@@ -3817,344 +3629,6 @@
     s.onerror = function(){ finish(null); };
     s.src = url + '&callback=' + name + '&_=' + Date.now();
     document.body.appendChild(s);
-  }
-
-  // ── Menu Pembayaran: empat dokumen dari satu tombol ──
-
-  /* Kwitansi di sini lazim mencantumkan nilai dalam huruf. Gunanya bukan
-     hiasan: angka gampang diubah sepihak, tulisan tidak. */
-  function terbilang(n){
-    n = Math.floor(Math.abs(Number(n)||0));
-    if(!n) return 'Nol rupiah';
-    var s=['','satu','dua','tiga','empat','lima','enam','tujuh','delapan','sembilan','sepuluh','sebelas'];
-    function k(x){
-      if(x<12)   return s[x];
-      if(x<20)   return k(x-10)+' belas';
-      if(x<100)  return k(Math.floor(x/10))+' puluh'+(x%10?' '+k(x%10):'');
-      if(x<200)  return 'seratus'+(x%100?' '+k(x%100):'');
-      if(x<1000) return k(Math.floor(x/100))+' ratus'+(x%100?' '+k(x%100):'');
-      if(x<2000) return 'seribu'+(x%1000?' '+k(x%1000):'');
-      if(x<1e6)  return k(Math.floor(x/1e3))+' ribu'+(x%1e3?' '+k(x%1e3):'');
-      if(x<1e9)  return k(Math.floor(x/1e6))+' juta'+(x%1e6?' '+k(x%1e6):'');
-      if(x<1e12) return k(Math.floor(x/1e9))+' miliar'+(x%1e9?' '+k(x%1e9):'');
-      return k(Math.floor(x/1e12))+' triliun'+(x%1e12?' '+k(x%1e12):'');
-    }
-    var t=k(n).replace(/\s+/g,' ').trim();
-    return t.charAt(0).toUpperCase()+t.slice(1)+' rupiah';
-  }
-
-  // ── Generator dokumen (DP / Pelunasan / Quotation / Cash Receipt) → JPG ──
-  var INV_TYPE='dp', INV_ORDERID='', INV_NAMA='', INV_NOMOR='';
-  var INV_JUDUL = { dp:'Invoice-DP', lunas:'Invoice-Pelunasan', quo:'Quotation', kwt:'Cash-Receipt' };
-
-  function invEd(id,val,extra){ return '<span class="ed" id="'+id+'" contenteditable="true"'+(extra||'')+'>'+esc(val==null?'':String(val))+'</span>'; }
-  function invRow(l,v,b,ac){ return '<div style="display:flex;justify-content:space-between;padding:4px 0;'+(b?'font-weight:700;':'')+(ac?'color:#b5762e;':'')+'"><span>'+l+'</span><span>'+v+'</span></div>'; }
-  function invTgl(plus){ var t=new Date(); if(plus) t.setDate(t.getDate()+plus);
-    return ('0'+t.getDate()).slice(-2)+'/'+('0'+(t.getMonth()+1)).slice(-2)+'/'+t.getFullYear(); }
-  function invKop(judul, sub){
-    return '<div style="display:flex;justify-content:space-between;align-items:flex-start">'+
-        '<img src="'+LOGO_B64+'" style="height:58px">'+
-        '<div style="text-align:right;font-size:13px">Date: '+invEd('inv-date',invTgl())+'</div>'+
-      '</div>'+
-      '<div style="text-align:right;font-weight:800;font-size:20px;margin-top:6px;color:#b5762e">'+judul+'</div>'+
-      '<div style="text-align:right;font-size:12px;color:#555" id="inv-nomor">No. <i style="color:#aaa">otomatis saat disimpan</i></div>'+
-      '<div style="text-align:right;font-size:12px;color:#555">'+sub+'</div>';
-  }
-  function invKaki(){
-    return '<div style="margin-top:36px;text-align:right;font-size:13px">Signed<br><img src="'+LOGO_B64+'" style="height:32px;opacity:0.45;margin:6px 0"><br><i>M. Yaumal Yusril</i></div>'+
-      '<div style="margin-top:28px;text-align:center;font-size:12px;color:#333;border-top:1px solid #ccc;padding-top:10px"><b>REVOLT INDUSTRY</b><br>Jl.tenggilis Bar.I no.21,Kendangsari ,tenggilis Mejoyo Surabaya<br>+62821 3292 2625 / info@revoltindustry.com</div>';
-  }
-  /* Harga Jual di sheet adalah nilai SATU ORDER, bukan harga satuan - itu yang
-     dipakai sisa tagihan, preset DP, dan laporan. Dipasang apa adanya sebagai
-     Price, barisnya jadi qty x nilai order: RI-069 yang qty 13 tercetak
-     Rp 77.064.000 padahal ordernya Rp 5.928.000. Jadi dibagi dulu.
-     Qty juga dibersihkan karena ada baris lama yang isinya "1 pcs". */
-  function barisPertama_(o){
-    var q = parseInt(o.qty, 10) || 1;
-    var nilai = Number(o.hargaJual) || 0;
-    return { item:o.product||'', qty:q, price: q > 1 ? Math.round(nilai / q) : nilai };
-  }
-  function invTabel(o){
-    return '<table style="width:100%;border-collapse:collapse;margin-top:24px;font-size:13px">'+
-        '<thead><tr style="border-bottom:2px solid #111"><th style="text-align:left;padding:6px 4px">No.</th><th style="text-align:left">Item</th><th>Color</th><th>Size</th><th>Qty</th><th style="text-align:right">Price</th><th style="text-align:right">Item Total</th><th class="inv-x" style="border:none"></th></tr></thead>'+
-        '<tbody id="invRows">'+ invItemRow(barisPertama_(o)) +'</tbody>'+
-      '</table>';
-  }
-  function invNum(id){ var el=document.getElementById(id); return el ? (Number(String(el.textContent).replace(/[^0-9]/g,''))||0) : 0; }
-  function invSet(id,v){ var e=document.getElementById(id); if(e) e.textContent=v; }
-  function rpv(n){ return 'Rp '+(Number(n)||0).toLocaleString('id-ID'); }
-
-  function openInvoice(orderId, type){
-    if (keBrowser_('inv.' + orderId + '.' + type, 'Dokumen ' + orderId + ' dibuat di browser.')) return;
-    var o=null; ((DATA&&DATA.orders)||[]).forEach(function(x){ if(String(x.orderId)===String(orderId)) o=x; });
-    if(!o){ alert('Order tidak ditemukan.'); return; }
-    INV_TYPE=type; INV_ORDERID=orderId; INV_NAMA=o.customer||''; INV_NOMOR='';
-    document.getElementById('invPaper').innerHTML =
-      type==='quo' ? buildQuoHTML(o) : type==='kwt' ? buildKwtHTML(o) : buildInvoiceHTML(o, type);
-    // Kwitansi tidak punya tabel item, jadi tombol tambah item tidak ada gunanya
-    var ai=document.getElementById('invAddItem'); if(ai) ai.style.display = (type==='kwt') ? 'none' : '';
-    var terpakai = pakaiIsiDok(orderId);
-    document.getElementById('invModal').classList.add('show');
-    recalcInvoice();
-    if(terpakai){
-      var ket=document.getElementById('invBawaan');
-      if(ket){ ket.style.display=''; setTimeout(function(){ ket.style.display='none'; }, 6000); }
-    }
-  }
-  function closeInvoice(){ simpanIsiDok(); document.getElementById('invModal').classList.remove('show'); }
-
-  /* ── Isi dokumen dibawa terusan ──
-     Quotation disusun dengan susah payah - item dirinci, diskon dan ongkir
-     diisi - lalu Invoice DP untuk order yang sama dulu mulai dari nol lagi.
-     Sekarang isinya disimpan per order di browser ini dan dipakai ulang oleh
-     jenis dokumen apa pun untuk order tersebut. Disimpan di peramban, bukan
-     di server: ini kenyamanan admin, bukan data yang perlu dibagi. */
-  function kunciDok(id){ return 'rvlt_dok_' + id; }
-
-  function simpanIsiDok(){
-    if(!INV_ORDERID || INV_TYPE==='kwt') return;
-    var rows=document.querySelectorAll('#invRows tr');
-    if(!rows.length) return;
-    var isi={ item:[], disc:invNum('inv-disc'), ship:invNum('inv-ship'),
-              phone:(document.getElementById('inv-phone')||{}).textContent||'',
-              note:(document.getElementById('inv-note')||{}).textContent||'' };
-    for(var i=0;i<rows.length;i++){
-      var t=rows[i];
-      isi.item.push({
-        item:  (t.querySelector('.inv-item')||{}).textContent||'',
-        color: (t.querySelector('.inv-color')||{}).textContent||'-',
-        size:  (t.querySelector('.inv-size')||{}).textContent||'-',
-        qty:   (t.querySelector('.inv-qty')||{}).textContent||'1',
-        price: (t.querySelector('.inv-price')||{}).textContent||'0'
-      });
-    }
-    try{ localStorage.setItem(kunciDok(INV_ORDERID), JSON.stringify(isi)); }catch(e){}
-  }
-
-  function pakaiIsiDok(orderId){
-    if(INV_TYPE==='kwt') return false;
-    var mentah=null;
-    try{ mentah=localStorage.getItem(kunciDok(orderId)); }catch(e){}
-    if(!mentah) return false;
-    var isi; try{ isi=JSON.parse(mentah); }catch(e){ return false; }
-    if(!isi || !isi.item || !isi.item.length) return false;
-
-    var tb=document.getElementById('invRows'); if(!tb) return false;
-    tb.innerHTML = isi.item.map(function(x){ return invItemRow(x); }).join('');
-    var d=document.getElementById('inv-disc'); if(d) d.textContent=String(isi.disc||0);
-    var s=document.getElementById('inv-ship'); if(s) s.textContent=String(isi.ship||0);
-    var p=document.getElementById('inv-phone'); if(p && isi.phone) p.textContent=isi.phone;
-    var n=document.getElementById('inv-note');  if(n && isi.note)  n.textContent=isi.note;
-    return true;
-  }
-
-  /* PENAWARAN — belum deal, jadi tidak ada nomor rekening dan tidak ada baris
-     DP. Penggantinya masa berlaku, lama pengerjaan, dan syarat bayar: tiga hal
-     yang selalu ditanyakan berbarengan dengan harga. */
-  function buildQuoHTML(o){
-    var kotak =
-      '<div style="border:1px solid #111;padding:12px 14px;max-width:320px;font-size:12.5px;line-height:1.7">'+
-        '<div>Valid until: <b>'+invEd('quo-valid',invTgl(14))+'</b></div>'+
-        '<div>Production time: '+invEd('quo-lama','14 working days after down payment')+'</div>'+
-        '<div>Payment terms: '+invEd('quo-syarat','50% down payment, balance before delivery')+'</div>'+
-      '</div>';
-    var totals =
-      invRow('Total','<span id="inv-subtotal-v">Rp 0</span>') +
-      invRow('Disc','Rp '+invEd('inv-disc','0',' oninput="recalcInvoice()"')) +
-      invRow('Shipping Fee','Rp '+invEd('inv-ship','0',' oninput="recalcInvoice()"')) +
-      '<div style="border-top:1px solid #111;margin:4px 0"></div>' +
-      invRow('Grand Total','<span id="inv-grand-v">Rp 0</span>', true);
-
-    return invKop('QUOTATION','Custom Order / Pre-Order &middot; '+esc(o.orderId))+
-      '<div style="display:flex;justify-content:space-between;margin-top:26px;gap:20px">'+
-        '<div><div style="font-weight:700;font-size:17px">'+invEd('inv-cust',o.customer||'')+'</div>'+
-        '<div style="font-size:13px;color:#333;margin-top:8px">No. HP: '+invEd('inv-phone',hpCustomer(o.customer))+'</div></div>'+
-        kotak+
-      '</div>'+
-      invTabel(o)+
-      '<div style="margin-top:16px;margin-left:auto;width:360px;font-size:13px">'+totals+'</div>'+
-      '<div style="clear:both;margin-top:24px;font-size:12px;font-style:italic;text-align:center;border-top:1px solid #111;border-bottom:1px solid #111;padding:10px">* This is a quotation, not an invoice. Prices are valid until the date stated above and may change afterwards. Production starts once the down payment is received.</div>'+
-      '<div style="margin-top:12px;font-size:13px">Extra Note: '+invEd('inv-note','')+'</div>'+
-      invKaki();
-  }
-
-  /* KWITANSI — bukti uang sudah diterima. Tanpa rincian item: yang perlu
-     dipastikan cuma siapa, berapa, lewat apa, dan untuk apa. */
-  function buildKwtHTML(o){
-    var nilai = Number(o.dp)>0 ? Number(o.dp) : (Number(o.hargaJual)||0);
-    function baris(l,isi){
-      return '<div style="display:flex;gap:14px;padding:9px 0;border-bottom:1px solid #e3e3e3;font-size:13.5px">'+
-        '<div style="width:150px;color:#555;flex:none">'+l+'</div><div style="flex:1">'+isi+'</div></div>';
-    }
-    return invKop('CASH RECEIPT','Custom Order / Pre-Order &middot; '+esc(o.orderId))+
-      '<div style="margin-top:28px">'+
-        baris('Received from', '<b style="font-size:15px">'+invEd('kwt-dari',o.customer||'')+'</b>')+
-        baris('Amount', '<b style="font-size:19px;color:#b5762e">Rp '+invEd('kwt-amount',String(nilai),' oninput="recalcInvoice()"')+'</b>'+
-          '<div style="font-size:12.5px;font-style:italic;color:#444;margin-top:5px" id="kwt-terbilang">&mdash;</div>')+
-        baris('Payment method', invEd('kwt-cara','Bank Transfer BCA'))+
-        baris('For payment of', invEd('kwt-untuk',(o.orderId||'')+(o.product?' \u2014 '+o.product:'')))+
-      '</div>'+
-      '<div style="margin-top:26px;font-size:12px;font-style:italic;text-align:center;border-top:1px solid #111;border-bottom:1px solid #111;padding:10px">* This receipt confirms that the amount stated above has been received. Please keep it as proof of payment.</div>'+
-      '<div style="margin-top:12px;font-size:13px">Extra Note: '+invEd('inv-note','')+'</div>'+
-      invKaki();
-  }
-
-  function buildInvoiceHTML(o, type){
-    var title = type==='dp' ? 'INVOICE — DOWN PAYMENT' : 'INVOICE — PELUNASAN';
-    var dpPre = type==='dp' ? (o.dp>0 ? o.dp : Math.round((Number(o.hargaJual)||0)*0.5)) : (o.dp||0);
-    var ed=invEd, row=invRow;
-
-    var totals =
-      row('Total','<span id="inv-subtotal-v">Rp 0</span>') +
-      row('Disc','Rp '+ed('inv-disc','0',' oninput="recalcInvoice()"')) +
-      row('Shipping Fee','Rp '+ed('inv-ship','0',' oninput="recalcInvoice()"')) +
-      '<div style="border-top:1px solid #111;margin:4px 0"></div>' +
-      row('Grand Total','<span id="inv-grand-v">Rp 0</span>', true);
-    if(type==='dp'){
-      totals += row('Down Payment (<span id="inv-dppct">50%</span>)','Rp '+ed('inv-dp',String(dpPre),' oninput="recalcInvoice()"')) +
-                row('Bayar Sekarang','<span id="inv-due-v">Rp 0</span>', true, true) +
-                row('Sisa Pelunasan','<span id="inv-remain-v">Rp 0</span>');
-    } else {
-      totals += row('DP Sudah Dibayar','Rp '+ed('inv-dp',String(dpPre),' oninput="recalcInvoice()"')) +
-                row('PELUNASAN (Jatuh Tempo)','<span id="inv-remain-v">Rp 0</span>', true, true);
-    }
-
-    return invKop(title,'Custom Order / Pre-Order &middot; '+esc(o.orderId))+
-      '<div style="display:flex;justify-content:space-between;margin-top:26px;gap:20px">'+
-        '<div><div style="font-weight:700;font-size:17px">'+ed('inv-cust',o.customer||'')+'</div>'+
-        '<div style="font-size:13px;color:#333;margin-top:8px">No. HP: '+ed('inv-phone',hpCustomer(o.customer))+'</div></div>'+
-        '<div style="border:1px solid #111;padding:14px 16px;max-width:300px;font-size:13px">Please make payment to:<br><br><b>BCA account number 7883702788 (Nandhi Adipati Bhumi CV)</b></div>'+
-      '</div>'+
-      invTabel(o)+
-      '<div style="margin-top:16px;margin-left:auto;width:360px;font-size:13px">'+totals+'</div>'+
-      '<div style="clear:both;margin-top:24px;font-size:12px;font-style:italic;text-align:center;border-top:1px solid #111;border-bottom:1px solid #111;padding:10px">* Please note: All orders are final. Once the payment is received, we will no longer accept any changes or additions on the products.</div>'+
-      '<div style="margin-top:12px;font-size:13px">Extra Note: '+ed('inv-note','')+'</div>'+
-      invKaki();
-  }
-
-  // Satu baris item invoice (pakai class, bukan id, biar bisa banyak baris)
-  function invItemRow(d){
-    d=d||{};
-    function c(v,cls,st,extra){ return '<td'+(cls?' class="'+cls+'"':'')+(st?' style="'+st+'"':'')+' contenteditable="true"'+(extra||'')+'>'+esc(v==null?'':String(v))+'</td>'; }
-    return '<tr style="border-bottom:1px solid #ddd">'+
-      '<td class="inv-no" style="padding:8px 4px"></td>'+
-      c(d.item||'', 'inv-item')+
-      c(d.color||'-', 'inv-color', 'text-align:center')+
-      c(d.size||'-', 'inv-size', 'text-align:center')+
-      c(String(d.qty||1), 'inv-qty', 'text-align:center', ' oninput="recalcInvoice()"')+
-      '<td style="text-align:right">Rp <span class="inv-price" contenteditable="true" oninput="recalcInvoice()">'+esc(String(Number(d.price)||0))+'</span></td>'+
-      '<td class="inv-line" style="text-align:right">Rp 0</td>'+
-      '<td class="inv-x" style="border:none;padding:0 0 0 6px"><button class="cbtn" style="padding:1px 6px" onclick="var r=this.parentNode.parentNode;r.parentNode.removeChild(r);recalcInvoice()">✕</button></td>'+
-    '</tr>';
-  }
-  function addInvItem(){ document.getElementById('invRows').insertAdjacentHTML('beforeend', invItemRow({})); recalcInvoice(); }
-
-  function recalcInvoice(){
-    if(INV_TYPE==='kwt'){ invSet('kwt-terbilang', terbilang(invNum('kwt-amount'))); return; }
-    var rows=document.querySelectorAll('#invRows tr'), sub=0;
-    for(var i=0;i<rows.length;i++){
-      var tr=rows[i];
-      tr.querySelector('.inv-no').textContent=(i+1)+'.';
-      var lt=poNum(tr.querySelector('.inv-qty'))*poNum(tr.querySelector('.inv-price'));
-      tr.querySelector('.inv-line').textContent=rpv(lt);
-      sub+=lt;
-    }
-    var grand=sub-invNum('inv-disc')+invNum('inv-ship');
-    invSet('inv-subtotal-v', rpv(sub));
-    invSet('inv-grand-v', rpv(grand));
-    var dp=invNum('inv-dp');
-    if(INV_TYPE==='dp'){
-      invSet('inv-dppct', (grand? Math.round(dp/grand*100):0)+'%');
-      invSet('inv-due-v', rpv(dp));
-      invSet('inv-remain-v', rpv(grand-dp));
-    } else {
-      invSet('inv-remain-v', rpv(grand-dp));
-    }
-  }
-
-  /* Nomor diambil tepat sebelum gambarnya dirender, supaya nomornya ikut
-     terbaca di JPG. Membuka pratinjau lalu menutupnya tidak memakai nomor,
-     dan menyimpan ulang dokumen yang sama memakai nomor yang sudah ada. */
-  function nilaiDokumen(){ return INV_TYPE==='kwt' ? invNum('kwt-amount') : invNum('inv-grand-v'); }
-  function siapkanNomor(lanjut){
-    jsonp(WEB_APP_URL+'?page=admin&action=dokNomor&key='+encodeURIComponent(ADMIN_KEY)+
-          '&jenis='+encodeURIComponent(INV_TYPE)+'&id='+encodeURIComponent(INV_ORDERID)+
-          '&nama='+encodeURIComponent(INV_NAMA)+'&nilai='+encodeURIComponent(nilaiDokumen()),
-      function(res){
-        var slot=document.getElementById('inv-nomor');
-        if(res && res.ok){
-          INV_NOMOR=res.nomor;
-          if(slot) slot.innerHTML='No. <b>'+esc(res.nomor)+'</b>';
-        } else if(slot){
-          // Gagal ambil nomor bukan alasan membatalkan dokumennya
-          INV_NOMOR='';
-          slot.innerHTML='';
-        }
-        lanjut();
-      });
-  }
-  function namaBerkas(){
-    return (INV_JUDUL[INV_TYPE]||'Dokumen')+'-'+INV_ORDERID+
-           (INV_NOMOR?'-'+INV_NOMOR.replace(/\//g,'-'):'')+'.jpg';
-  }
-
-  /* ── Terbitkan dokumen ──
-     Dulu ini dua tombol terpisah: "Download JPG" dan "Simpan ke Drive".
-     Dua-duanya mengambil nomor, jadi mengunduh saja sudah membuat nomornya
-     terpakai dan tercatat di sheet Dokumen - padahal berkasnya cuma ada di
-     komputer. Catatan bilang dokumen terbit, folder Drive customer kosong.
-
-     Sekarang satu tombol mengerjakan keduanya sekali render: berkasnya turun
-     ke komputer untuk dikirim ke customer, dan salinannya masuk REVOLT HUB
-     sebagai arsip. Nomornya diambil sekali.
-
-     "Unduh saja" tetap disediakan untuk yang memang cuma perlu berkasnya -
-     mencetak ulang, mengirim ulang - tanpa menyentuh arsip. */
-  function terbitkanDokumen(btn, mode){
-    if(!libPdfSiap_(function(){ terbitkanDokumen(btn, mode); })) return;
-    var unduhSaja = (mode === 'unduh');
-    var old=btn.textContent; btn.disabled=true;
-    btn.textContent = unduhSaja ? 'Mengunduh…' : 'Menerbitkan…';
-    siapkanNomor(function(){
-      var p=document.getElementById('invPaper'); p.classList.add('exporting');
-      html2canvas(p, {scale:2, backgroundColor:'#ffffff'}).then(function(canvas){
-        p.classList.remove('exporting');
-
-        // Selalu turun ke komputer - itu berkas yang dikirim ke customer
-        var a=document.createElement('a');
-        a.href=canvas.toDataURL('image/jpeg', 0.92);
-        a.download=namaBerkas();
-        a.click();
-
-        if(unduhSaja){
-          btn.disabled=false; btn.textContent=old;
-          return;
-        }
-
-        var b64 = canvas.toDataURL('image/jpeg', 0.9).split(',')[1];
-        var frameName=postFrame_();
-        var form=document.createElement('form'); form.method='POST'; form.action=WEB_APP_URL; form.target=frameName;
-        function add(n,v){ var i=document.createElement('input'); i.type='hidden'; i.name=n; i.value=v; form.appendChild(i); }
-        add('action','saveInvoice'); add('key',ADMIN_KEY); add('id',INV_ORDERID); add('type',INV_TYPE); add('data',b64);
-        // Angka invoice ikut dikirim: kalau tidak, diskonnya cuma jadi piksel di JPG
-        add('disc', invNum('inv-disc')); add('subtotal', invNum('inv-subtotal-v'));
-        add('grand', invNum('inv-grand-v')); add('nama', INV_NAMA);
-        document.body.appendChild(form); form.submit();
-
-        setTimeout(function(){
-          document.body.removeChild(form); btn.disabled=false; btn.textContent=old;
-          // Panel di belakang ikut disegarkan supaya dokumennya langsung
-          // terlihat di daftar, tanpa perlu menutup dan membuka ulang.
-          if(KARTU_ID===INV_ORDERID) muatDokKartu(INV_ORDERID);
-          alert((INV_NOMOR ? INV_NOMOR+'\n\n' : '')+
-                'Berkasnya sudah turun ke komputer, dan salinannya masuk REVOLT HUB, folder Invoice.\n'+
-                '(File lama jenis yang sama otomatis diganti.)');
-        }, 1500);
-      }).catch(function(e){
-        p.classList.remove('exporting'); btn.disabled=false; btn.textContent=old;
-        alert('Gagal render JPG: '+e.message);
-      });
-    });
   }
 
   // ── Upload foto CUSTOMER (masuk folder Drive order → tampil di link tracking) ──
@@ -5089,7 +4563,7 @@
         lewat tombol ↻.
 
      2. Dokumen. Unduhan PDF di mode aplikasi iPhone bisa terbuka tanpa jalan
-        kembali. Editor invoice, PO, custom sheet, dan PDF evaluasi tidak
+        kembali. Editor PO, custom sheet, dan PDF evaluasi tidak
         dibuka di aplikasi: yang terbuka browser, langsung di dokumen yang
         sama untuk order yang sama. */
   var MODE_APP = (window.navigator.standalone === true) ||
@@ -5109,8 +4583,7 @@
     var b = BUKA; BUKA = '';
     try { var u = new URL(location.href); u.searchParams.delete('buka'); history.replaceState(null, '', u.toString()); } catch(e) {}
     var p = b.split('.');
-    if (p[0] === 'inv' && p[1]) openInvoice(p[1], p.slice(2).join('.') || 'dp');
-    else if (p[0] === 'po' && p[1]) openPO(p[1]);
+    if (p[0] === 'po' && p[1]) openPO(p[1]);
     else if (p[0] === 'sheet' && p[1]) openSheet(p[1]);
     else if (p[0] === 'eval') { var t = document.querySelector('.tabs > .tab[onclick="showTab(2,this)"]'); if (t) showTab(2, t); }
     else if (p[0] === 'rekap') {
@@ -5249,19 +4722,6 @@
   setInterval(function(){ if (!document.hidden && DATA) muat_('latar'); }, 5 * 60 * 1000);
   if (ADMIN_KEY) loadData(); else formKunci_();
 </script>
-
-<div id="invModal">
-  <div class="inv-wrap">
-    <div class="inv-bar">
-      <button class="cbtn" id="invAddItem" onclick="addInvItem()">+ Item</button>
-      <button class="inv-save" onclick="terbitkanDokumen(this)">⬇ Terbitkan &amp; Simpan</button>
-      <button class="inv-dl" onclick="terbitkanDokumen(this, 'unduh')" title="Hanya unduh ke komputer, tidak diarsip ke Drive">Unduh saja</button>
-      <button class="inv-cls" onclick="closeInvoice()">Tutup</button>
-      <span id="invBawaan" style="display:none;color:#e0912f;font-size:11.5px">Isi dari dokumen sebelumnya dipakai lagi</span>
-    </div>
-    <div id="invPaper"></div>
-  </div>
-</div>
 
 <div id="sheetModal">
   <div style="max-width:820px;margin:0 auto">
