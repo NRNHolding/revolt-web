@@ -2019,8 +2019,8 @@
          menyebut katalog sama sekali. Sekarang sub-tab sendiri. */
       '<div id="wtab12" style="display:none">' +
         '<div class="section-title">Katalog Custom Order ' +
-          '<span class="po-hint">foto per kategori dan produk, sumbernya folder Drive ' +
-          '<b>5. Customize Order Catalogue</b> · dipakai halaman Custom Order di website</span></div>' +
+          '<span class="po-hint">foto per kategori dan produk, foto baru masuk shared drive ' +
+          '<b>REVOLT HUB</b> · dipakai halaman Custom Order di website</span></div>' +
         '<div class="toolbar">' +
           '<button class="cbtn" id="katRefBtn" onclick="katSegarkan(this)" ' +
             'title="Paksa website ambil data katalog terbaru">↻ Segarkan Web</button>' +
@@ -6872,7 +6872,7 @@
      komputer. Catatan bilang dokumen terbit, folder Drive customer kosong.
 
      Sekarang satu tombol mengerjakan keduanya sekali render: berkasnya turun
-     ke komputer untuk dikirim ke customer, dan salinannya masuk folder Drive
+     ke komputer untuk dikirim ke customer, dan salinannya masuk REVOLT HUB
      sebagai arsip. Nomornya diambil sekali.
 
      "Unduh saja" tetap disediakan untuk yang memang cuma perlu berkasnya -
@@ -6914,7 +6914,7 @@
           // terlihat di daftar, tanpa perlu menutup dan membuka ulang.
           if(KARTU_ID===INV_ORDERID) muatDokKartu(INV_ORDERID);
           alert((INV_NOMOR ? INV_NOMOR+'\n\n' : '')+
-                'Berkasnya sudah turun ke komputer, dan salinannya masuk folder Drive customer.\n'+
+                'Berkasnya sudah turun ke komputer, dan salinannya masuk REVOLT HUB, folder Invoice.\n'+
                 '(File lama jenis yang sama otomatis diganti.)');
         }, 1500);
       }).catch(function(e){
@@ -7624,7 +7624,7 @@
       var b64 = pdf.output('datauristring').split(',')[1];
       postFile(PO_ORDERID, 'PO - '+PO_ORDERID+'.pdf', 'application/pdf', b64, function(){
         btn.disabled=false; btn.textContent=old;
-        alert('PO '+PO_ORDERID+'\n\nBerkasnya sudah turun ke komputer, dan salinannya masuk folder Drive customer.\n'+
+        alert('PO '+PO_ORDERID+'\n\nBerkasnya sudah turun ke komputer, dan salinannya masuk folder ordernya di REVOLT HUB.\n'+
               '(PO lama otomatis diganti — yang terakhir yang berlaku.)');
       });
     }).catch(function(e){ btn.disabled=false; btn.textContent=old; alert('Gagal: '+e.message); });
@@ -7852,7 +7852,7 @@
       var b64 = r.pdf.output('datauristring').split(',')[1];
       postFile(SHEET_ORDERID, 'Custom Sheet - '+SHEET_ORDERID+'.pdf', 'application/pdf', b64, function(){
         btn.disabled=false; btn.textContent=old;
-        alert('Custom Sheet '+SHEET_ORDERID+'\n\nBerkasnya sudah turun ke komputer, dan salinannya masuk folder Drive customer.\n'+
+        alert('Custom Sheet '+SHEET_ORDERID+'\n\nBerkasnya sudah turun ke komputer, dan salinannya masuk folder ordernya di REVOLT HUB.\n'+
               '(Sheet lama otomatis diganti — yang terakhir yang berlaku.)');
       });
     }).catch(function(e){ btn.disabled=false; btn.textContent=old; alert('Gagal: '+e.message); });
