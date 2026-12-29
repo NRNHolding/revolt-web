@@ -146,8 +146,9 @@ let V={tab:'hari',hari:kini(),bln:kini().slice(0,7)},M=null,batal=null,wRoti,GAL
 let DS=null,wStok=0,vStok=0;                      // stok dari server, kapan terakhir diambil, dan urutan perubahannya
 let TK=null,wToko=0,vToko=0,GALAT_TOKO='';           // isi web toko, caranya sama dengan stok
 let SIBUK=false,LAGI=false,PUTUS=0,wSinkron,SESI=0,SAMPAI='',PASANG=null;
+let KT=null,wKerja=0;                                 // order yang baru dikirim
 let UG=null,wUang=0,vUang=0,GALAT_UANG='';           // uang order, cuma di memori app
-const TERKIRIM=new Set(),FOTO=new Map(),PIN_INFO={},DRAF={},JEJAK={},GERAK={},TULISAN={},KDRAF={},QDRAF={},TDRAF={},UDRAF={};
+const TERKIRIM=new Set(),FOTO=new Map(),PIN_INFO={},DRAF={},JEJAK={},GERAK={},TULISAN={},KDRAF={},QDRAF={},TDRAF={},UDRAF={},LDRAF={},KJ={},VD={},FOTOK=new Map();
 let CHIP=null;                                     // pilihan isi cepat brief, dari Master Chip di hub
 const kunciHub=()=>{try{return sessionStorage.getItem('rvlt_admin_key')||''}catch{return ''}};
 const adaKunci=()=>HUB?!!kunciHub():!!TOKEN;
@@ -295,6 +296,8 @@ async function sinkron(){
   if(V.tab==='stok'&&S)muatStok();
   if((TABTOKO.includes(V.tab)||M?.j==='produk')&&S)muatToko();
   if(V.tab==='uang'&&S)muatUang();
+  if(V.tab==='order'&&S)muatKerja();
+  if(V.tab==='vendor'&&S)muatVendor();
   if(V.tab==='rapat'&&S)muatRapat(rapatTampil());
   const lagi=LAGI;LAGI=false;
   const tunggu=PUTUS?[4,10,20,40,60][PUTUS-1]*1e3:ANTRE.length?Math.max(150,(ANTRE[0].tahan||0)-skr()+50):lagi?150:6e4;
@@ -303,8 +306,8 @@ async function sinkron(){
 function keluarkan(pesan){
   SESI++;clearTimeout(wSinkron);clearTimeout(wRoti);$('roti').innerHTML='';
   if(!HUB){TOKEN=null;gudang.tulis('masuk',null)}
-  gudang.tulis('data',null);gudang.tulis('stok',null);gudang.tulis('rapat',null);gudang.tulis('toko',null);DS=TK=UG=null;wStok=wToko=wUang=0;PRATINJAU.clear();
-  D=S=M=null;ANTRE=[];FOTO.clear();[DRAF,JEJAK,GERAK,TULISAN,KDRAF,QDRAF,TDRAF,UDRAF,RAPAT].forEach(x=>Object.keys(x).forEach(k=>delete x[k]));GALAT_MASUK=pesan||'';PUTUS=0;V.tab='hari';
+  gudang.tulis('data',null);gudang.tulis('stok',null);gudang.tulis('rapat',null);gudang.tulis('toko',null);DS=TK=UG=KT=null;wStok=wToko=wUang=wKerja=0;FOTOK.clear();LEMBAR.lupa();PRATINJAU.clear();
+  D=S=M=null;ANTRE=[];FOTO.clear();[DRAF,JEJAK,GERAK,TULISAN,KDRAF,QDRAF,TDRAF,UDRAF,LDRAF,KJ,VD,RAPAT].forEach(x=>Object.keys(x).forEach(k=>delete x[k]));GALAT_MASUK=pesan||'';PUTUS=0;V.tab='hari';
   gambarDlg();gambar();gambarAntre();
 }
 const acak=()=>[...crypto.getRandomValues(new Uint8Array(8))].map(b=>(b%36).toString(36)).join('');
@@ -388,7 +391,7 @@ const stInq=q=>[umurInq(q),q.st==='New'?'belum dihubungi':q.st==='Dihubungi'?'su
 const namaTahap=q=>[`Belum minta harga`,`Menunggu harga dari ${q.v}`,'Harga sudah masuk','Sudah jadi order'][tahapInq(q)];
 const barisInq=(q,tahap)=>`<li class="${q.st==='Ditolak'||q.st==='Batal'?'lewat':''}"><button class="buka" data-a="inq" data-v="${e(q.id)}"><b>${e(q.n||q.id)}</b><span>${e(isiInq(q))}</span><span class="st">${e(stInq(q))}</span>${tahap?`<span class="cat">${e(namaTahap(q))}</span>`:''}${ingatBaris(ingatan('q',q.id))}</button>${q.st==='New'&&!bolehCatat()?`<button class="tb" data-a="ingatInq" data-v="${e(q.id)}" aria-label="Ingatkan soal inquiry ${e(q.n||q.id)}">Ingatkan</button>`:''}</li>`;
 const bagianOrder=()=>{const n=S.inquiry?inquiry().filter(inqAktif).length:0;
-  return `<div class="bagian" role="group" aria-label="Bagian Order">${[['order','Berjalan'],['inquiry','Inquiry'+(n?` (${n})`:'')],['uang','Uang']].map(([k,t])=>`<button data-a="tab" data-v="${k}" aria-pressed="${V.tab===k}">${t}</button>`).join('')}</div>`};
+  return `<div class="bagian" role="group" aria-label="Bagian Order">${[['order','Berjalan'],['inquiry','Inquiry'+(n?` (${n})`:'')],['uang','Uang'],['vendor','Vendor']].map(([k,t])=>`<button data-a="tab" data-v="${k}" aria-pressed="${V.tab===k}">${t}</button>`).join('')}</div>`};
 const QSARING={'':['Belum jadi order',inqAktif],jadi:['Jadi order',q=>q.st==='Jadi Order'],batal:['Batal',q=>q.st==='Ditolak'||q.st==='Batal']};
 
 /* ── stok: satu baris per produk, varian dan isiannya di jendelanya ── */
@@ -662,9 +665,11 @@ hari(){
 },
 order(){
   const a=order(),t=perluLog().length;
-  $('pita').innerHTML=pitaJudul('Order <span>custom</span>',S.order?`${a.length} berjalan, ${t?`${t} perlu diupdate`:'semua sudah diupdate'}`:'Daftar order belum terbaca')+bagianOrder();
+  $('pita').innerHTML=pitaJudul('Order <span>custom</span>',S.order?`${a.length} berjalan, ${t?`${t} perlu diupdate`:'semua sudah diupdate'}`:'Daftar order belum terbaca',S.order&&utamaBtn('tarik',V.tarik?'Mengambil…':'Ambil dari Trello'))+bagianOrder();
+  muatKerja();
   const per=STEP.map(s=>[s,a.filter(o=>posisi(o)===s).sort((x,y)=>diam(y)-diam(x)||((x.due||'9')<(y.due||'9')?-1:1))]).filter(x=>x[1].length);
-  return per.length?`<div class="kolom k-order">${per.map(([s,b])=>`<section><div class="kep"><h2>${s} (${b.length})</h2></div><ul class="daftar">${b.map(o=>barisOrder(o)).join('')}</ul></section>`).join('')}</div>`
+  const kirim=bagianKirim();
+  return per.length||kirim?`<div class="kolom k-order">${per.map(([s,b])=>`<section><div class="kep"><h2>${s} (${b.length})</h2></div><ul class="daftar">${b.map(o=>barisOrder(o)).join('')}</ul></section>`).join('')}${kirim}</div>`
     :`<p class="kosong" style="margin-block:28px">${S.order?'Tidak ada order yang sedang berjalan.':'Dicoba lagi otomatis sebentar lagi.'}</p>`;
 },
 uang(){
@@ -673,6 +678,13 @@ uang(){
     +(UG?`<div class="saring" role="group" aria-label="Saring uang order">${Object.entries(USARING).map(([k,[t]])=>`<button data-a="uf" data-v="${k}" aria-pressed="${f===k}">${t}</button>`).join('')}</div>`:'');
   muatUang();
   return UG?`<div class="stk">${kotakCari('cari-uang','Cari nama atau nomor order',V.cu)}<div id="hasil-uang"></div></div>`:`<p class="kosong" style="margin-block:28px">${e(GALAT_UANG||'Mengambil angkanya…')}</p>`;
+},
+vendor(){
+  const b=bulanV(),n=kini(),v=VD[b],a=v?.b,belum=a?.filter(x=>!x.t)||[],sudah=a?.filter(x=>x.t)||[],[y,m]=b.split('-').map(Number),lewat=belum.filter(x=>x.dua&&x.dua<n).length;
+  $('pita').innerHTML=pitaJudul(`<span>Vendor</span> ${BLN[m-1]}${y===+n.slice(0,4)?'':' '+y}`,!a?'Barang yang sedang dikerjakan vendor':!a.length?'Tidak ada pekerjaan di bulan ini':`${belum.length} belum diterima${lewat?`, ${lewat} lewat jadwal`:''}`,geserBtn('vGeser','Bulan',b===n.slice(0,7),b<=plus(n,-730).slice(0,7),b>=n.slice(0,7)))+bagianOrder();
+  muatVendor();
+  if(!a)return `<p class="kosong" style="margin-block:28px">${e(v?.galat||'Menyusun rekapnya, biasanya beberapa detik…')}</p>`;
+  return a.length?`<div class="kolom k-order">${[['Belum diterima',belum],['Sudah diterima',sudah]].filter(x=>x[1].length).map(([j,b])=>`<section><div class="kep"><h2>${j} (${b.length})</h2></div><ul class="daftar">${b.map(barisVendor).join('')}</ul></section>`).join('')}</div>`:'<p class="kosong" style="margin-block:28px">Tidak ada pekerjaan vendor di bulan ini.</p>';
 },
 inquiry(){
   const f=QSARING[V.qf||'']?V.qf||'':'',a=inquiry().filter(QSARING[f][1]).sort(urutInq),b=inqBaru().length;
@@ -821,7 +833,7 @@ function gambar(){
   }
   if(V.orang&&!orangTampak().includes(V.orang))V.orang='';
   const f=document.activeElement,sel=f?.dataset?.a&&!f.closest('dialog')&&`[data-a="${f.dataset.a}"]${f.dataset.v?`[data-v="${CSS.escape(f.dataset.v)}"]`:''}`;
-  $('nav').innerHTML=[['hari','Hari ini'],['order','Order'],['stok','Toko'],['konten','Konten'],['rapat','Meeting'],['kalender','Tugas'],...(HUB?[['pin','PIN']]:[])].map(([k,t])=>`<button data-a="tab" data-v="${k}" ${({tugas:'kalender',rekap:'kalender',inquiry:'order',uang:'order',pesanan:'stok',katalog:'stok',promo:'stok',ongkir:'stok'}[V.tab]||V.tab)===k?'aria-current="page"':''}>${t}</button>`).join('');
+  $('nav').innerHTML=[['hari','Hari ini'],['order','Order'],['stok','Toko'],['konten','Konten'],['rapat','Meeting'],['kalender','Tugas'],...(HUB?[['pin','PIN']]:[])].map(([k,t])=>`<button data-a="tab" data-v="${k}" ${({tugas:'kalender',rekap:'kalender',inquiry:'order',uang:'order',vendor:'order',pesanan:'stok',katalog:'stok',promo:'stok',ongkir:'stok'}[V.tab]||V.tab)===k?'aria-current="page"':''}>${t}</button>`).join('');
   $('siapa').innerHTML=HUB?'':`<button data-a="akun">${e(nm(S.saya))} <small>${e(S.orang[S.saya]?.j)}</small></button>`;
   $('app').innerHTML=LAYAR[V.tab]();
   ({stok:isiStok,pesanan:isiPesanan,ongkir:isiKota,uang:isiUang})[V.tab]?.();
@@ -867,7 +879,7 @@ function dlgOrder(o){
   return `<div class="dl"><header><div><h2 id="dj">${e(o.n||o.id)}</h2><p>${e(isiOrder(o))}. ${e(o.id)}. ${e(dueOrder(o))}</p></div>${tutupBtn}</header>
     <div class="lb"><div class="rel" aria-hidden="true">${STEP.map((s,j)=>`<i class="${j<=i?'ya':''}"></i>`).join('')}</div><span>${p}, step ${i+1} dari ${STEP.length}</span>${p!==o.st?`<small>Kartu Trello-nya masih di ${o.st}.</small>`:''}</div>
     <div class="lb">Kartu Trello<div class="cip">${isiDia?`<button data-a="bukaDue" aria-expanded="${!!M.dl}" aria-pressed="${!!M.dl}">Ubah deadline</button>`:''}<button data-a="kartu">Lihat isi kartu</button></div></div>
-    <button class="taut" data-a="uangOrder">Uang, kontak, dan dokumen order ini</button>
+    ${cipKerja(o.id)}
     ${!isiDia?`<div class="aksi"><button class="tb utama" data-a="ingatOrder" data-v="${e(o.id)}">Ingatkan</button></div>`:`${M.dl?dlgDue(o):''}
     <div class="dua">${pilih('f-dari','d','Dari step')}${pilih('f-ke','k','Sekarang di step')}</div>
     ${tj.length?`<label for="f-list">Pindahkan kartu Trello<select id="f-list" data-f="l"><option value="">Tidak, biarkan di ${e(f.k===o.st&&jj?.list?namaList(jj.list):o.st)}</option>${tj.map(l=>`<option value="${l}" ${f.l===l?'selected':''}>Pindah ke ${e(namaList(l))}</option>`).join('')}</select>${f.l?`<small>Kartu Trello ikut pindah. Kalau vendornya Radja, channel Discord-nya dapat kabar.${f.l==='SHIPPED'?' Order ini lalu keluar dari daftar.':''}</small>`:''}</label>`:''}
@@ -908,7 +920,7 @@ function dlgKartu(o){
 const salinKonten=k=>Object.fromEntries(KISI.map(f=>[f,k[f]||'']));
 const adaLink=v=>/^https?:\/\/\S+$/i.test(v.trim());
 const hurufKonten=v=>`${angka(v.length)} dari 2.200 huruf`;
-const simpanDraf=()=>{if(!M?.kotor)return;if(M.j==='konten')KDRAF[M.k||'baru']={d:M.d,asli:M.asli};else if(M.j==='uang'&&UJUDUL[M.form])UDRAF[kunciU(M)]={d:M.d,asli:M.asli,rv:M.rv};else if(M.j==='inqBaru'||M.j==='inq'&&M.form)QDRAF[kunciQ(M)]={d:M.d,asli:M.asli,h:M.h,foto:M.foto,u:M.u};
+const simpanDraf=()=>{if(!M?.kotor)return;if(M.j==='konten')KDRAF[M.k||'baru']={d:M.d,asli:M.asli};else if(M.j==='kerja'&&M.form==='isi')LDRAF[kunciK(M)]=M;else if(M.j==='vendor')LDRAF['v|'+M.k]={d:M.d};else if(M.j==='uang'&&UJUDUL[M.form])UDRAF[kunciU(M)]={d:M.d,asli:M.asli,rv:M.rv};else if(M.j==='inqBaru'||M.j==='inq'&&M.form)QDRAF[kunciQ(M)]={d:M.d,asli:M.asli,h:M.h,foto:M.foto,u:M.u};
   else if(JTOKO.includes(M.j))TDRAF[kunciT(M)]={d:M.d,asli:M.asli,rv:M.rv,u:M.u}};
 function bukaJendelaKonten(k,tg){
   const q=KDRAF[k||'baru'],n=kini(),b=V.kbln||n.slice(0,7),d=k?salinKonten(cariKonten(k)):{tgl:tg||(b===n.slice(0,7)?n:b+'-01'),jam:'',jenis:'',status:'Ide',ide:'',caption:'',link:''};
@@ -1338,7 +1350,7 @@ const bagiBerkas=async(kv,nama)=>new File([await new Promise(r=>kv.toBlob(r,'ima
 const bisaBagi=(()=>{try{return !LEBAR.matches&&!!navigator.canShare?.({files:[new File([''],'a.jpg',{type:'image/jpeg'})]})}catch{return false}})();
 
 function dlgUang(){
-  const r=M.isi,o=r?.o||UG?.o.find(x=>x.id===M.k)||{id:M.k,n:'',p:'',q:''},kepala=kepalaT(e(o.n||o.id),`${e(isiOrder(o))}. <span style="white-space:nowrap">${e(o.id)}</span>${o.kirim?'. Sudah dikirim':''}`),balik=M.asal?'<button class="taut" data-a="order" data-v="'+e(o.id)+'">Kembali ke order</button>':'';
+  const r=M.isi,o=r?.o||UG?.o.find(x=>x.id===M.k)||{id:M.k,n:'',p:'',q:''},kepala=kepalaT(e(o.n||o.id),`${e(isiOrder(o))}. <span style="white-space:nowrap">${e(o.id)}</span>${o.kirim?'. Sudah dikirim':''}`),balik=M.asal?balikK():'';
   if(!r)return `<div class="dl">${kepala}${M.galat?`${galatInq()}<div class="aksi"><button class="tb utama" data-a="ambilUang">Coba lagi</button></div>`:'<p class="kosong">Mengambil angkanya…</p>'}${balik}</div>`;
   if(M.form)return {uang:dlgUangForm,kontak:dlgKontak,dok:dlgDok,lihat:dlgLihat}[M.form](r);
   const k=r.kontak,wa=nomorWa(k.phone),bagi=(j,form,isi)=>`<div class="lb"><div class="kiri-kanan"><span>${j}</span><button class="taut" data-a="formUang" data-v="${form}">${UJUDUL[form]}</button></div>${isi}</div>`,kosongU='<span>Belum ada</span>';
@@ -1408,6 +1420,248 @@ function bukaFormUang(form,jenis){
   gambarDlg();$('dlg').scrollTop=0;
 }
 
+/* ================= KERJA ORDER =================
+
+   Checklist, foto, custom sheet, dan PO, semuanya dibuka dari jendela ordernya.
+   Harga vendor di PO cuma ada selama jendelanya terbuka: tidak ikut disimpan di
+   draf, tidak ditulis ke memori HP. */
+const KB={cek:'Checklist',foto:'Foto',sheet:'Custom sheet',po:'PO'};
+const kirimK=id=>KT?.kirim.find(x=>x.id===id);
+const orderK=id=>cariOrder(id)||kirimK(id)||KJ[id]?.o||{id,n:'',p:'',q:''};
+async function muatKerja(){
+  if(!adaKunci()||skr()-wKerja<6e4)return;
+  wKerja=skr();const sesi=SESI,r=await api({a:'kerja',rev:KT?.rev});
+  if(sesi!==SESI||!S||!r?.ok||r.sama)return;
+  KT=r;segarkan();
+}
+const cipKerja=id=>`<div class="lb">Kerjaan order<div class="cip">${Object.entries(KB).map(([k,t])=>`<button data-a="kerja" data-v="${k}">${t}</button>`).join('')}<button data-a="uangOrder">Uang dan dokumen</button></div></div>`;
+const balikK=()=>`<button class="taut" data-a="balikOrder">Kembali ke order</button>`;
+const umurKirim=x=>selisih(kini(),x.tgl);
+const barisKirim=x=>`<li><button class="buka" data-a="terkirim" data-v="${e(x.id)}"><b>${e(x.n||x.id)}</b><span class="potong">${e([x.id,isiOrder(x)].filter(Boolean).join('. '))}</span><span class="st">Dikirim ${tglT(x.tgl)}</span></button></li>`;
+/* Sebulan sesudah dikirim, customer ditanya hasilnya. */
+function bagianKirim(){
+  if(!KT)return '';
+  const tanya=KT.kirim.filter(x=>!x.as&&umurKirim(x)>=30).reverse(),baru=KT.kirim.filter(x=>umurKirim(x)<30),n=V.semuaT?tanya.length:5;
+  return (tanya.length?`<section><div class="kep"><h2>Tanya review customer (${tanya.length})</h2></div><ul class="daftar">${tanya.slice(0,n).map(barisKirim).join('')}</ul>${tanya.length>5?`<button class="taut" data-a="semuaTanya">${V.semuaT?'Tampilkan sedikit':`Tampilkan semua (${tanya.length})`}</button>`:''}</section>`:'')
+    +(baru.length?`<section><div class="kep"><h2>Baru dikirim (${baru.length})</h2></div><ul class="daftar">${baru.map(barisKirim).join('')}</ul></section>`:'');
+}
+function dlgTerkirim(){
+  const x=orderK(M.k),r=M.isi,isiDia=bolehCatat(),wa=r?nomorWa(r.hp):'';
+  return `<div class="dl">${kepalaT(e(x.n||x.id),`${e(isiOrder(x))}. <span style="white-space:nowrap">${e(x.id)}</span>${x.tgl?`. Dikirim ${tglT(x.tgl)}`:''}`)}
+    <div class="lb">Review customer${!r?(M.galat?galatInq():'<small>Memuat…</small>'):r.as?`<p class="isi-kartu">Sudah ditanya ${e(waktuCek(r.as))}</p>`:`<small>Belum ditanya${x.tgl?`, sudah ${umurKirim(x)} hari sejak dikirim`:''}.${wa||!isiDia?'':' Nomor HP-nya belum ada di Uang dan dokumen.'}</small>`}
+    ${r&&isiDia?`<div class="aksi">${r.as?'<button class="tb tipis" data-a="reviewK" data-v="0">Batalkan</button>':`<button class="tb utama" data-a="reviewK" data-v="1" ${M.simpan?'disabled':''}>${M.simpan?'Menyimpan…':'Sudah ditanya'}</button>`}${wa&&!r.as?`<a class="tb tipis" href="https://wa.me/${wa}" target="_blank" rel="noopener noreferrer">Chat WhatsApp</a>`:''}</div>`:''}</div>
+    ${cipKerja(x.id)}</div>`;
+}
+/* "29/12/26 10:15 Dimas" jadi "29 Des jam 10.15, Dimas". */
+const waktuCek=w=>{const m=String(w).match(/^(\d\d)\/(\d\d)\/(\d\d) (\d\d):(\d\d) ?(.*)$/);return m?`${tglT(`20${m[3]}-${m[2]}-${m[1]}`)} jam ${m[4]}.${m[5]}${m[6]?`, ${m[6]}`:''}`:String(w)};
+
+async function ambilKerja(){
+  const m=M;m.galat='';m.isi=KJ[m.k]||null;gambarDlg();
+  const r=await api({a:'kerjaIsi',k:m.k});if(!S)return;
+  if(r?.ok&&!KJ[m.k]?.cek.some(c=>c.s))KJ[m.k]=r;
+  if(M!==m)return;
+  if(KJ[m.k])m.isi=KJ[m.k];else m.galat=r?.error||'Belum tersambung. Isinya diambil langsung dari server, jadi perlu internet.';
+  gambarDlg();
+}
+function dlgKerja(){
+  if(M.pilih)return dlgPilih();
+  if(M.b==='sheet'||M.b==='po')return dlgLembar();
+  const o=orderK(M.k),r=M.isi,kepala=kepalaT(KB[M.b],`${e(o.n||o.id)}. ${e(o.id)}`);
+  if(!r)return `<div class="dl">${kepala}${M.galat?`${galatInq()}<div class="aksi"><button class="tb utama" data-a="ambilKerja">Coba lagi</button></div>`:'<p class="kosong">Memuat…</p>'}${balikK()}</div>`;
+  return `<div class="dl">${kepala}${M.b==='cek'?isiCek(r):isiFoto(r)}${balikK()}</div>`;
+}
+function isiCek(r){
+  const isiDia=bolehCatat(),n=r.cek.filter(c=>c.w).length;
+  return `<p>${n===r.cek.length?'Semua sudah.':`${n} dari ${r.cek.length} sudah.`}${isiDia?'':' Dimas dan Ucil yang mengisi.'}</p>
+    <ul class="daftar">${r.cek.map(c=>`<li class="${c.w?'ok':''}">${isiDia?`<button class="cek" data-a="centangK" data-v="${c.k}" aria-pressed="${!!c.w}" aria-label="${c.w?'Batalkan':'Tandai sudah'}: ${e(c.j)}">${centang}</button>`:`<span class="cek mati" role="img" aria-label="${c.w?'Sudah':'Belum'}">${centang}</span>`}<div class="buka"><b>${e(c.j)}</b>${c.w?`<span>${e(waktuCek(c.w))}</span>`:c.t?`<span>Dokumennya terbit ${tglT(c.t)}, belum dicentang</span>`:''}</div></li>`).join('')}</ul>`;
+}
+const mini=(id,l=400)=>`https://drive.google.com/thumbnail?id=${encodeURIComponent(id)}&sz=w${l}`;
+function isiFoto(r){
+  const a=r.foto;
+  return `${a===null?'<p class="kosong">Fotonya belum terbaca dari REVOLT HUB. Buka lagi sebentar lagi.</p>':a.length?`<ul class="ubin tiga">${a.map((id,i)=>`<li><a href="https://drive.google.com/file/d/${encodeURIComponent(id)}/view" target="_blank" rel="noopener noreferrer"><img src="${mini(id)}" alt="Foto ${i+1}, buka ukuran penuh" loading="lazy"></a></li>`).join('')}</ul>`:'<p class="kosong">Belum ada foto.</p>'}
+    ${bolehCatat()?`${galatInq()}<div class="foto"><input type="file" id="f-kfoto" accept="image/*" multiple ${M.unggah?'disabled':''}><label for="f-kfoto" class="tb utama">${M.unggah||'Tambah foto'}</label></div>`:''}
+    <small>Foto di sini juga tampil di halaman tracking customer.</small>`;
+}
+/* Dikirim satu-satu, jadi yang sudah masuk tidak hilang kalau sinyalnya putus di tengah. */
+async function unggahFotoK(berkas){
+  const m=M;if(m.unggah)return;
+  const a=[...berkas].slice(0,20);let masuk=0,rusak=0,galat='';m.galat='';
+  for(let i=0;i<a.length;i++){
+    m.unggah=`Mengirim ${i+1} dari ${a.length}…`;if(M===m)gambarDlg();
+    let d;try{d=(await kecilkan(a[i],1600,.85,'#fff')).split(',')[1]}catch{rusak++;continue}
+    const u=acak()+acak();let r;for(let c=0;c<2&&!r;c++)r=await api({a:'kerjaTulis',j:'foto',k:m.k,data:d,u});
+    if(!S)return;
+    if(!r?.ok){galat=r?.error||'Sinyalnya putus.';break}
+    masuk++;
+  }
+  if(masuk)await api({a:'kerjaTulis',j:'foto',k:m.k,jumlah:masuk});
+  m.unggah='';if(!S)return;
+  m.galat=[galat&&`${galat} ${masuk} dari ${a.length} foto sudah masuk.`,rusak&&`${rusak} foto tidak bisa dibaca. Coba JPG atau PNG.`].filter(Boolean).join(' ');
+  if(masuk)kabar(`${masuk} foto masuk`);
+  if(M===m){const g=m.galat;await ambilKerja();if(M===m&&g){m.galat=g;gambarDlg()}}else if(m.galat)kabar(m.galat,0,1);
+}
+
+/* ── custom sheet dan PO ── */
+const kunciK=m=>m.k+'|'+m.b,uKerja=()=>'u'+skr().toString(36)+acak();
+const barangK=k=>({n:k?.produk||'',q:k?ribu(digit(k.q))||'1':'1',h:'',benang:k?.benang||'',dim:k?.dim||'',finish:k?.hw||'',logo:'',groover:'',acc:'',cust:k?.nama||'',main:k?.bahan||'',mp:k?.lining||'',spec:k?.khusus||'',fu:[],fp:[],fc:[]});
+function isiAwalK(b,r){
+  const k=r.kartu;
+  if(b==='sheet'){
+    const d={produk:'',tgl:kini(),desk:'',bahan:'',benang:'',warna:'',hw:'',lining:'',dim:'',berat:'',khusus:'',nama:'',hp:'',oleh:'Revolt Industry',paket:kini(),f:Array(7).fill(null)};
+    if(r.isi)return {...d,tgl:'',oleh:'',paket:'',...r.isi};
+    if(r.lama)return LEMBAR.dariHub(r.lama,d);
+    return Object.assign(d,Object.fromEntries(['produk','bahan','benang','hw','lining','dim','khusus','nama','hp'].map(f=>[f,k?.[f]||''])));
+  }
+  if(r.isi)return {no:'',kpd:'',dl:'',tgl:'',...r.isi,disc:'',tr:'',item:r.isi.item.map(i=>({...Object.fromEntries(Object.keys(barangK()).map(f=>[f,''])),...i,q:ribu(digit(i.q)),h:''}))};
+  return {no:r.no||'',kpd:r.vendor||'',dl:k?.due||'',tgl:kini(),disc:'',tr:'',item:[barangK(k)]};
+}
+async function ambilLembar(ulang){
+  const m=M;m.galat='';m.form='';m.basi=0;gambarDlg();
+  const r=await api({a:'kerjaDraf',k:m.k,b:m.b,...(ulang?{ulang:1}:{})});if(!S||M!==m)return;
+  if(!r?.ok){m.galat=r?.error||'Belum tersambung. Isinya diambil langsung dari server, jadi perlu internet.';return gambarDlg()}
+  m.r={kop:r.kop,foto:r.foto,akhir:r.akhir,ada:!!(r.isi||r.lama)};m.rv=r.rv;m.d=isiAwalK(m.b,r);m.u=uKerja();m.kotor=!!ulang;
+  m.form=ulang||bolehCatat()&&r.akhir?.st!=='terbit'?'isi':m.r.ada?'lihat':'kosong';
+  gambarDlg();$('dlg').scrollTop=0;
+}
+/* Yang tergambar: angka jadi angka, sisanya apa adanya. */
+const jadiK=(b,d)=>b==='sheet'?d:{...d,disc:digit(d.disc),item:d.item.map(i=>({...i,q:digit(i.q),h:digit(i.h)}))};
+/* Yang dikirim ke server: tanpa harga vendor. */
+const kirimanK=(b,d)=>{if(b==='sheet')return d;const {disc,tr,...x}=d;return {...x,item:d.item.map(({h,...i})=>({...i,q:String(digit(i.q)||'')}))}};
+function galatK(b,d){
+  if(b==='sheet')return !d.produk.trim()?'Isi dulu nama produknya.':!d.f[0]?'Pasang dulu foto utamanya.':'';
+  const x=jadiK(b,d),t=LEMBAR.hitung(x);
+  return !d.no.trim()?'Isi dulu nomor PO-nya.':!d.kpd.trim()?'Isi dulu nama vendornya.':x.item.some(i=>!i.n.trim())?'Ada barang yang belum ada namanya.':x.item.some(i=>!i.q)?'Ada barang yang jumlahnya masih kosong.':x.disc>t.sub?'Diskonnya lebih besar daripada harga barangnya.':'';
+}
+let URUT_L=0,wLembar=0;
+async function lukisLembar(){
+  const m=M,kv=$('kv-lembar');if(!kv||m?.j!=='kerja'||!m.d)return;
+  const n=++URUT_L;
+  try{const b=await LEMBAR.gambar(document.createElement('canvas'),m.b,jadiK(m.b,m.d),{id:m.k,kop:m.r.kop});if(n!==URUT_L||!kv.isConnected)return;
+    kv.width=b.width;kv.height=b.height;kv.getContext('2d').drawImage(b,0,0);m.rasio=`${b.width}/${b.height}`;kv.style.aspectRatio=m.rasio;
+    if(m.form==='lihat'&&!m.berkas)m.berkas=await Promise.all(LEMBAR.halaman(b,m.b).map((h,i,a)=>bagiBerkas(h,LEMBAR.nama(m.b,m.k,a.length>1?i+1:0))))}catch{}
+}
+function pratinjauK(){
+  const t=$('p-po');if(t)t.innerHTML=totalPo();
+  clearTimeout(wLembar);wLembar=setTimeout(lukisLembar,450);
+}
+const totalPo=()=>{const t=LEMBAR.hitung(jadiK('po',M.d));return `${angka(t.q)} pcs. ${t.total?`Grand total <b>${rp(t.total)}</b>.`:'Harganya belum diisi, boleh menyusul.'}`};
+const areaT=(id,k,t,maks,p='Boleh kosong')=>`<label for="${id}">${t}<textarea id="${id}" data-f="${k}" maxlength="${maks}" placeholder="${p}">${e(M.d[k])}</textarea></label>`;
+const kotakFoto=(jalan,f,t,l=t)=>`<li><button data-a="pilihFoto" data-v="${jalan}" aria-label="${l}${f?', ubah':', pasang foto'}">${f?`<img src="${e(f.s)}" alt="" style="object-position:${f.x}% ${f.y}%">`:'<span class="mini tambah" aria-hidden="true">+</span>'}</button>${t}</li>`;
+const lembarNama=b=>b==='sheet'?'Custom sheet':'PO';
+function dlgLembar(){
+  const o=orderK(M.k),b=M.b,a=M.r?.akhir,kepala=kepalaT(lembarNama(b),`${e(o.n||o.id)}. ${e(o.id)}`),siapa=a?`${a.st==='terbit'?'Terbit':'Draf'} ${tglT(a.tgl)}, ${e(nm(a.o))}`:'';
+  if(!M.form)return `<div class="dl">${kepala}${M.galat?`${galatInq()}<div class="aksi"><button class="tb utama" data-a="ambilLembar">Coba lagi</button></div>`:'<p class="kosong">Memuat…</p>'}${balikK()}</div>`;
+  if(M.form==='kosong')return `<div class="dl">${kepala}<p class="kosong">Belum dibuat. Dimas dan Ucil yang mengisi.</p>${balikK()}</div>`;
+  if(M.form==='lihat'){
+    const tanpaHarga=b==='po'&&!M.baru;
+    return `<div class="dl">${kepala}${siapa?`<p>${siapa}</p>`:''}
+      <canvas id="kv-lembar" class="kv" style="aspect-ratio:${M.rasio||'210/297'}" role="img" aria-label="${lembarNama(b)} ${e(M.k)}"></canvas>
+      <div class="aksi">${tanpaHarga?'':`<button class="tb utama" data-a="kirimLembar">${bisaBagi?'Kirim gambarnya':'Unduh gambarnya'}</button>`}${bolehCatat()?`<button class="tb ${tanpaHarga?'utama':'tipis'}" data-a="ubahLembar">Ubah isinya</button>`:''}</div>
+      <small>${b==='sheet'?'PDF-nya tersimpan di REVOLT HUB, folder order ini.':`${tanpaHarga?'Harga vendor tidak disimpan di TDL, jadi tidak tampil di sini. ':''}PO lengkapnya tersimpan di REVOLT HUB, folder Invoice.`}</small>${balikK()}</div>`;
+  }
+  const f=M.d,kaki=`<div class="lb">Hasilnya<canvas id="kv-lembar" class="kv" style="aspect-ratio:${M.rasio||'210/297'}" role="img" aria-label="Pratinjau ${lembarNama(b)}"></canvas></div>
+    ${kakiT('terbitLembar',a?.st==='terbit'?'Terbitkan ulang':'Terbitkan',`<button class="tb tipis" data-a="drafLembar" ${M.simpan?'disabled':''}>Simpan draf</button><button class="tb tipis" data-a="${M.basi?'ambilLembar':'batalLembar'}" ${M.simpan?'disabled':''}>${M.basi?'Ambil isi terbaru':'Batal'}</button>`)}`;
+  const kepala2=`${kepala}${M.draf?'<p class="draf">Ini isian yang belum sempat disimpan. <button class="taut" data-a="buangLembar">Buang isian ini</button></p>':siapa?`<p class="draf">${siapa}. <button class="taut" data-a="ulangLembar">Isi ulang dari kartu Trello</button></p>`:''}`;
+  if(b==='sheet')return `<div class="dl">${kepala2}
+    ${teksT('f-sn','produk','Nama produk',160)}
+    <div class="lb">Foto<ul class="ubin">${LEMBAR.KOTAK.map((t,i)=>kotakFoto('f.'+i,f.f[i],t)).join('')}</ul>${M.r.foto.length&&!f.f.some(Boolean)?`<button class="taut" data-a="fotoOtomatis" ${M.ambil?'disabled':''}>${M.ambil?'Mengambil foto…':'Pasang dari foto order'}</button>`:''}</div>
+    ${areaT('f-sd','desk','Keterangan produk',1500)}
+    <div class="dua">${teksT('f-sb','bahan','Bahan utama',400,'','Boleh kosong')}${teksT('f-sl','lining','Bahan lining',400,'','Boleh kosong')}</div>
+    <div class="dua">${teksT('f-sg','benang','Warna benang',200,'','Boleh kosong')}<div class="lb">Contoh warna benang<div class="foto"><label class="tb tipis rona" for="f-sw"><input type="color" id="f-sw" data-f="warna" value="${e(f.warna||'#7a3b1a')}">${f.warna?'Terpasang':'Pilih'}</label>${f.warna?'<button class="taut" data-a="tanpaWarna">Hapus</button>':''}</div></div></div>
+    <div class="dua">${teksT('f-sh','hw','Hardware',400,'','Boleh kosong')}${teksT('f-sm','dim','Ukuran',400,'','Boleh kosong')}</div>
+    <div class="dua">${teksT('f-sr','berat','Berat',80,'','Boleh kosong')}${teksT('f-so','oleh','Dikerjakan oleh',80)}</div>
+    ${areaT('f-sk','khusus','Permintaan khusus',1500)}
+    <div class="dua">${teksT('f-sc','nama','Nama customer',120)}${teksT('f-sp','hp','Nomor HP',40,'','Boleh kosong')}</div>
+    <div class="dua">${tglIsi('f-st','tgl','Tanggal sheet')}${tglIsi('f-sa','paket','Tanggal kemas')}</div>
+    ${kaki}</div>`;
+  const li=(n,x,t,maks,p='Boleh kosong')=>`<label for="f-p${x}${n}">${t}<input id="f-p${x}${n}" data-l="item.${n}.${x}" maxlength="${maks}" autocomplete="off" placeholder="${p}" value="${e(f.item[n][x])}"></label>`,la=(n,x,t,maks,p='')=>`<label for="f-p${x}${n}">${t}<input id="f-p${x}${n}" data-lu="item.${n}.${x}" inputmode="numeric" maxlength="${maks}" autocomplete="off" placeholder="${p}" value="${e(f.item[n][x])}"></label>`,lx=(n,x,t,maks)=>`<label for="f-p${x}${n}">${t}<textarea id="f-p${x}${n}" data-l="item.${n}.${x}" maxlength="${maks}" placeholder="Boleh kosong">${e(f.item[n][x])}</textarea></label>`;
+  const lf=(n,x,t,maks)=>{const a=f.item[n][x];return `<div class="lb">${t}<ul class="ubin">${a.map((p,i)=>kotakFoto(`item.${n}.${x}.${i}`,p,e(p.c||`Foto ${i+1}`),`${t} ${i+1}, barang ${n+1}`)).join('')}${a.length<maks?kotakFoto(`item.${n}.${x}.${a.length}`,null,'Tambah',`${t} ${a.length+1}, barang ${n+1}`):''}</ul></div>`};
+  return `<div class="dl">${kepala2}
+    <div class="dua">${teksT('f-pk','kpd','Untuk vendor',120)}${teksT('f-po','no','Nomor PO',40)}</div>
+    <div class="dua">${tglIsi('f-pt','tgl','Tanggal PO')}${tglIsi('f-pd','dl','Deadline')}</div>
+    ${f.item.map((i,n)=>`<div class="f-due"><div class="kiri-kanan"><b>Barang ${n+1}</b>${f.item.length>1?`<button class="taut" data-a="buangBarang" data-v="${n}">Hapus barang ${n+1}</button>`:''}</div>${li(n,'n','Nama barang',200,'')}
+      <div class="dua">${la(n,'q','Jumlah',7)}${la(n,'h','Harga vendor / pcs (Rp)',13,'Boleh menyusul')}</div>
+      <div class="dua">${li(n,'benang','Warna benang',200)}${li(n,'dim','Ukuran',300)}</div><div class="dua">${li(n,'finish','Finishing',300)}${li(n,'logo','Logo',200)}</div><div class="dua">${li(n,'groover','Groover',200)}${li(n,'acc','Aksesoris',400)}</div>${li(n,'cust','Customer',120)}
+      ${lx(n,'main','Material utama',600)}${lf(n,'fu','Foto material utama',2)}${lx(n,'mp','Material pendukung',600)}${lf(n,'fp','Foto material pendukung',8)}${lf(n,'fc','Contoh yang diinginkan',4)}${lx(n,'spec','Spesifikasi, tercetak merah',2000)}</div>`).join('')}
+    ${f.item.length<12?'<div class="aksi"><button class="tb tipis" data-a="tambahBarang">Tambah barang</button></div>':''}
+    <div class="dua">${uangT('f-pc','disc','Diskon (Rp)')}<label for="f-pr">Kartu Trello<select id="f-pr" data-f="tr">${pilihan({'':'Jangan ditempel',ya:'Tempel PDF-nya'},f.tr)}</select></label></div>
+    <p class="draf" id="p-po" role="status">${totalPo()}</p>
+    <small>Harga vendor cuma tercetak di PO, tidak disimpan di TDL. Kalau menerbitkan ulang, isi lagi harganya.</small>
+    ${kaki}</div>`;
+}
+async function kirimLembarK(j){
+  const m=M,b=m.b;if(m.simpan)return;
+  m.galat=j==='terbit'?galatK(b,m.d):'';if(m.galat)return gambarDlg();
+  m.simpan=1;m.basi=0;gambarDlg();
+  let data='';
+  if(j==='terbit')try{
+    const p=await LEMBAR.pdf(await LEMBAR.gambar(document.createElement('canvas'),b,jadiK(b,m.d),{id:m.k,kop:m.r.kop}),b);
+    data=await new Promise((r,x)=>{const f=new FileReader();f.onload=()=>r(f.result.split(',')[1]);f.onerror=x;f.readAsDataURL(p)});
+  }catch{m.simpan=0;m.galat='Gambarnya gagal dibuat di HP ini. Coba lagi.';if(M===m)gambarDlg();return}
+  const r=await api({a:'kerjaTulis',j,b,k:m.k,rv:m.rv,u:m.u,isi:kirimanK(b,m.d),...(data?{data}:{}),...(m.d.tr&&data?{trello:1}:{})});
+  m.simpan=0;if(!S)return;
+  if(!r?.ok){
+    m.galat=r?r.error||'Belum tersimpan.':'Tidak tersambung, jadi belum pasti tersimpan. Tekan lagi, tidak akan dobel.';m.basi=r?.basi;
+    if(M===m)gambarDlg();else{LDRAF[kunciK(m)]=m;kabar(m.galat,0,1)}
+    return;
+  }
+  delete LDRAF[kunciK(m)];m.kotor=false;m.draf=false;m.rv=r.rv;m.u=uKerja();m.r.ada=true;m.r.akhir={st:j==='terbit'?'terbit':'draf',tgl:kini(),o:S.saya,no:m.d.no||''};
+  if(M===m){if(j==='terbit'){m.form='lihat';m.baru=1;m.berkas=null}gambarDlg();if(j==='terbit')$('dlg').scrollTop=0}
+  kabar(r.info||`${lembarNama(b)} ${j==='terbit'?'terbit':'tersimpan sebagai draf'}`,0,r.info);
+}
+
+/* ── memilih foto untuk satu kotak ── */
+const slotK=v=>{const a=v.split('.'),n=+a.pop();return [a.reduce((o,k)=>o[k],M.d),n]};
+function dlgPilih(){
+  const v=M.pilih,[a,n]=slotK(v),f=a[n],jenis=v.split('.').slice(-2)[0],t=M.b==='sheet'?LEMBAR.KOTAK[n]:{fu:'Foto material utama',fp:'Foto material pendukung',fc:'Contoh yang diinginkan'}[jenis],geser=(z,j,min,maks,l)=>`<label for="f-z${z}">${j}<input type="range" id="f-z${z}" data-z="${z}" min="${min}" max="${maks}" step="${l}" value="${f[z]}"></label>`;
+  return `<div class="dl">${kepalaT(t,`${lembarNama(M.b)} ${e(M.k)}`)}
+    ${f?`<canvas id="kv-potong" class="kv" role="img" aria-label="Bagian foto yang terlihat"></canvas>
+      ${geser('z','Perbesar',1,4,.05)}<div class="dua">${geser('x','Geser kiri kanan',0,100,1)}${geser('y','Geser atas bawah',0,100,1)}</div>
+      ${jenis==='fp'?`<label for="f-zc">Keterangan foto<input id="f-zc" data-z="c" maxlength="80" autocomplete="off" placeholder="Boleh kosong" value="${e(f.c||'')}"></label>`:''}`:''}
+    <div class="lb">${f?'Ganti dengan foto order ini':'Dari foto order ini'}${M.r.foto.length?`<ul class="ubin">${M.r.foto.map((id,i)=>`<li><button data-a="pakaiFoto" data-v="${e(id)}" aria-label="Pakai foto ${i+1}" ${M.ambil?'disabled':''}><img src="${mini(id)}" alt="" loading="lazy"></button></li>`).join('')}</ul>`:'<small>Belum ada foto di order ini.</small>'}</div>
+    ${galatInq()}
+    <div class="foto"><input type="file" id="f-pfoto" accept="image/*" ${M.ambil?'disabled':''}><label for="f-pfoto" class="tb ${f?'tipis':'utama'}">${M.ambil?'Mengambil foto…':'Pilih dari HP'}</label>${f?'<button class="tb tipis" data-a="lepasFoto">Lepas foto</button>':''}</div>
+    <div class="aksi">${f?'<button class="tb utama" data-a="selesaiFoto">Selesai</button>':'<button class="tb tipis" data-a="selesaiFoto">Kembali</button>'}</div></div>`;
+}
+/* Foto order sebagai data, supaya bisa digambar. Yang sudah pernah diambil tidak diambil lagi. */
+async function ambilFotoK(m,ids){
+  const kurang=ids.filter(id=>!FOTOK.has(id));
+  if(kurang.length){
+    m.ambil=1;m.galat='';if(M===m)gambarDlg();const r=await api({a:'kerjaFoto',k:m.k,id:kurang});m.ambil=0;if(!S)return [];
+    if(r?.ok)Object.entries(r.f).forEach(([id,s])=>FOTOK.set(id,s));
+    if(!ids.some(id=>FOTOK.has(id)))m.galat=r?.error||'Fotonya belum terbaca. Coba lagi sebentar lagi.';
+    if(M===m)gambarDlg();
+  }
+  return ids.map(id=>FOTOK.get(id)).filter(Boolean);
+}
+function lukisPotong(){
+  const kv=$('kv-potong');if(!kv||!M?.pilih)return;
+  const [a,n]=slotK(M.pilih);LEMBAR.potong(kv,M.b,jadiK(M.b,M.d),{id:M.k,kop:M.r.kop},a[n]).catch(()=>{});
+}
+function pasangK(m,v,s){
+  const baru={s,z:1,x:50,y:50},ini=M===m;if(!ini)return;
+  const [a,n]=slotK(v);if(a[n]?.c)baru.c=a[n].c;a[n]=baru;m.kotor=true;gambarDlg();$('dlg').scrollTop=0;
+}
+
+/* ── update vendor ── */
+const bulanV=()=>V.vbln||kini().slice(0,7);
+async function muatVendor(segar){
+  const b=bulanV(),ada=VD[b];if(!adaKunci()||ada&&skr()-ada.w<3e5&&!segar)return;
+  VD[b]={...ada,w:skr()};const sesi=SESI,r=await api({a:'vendor',m:b});if(sesi!==SESI||!S)return;
+  VD[b]=r?.ok?{b:r.b,w:skr()}:{...ada,w:skr()-29e4,galat:r?.error||'Belum tersambung, dicoba lagi sebentar lagi.'};
+  if(V.tab==='vendor')segarkan();
+}
+const stVendor=x=>x.t?`Diterima ${tglU(x.t)}${x.qc?', dari step QC':''}`:x.dua&&x.dua<kini()?`Belum diterima, lewat ${selisih(kini(),x.dua)} hari`:'Belum diterima';
+const barisVendor=x=>`<li class="${!x.t&&x.dua&&x.dua<kini()?'telat':''}"><button class="buka" data-a="vendor" data-v="${e(x.id)}"><b>${e(x.n||x.id)}</b><span class="potong">${e([x.id,isiOrder(x)].filter(Boolean).join('. '))}</span><span>Mulai ${x.mulai?tglT(x.mulai):'belum tercatat'}${x.dua?`, jadwal ${tglT(x.dua)}`:''}</span><span class="st">${e(stVendor(x))}</span>${x.ket?`<span class="cat">${e(x.ket)}</span>`:''}</button></li>`;
+function dlgVendor(x){
+  const isiDia=bolehCatat(),dua=x.awal&&x.dua&&x.awal!==x.dua;
+  return `<div class="dl">${kepalaT(e(x.n||x.id),`${e(isiOrder(x))}. ${e(x.id)}`)}
+    <ul class="riw dt">${dataT('Mulai dikerjakan',x.mulai?tglT(x.mulai):'<span>Belum tercatat</span>')}${dataT('Jadwal selesai',x.dua?`${tglT(x.dua)}${dua?`<small>Awalnya ${tglT(x.awal)}</small>`:''}`:'<span>Belum diisi</span>')}${isiDia?'':dataT('Diterima Revolt',x.t?e(tglU(x.t)):'<span>Belum</span>')+dataT('Keterangan',x.ket?e(x.ket):'<span>Belum ada</span>')}</ul>
+    ${isiDia?`<label for="f-vt">Diterima Revolt tanggal<input type="date" id="f-vt" data-f="t" max="${kini()}" value="${e(M.d.t)}">${x.qc?'<small>Terisi sendiri dari step QC. Ubah kalau aslinya beda.</small>':''}</label>
+    ${areaT('f-vk','ket','Keterangan',1000,'Misalnya telat karena menunggu hardware')}
+    ${kakiT('simpanVendor','Simpan')}`:''}</div>`;
+}
+
 function gambarDlg(){
   const d=$('dlg');
   if(!M){if(d.open)d.close();return}
@@ -1439,6 +1693,13 @@ function gambarDlg(){
   }else if(M.j==='inq'){
     const q=cariInq(M.k)||M.isi?.q; if(!q){M=null;return gambarDlg()}
     const atas=d.scrollTop;d.innerHTML=M.form&&M.isi?dlgInqForm(M.isi):dlgInq(q);d.scrollTop=atas;
+  }else if(M.j==='terkirim'){
+    d.innerHTML=dlgTerkirim();
+  }else if(M.j==='kerja'){
+    const atas=d.scrollTop;d.innerHTML=dlgKerja();d.scrollTop=atas;if(M.pilih)lukisPotong();else lukisLembar();
+  }else if(M.j==='vendor'){
+    const x=VD[M.bln]?.b?.find(x=>x.id===M.k);if(!x){M=null;return gambarDlg()}
+    const atas=d.scrollTop;d.innerHTML=dlgVendor(x);d.scrollTop=atas;
   }else if(M.j==='uang'){
     const atas=d.scrollTop;d.innerHTML=dlgUang();d.scrollTop=atas;lukisDok();
   }else if(M.j==='pesanan'){
@@ -1639,6 +1900,78 @@ const AKSI={
     if(bisaBagi){try{await navigator.share({files:[b]})}catch(x){if(x?.name!=='AbortError')kabar('HP ini menolak membagikan gambarnya')}return}
     const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=b.name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),6e4);
   },
+  /* kerja order */
+  balikOrder(){const k=M.k;simpanDraf();cariOrder(k)?AKSI.order(k):AKSI.terkirim(k)},
+  terkirim(k){simpanDraf();M={j:'terkirim',k};$('dlg').scrollTop=0;ambilKerja()},
+  semuaTanya(){V.semuaT=!V.semuaT;gambar()},
+  async tarik(){
+    if(V.tarik)return;V.tarik=1;gambar();
+    const r=await api({a:'tarik'});V.tarik=0;if(!S)return;
+    if(r?.ok){kabar('Sudah sama dengan Trello');wKerja=0;Object.values(JEJAK).forEach(x=>x.w=0);sinkron()}else kabar(r?.error||'Belum tersambung. Coba lagi sebentar lagi.',0,1);
+    segarkan();
+  },
+  kerja(b){
+    const k=M.k;simpanDraf();M={j:'kerja',k,b};$('dlg').scrollTop=0;
+    if(b!=='sheet'&&b!=='po')return ambilKerja();
+    const q=LDRAF[kunciK(M)];if(!q)return ambilLembar();
+    M={...q,draf:true,simpan:0,pilih:''};gambarDlg();$('dlg').scrollTop=0;
+  },
+  ambilKerja(){ambilKerja()},
+  async centangK(i){
+    const m=M,x=m.isi.cek.find(c=>c.k===i),lama=x.w;if(x.s)return kabar('Masih menyimpan, tunggu sebentar.');
+    const [y,b,h]=kini().split('-'),j=new Date(skr()+7*36e5).toISOString().slice(11,16);
+    x.s=1;x.w=lama?'':`${h}/${b}/${y.slice(2)} ${j} ${nm(S.saya)}`;fokusT(`[data-a=centangK][data-v="${i}"]`);
+    const r=await api({a:'kerjaTulis',j:'cek',k:m.k,item:i,v:x.w?1:0});x.s=0;if(!S)return;
+    if(r?.ok)x.w=r.w||'';else{x.w=lama;kabar(r?.error||'Tidak tersambung, centangnya belum tersimpan.',0,1)}
+    if(M===m)segarkan();
+  },
+  async reviewK(v){
+    const m=M;if(m.simpan)return;m.simpan=1;gambarDlg();
+    const r=await api({a:'kerjaTulis',j:'cek',k:m.k,item:'afterSales',v:+v});m.simpan=0;if(!S)return;
+    if(r?.ok){m.isi.as=r.w||'';const x=kirimK(m.k);if(x)x.as=r.w?1:0;if(KT)KT.rev='';kabar(r.w?'Tercatat sudah ditanya':'Dibatalkan')}else kabar(r?.error||'Tidak tersambung, belum tersimpan.',0,1);
+    if(M===m)gambarDlg();if(V.tab==='order')gambar();
+  },
+  ambilLembar(){delete LDRAF[kunciK(M)];M.kotor=false;M.draf=false;ambilLembar()},
+  buangLembar(){AKSI.ambilLembar()},
+  ulangLembar(){if(!M.yakin){M.yakin=1;return kabar('Isian sekarang diganti isi kartu. Tekan sekali lagi kalau yakin.')}M.yakin=0;ambilLembar(1)},
+  batalLembar(){delete LDRAF[kunciK(M)];M.kotor=false;AKSI.balikOrder()},
+  ubahLembar(){M.form='isi';M.baru=0;M.berkas=null;gambarDlg();$('dlg').scrollTop=0},
+  drafLembar(){kirimLembarK('draf')},
+  terbitLembar(){kirimLembarK('terbit')},
+  async kirimLembar(){
+    const b=M.berkas;if(!b)return;
+    if(bisaBagi){try{await navigator.share({files:b})}catch(x){if(x?.name!=='AbortError')kabar('HP ini menolak membagikan gambarnya')}return}
+    for(const f of b){const a=document.createElement('a');a.href=URL.createObjectURL(f);a.download=f.name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),6e4);await new Promise(r=>setTimeout(r,300))}
+  },
+  tanpaWarna(){M.d.warna='';M.kotor=true;gambarDlg()},
+  tambahBarang(){M.d.item.push(barangK());M.kotor=true;gambarDlg();$('f-pn'+(M.d.item.length-1)).focus()},
+  buangBarang(i){M.d.item.splice(+i,1);M.kotor=true;gambarDlg()},
+  pilihFoto(v){M.pilih=v;M.galat='';M.atas=$('dlg').scrollTop;gambarDlg();$('dlg').scrollTop=0},
+  selesaiFoto(){M.pilih='';M.galat='';gambarDlg();$('dlg').scrollTop=M.atas||0},
+  lepasFoto(){const [a,n]=slotK(M.pilih);if(M.b==='sheet')a[n]=null;else a.splice(n,1);M.kotor=true;AKSI.selesaiFoto()},
+  async pakaiFoto(id){
+    const m=M,v=m.pilih;if(m.ambil)return;
+    const [s]=await ambilFotoK(m,[id]);
+    if(s&&m.pilih===v)pasangK(m,v,s);
+  },
+  async fotoOtomatis(){
+    const m=M;if(m.ambil)return;const a=await ambilFotoK(m,m.r.foto.slice(0,7));
+    if(!a.length||m.d.f.some(Boolean))return;
+    a.forEach((s,i)=>{m.d.f[i]={s,z:1,x:50,y:50}});m.kotor=true;if(M===m&&!m.pilih)gambarDlg();
+  },
+  /* update vendor */
+  vGeser(v){const [y,m]=bulanV().split('-').map(Number),b=iso(new Date(y,m-1+ +v,1)).slice(0,7),k=kini().slice(0,7);V.vbln=!+v||b>=k?'':b;gambar()},
+  vendor(k){
+    const x=VD[bulanV()]?.b?.find(x=>x.id===k);if(!x)return;simpanDraf();
+    const q=LDRAF['v|'+k],d={t:/^\d{4}-/.test(x.t)?x.t:'',ket:x.ket||''};M={j:'vendor',k,bln:bulanV(),d:q?q.d:{...d},asli:d,kotor:!!q};gambarDlg();$('dlg').scrollTop=0},
+  async simpanVendor(){
+    const m=M,v=Object.fromEntries(['t','ket'].filter(f=>m.d[f].trim()!==m.asli[f]).map(f=>[f,m.d[f].trim()]));if(m.simpan)return;
+    m.galat=!Object.keys(v).length?'Belum ada yang diubah.':v.t>kini()?'Tanggal diterimanya belum lewat.':'';if(m.galat)return gambarDlg();
+    m.simpan=1;gambarDlg();const r=await api({a:'kerjaTulis',j:'vendor',k:m.k,v});m.simpan=0;if(!S)return;
+    if(!r?.ok){m.galat=r?.error||'Tidak tersambung, jadi belum pasti tersimpan. Tekan lagi, tidak akan dobel.';if(M===m)gambarDlg();else kabar(m.galat,0,1);return}
+    delete LDRAF['v|'+m.k];m.kotor=false;const x=VD[m.bln]?.b?.find(x=>x.id===m.k);if(x){Object.assign(x,v);if('t' in v)x.qc=0}
+    if(M===m){M=null;gambarDlg()}gambar();kabar('Catatan vendor tersimpan');muatVendor(1);
+  },
   stok(p){M={j:'stok',k:p,d:{m:V.sf==='belum'||V.sf==='habis'?'hitung':'jual',n:{},x:''}};gambarDlg();$('dlg').scrollTop=0},
   jenisStok(v){M.d.m=v;M.d.n={};M.galat='';gambarDlg();$('dlg').querySelector(`[data-a=jenisStok][data-v="${v}"]`).focus()},
   simpanStok(){
@@ -1832,13 +2165,14 @@ $('app').addEventListener('input',ev=>{if(ev.target.id==='cari-stok'){V.cari=ev.
 /* Kabar tutupnya bisa datang terlambat, sesudah jendela berikutnya terbuka. */
 $('dlg').addEventListener('close',()=>{if(M&&!$('dlg').open){simpanCatat();simpanHasil();simpanDraf();M=null}});
 /* Yang sudah ditanya yakin harus ditanya lagi kalau isiannya berubah. */
-function kotorT(){M.kotor=true;if(M.j==='uang')return pratinjauU();pratinjauT();if(M.j==='massal'&&M.yakin){M.yakin=0;gambarDlgKecil()}}
+function kotorT(){M.kotor=true;if(M.j==='uang')return pratinjauU();if(M.j==='kerja')return pratinjauK();if(M.j==='vendor')return;pratinjauT();if(M.j==='massal'&&M.yakin){M.yakin=0;gambarDlgKecil()}}
 function gambarDlgKecil(){$('p-yakin')?.remove();$('dlg').querySelector('[data-a=simpanMassal]').textContent='Terapkan'}
 $('dlg').addEventListener('input',ev=>{
   const i=ev.target;
   if(i.id==='f-cat')M.cat=i.value;
   else if(i.dataset.q){M.d.n[i.dataset.q]=i.value;$('t-stok').textContent=tombolStok()}
   else if(i.dataset.dl)M.dl[i.dataset.dl]=i.value;
+  else if(i.dataset.z){const [a,n]=slotK(M.pilih);a[n][i.dataset.z]=i.type==='range'?+i.value:i.value;M.kotor=true;if(i.type==='range')lukisPotong()}
   else if(i.dataset.kt){M.t[i.dataset.kt]=i.value;i.rows=barisIsi(i.value);TULISAN[M.k]={h:M.isi.h,t:M.t}}
   else if(i.dataset.c==='n')M.c.n=i.value;
   else if(i.dataset.u||i.dataset.lu){                      // titik ribuan sambil mengetik, kursor tetap di tempatnya
@@ -1846,7 +2180,7 @@ $('dlg').addEventListener('input',ev=>{
     const s=Math.max(0,i.value.length-sisa);i.setSelectionRange(s,s);
     if(i.dataset.u)M.d[i.dataset.u]=i.value;else{const [a,n,f]=i.dataset.lu.split('.');M.d[a][n][f]=i.value}kotorT()}
   else if(i.dataset.l){const [a,n,f]=i.dataset.l.split('.');M.d[a][n][f]=i.value;kotorT()}
-  else if(i.dataset.f){M.d[i.dataset.f]=i.value;M.kotor=true;if(JTOKO.includes(M.j)||M.j==='uang')kotorT();
+  else if(i.dataset.f){M.d[i.dataset.f]=i.value;M.kotor=true;if(JTOKO.includes(M.j)||M.j==='uang'||M.j==='kerja')kotorT();
     if(i.id==='f-kap'){$('n-kap').textContent=hurufKonten(i.value);$('b-kap').hidden=!i.value.trim()}
     if(i.id==='f-klink'){const b=$('b-link');b.hidden=!adaLink(i.value);b.href=b.hidden?'#':i.value.trim()}}
 });
@@ -1859,6 +2193,9 @@ $('dlg').addEventListener('change',async ev=>{
   if(i.id==='f-cat')simpanCatat();
   if(i.dataset.c&&i.dataset.c!=='n'){M.c=i.dataset.c==='k'?{k:i.value}:i.dataset.c==='v'?{k:M.c.k,v:i.value}:{...M.c,[i.dataset.c]:i.value};M.cInfo='';gambarDlg();$(i.id)?.focus({preventScroll:true})}
   if(i.id==='f-uum'||i.id==='f-upl'){const f=i.id==='f-uum'?'tdp':'tln';if(i.value==='ada'&&!M.d[f])M.d[f]=kini();fokusT('#'+i.id)}
+  if(i.id==='f-kfoto'&&i.files.length)unggahFotoK(i.files);
+  if(i.id==='f-sw')fokusT('#f-sw');
+  if(i.id==='f-pfoto'&&i.files[0]){const m=M,v=m.pilih;try{const s=await kecilkan(i.files[0],1200,.82,'#fff');if(m.pilih===v)pasangK(m,v,s)}catch{m.galat='Foto itu tidak bisa dibaca. Coba JPG atau PNG.';if(M===m)gambarDlg()}}
   if(i.id==='f-djenis'){gantiJenis(i.value);fokusT('#f-djenis')}
   if(i.id==='f-qv'&&M.j==='inqBaru'){gambarDlg();$('f-qv').focus({preventScroll:true})}
   if(i.id==='f-qfoto'&&i.files.length){const m=M;let gagal=0;

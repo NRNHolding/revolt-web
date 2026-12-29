@@ -2,7 +2,7 @@
    terbarunya diambil di belakang dan terpasang waktu app dibuka lagi.
    Data tugas tidak lewat sini - itu disimpan app.js sendiri. */
 const RAK = 'tdl-1';
-const ISI = ['./', 'app.js', 'dokumen.js', 'manifest.webmanifest', 'aset/simbol.png', 'aset/logo-dok.png', 'aset/Switzer-Light.ttf',
+const ISI = ['./', 'app.js', 'dokumen.js', 'lembar.js', 'manifest.webmanifest', 'aset/simbol.png', 'aset/logo-dok.png', 'aset/Switzer-Light.ttf',
   'aset/Switzer-Medium.ttf', 'aset/Switzer-Semibold.ttf', 'aset/icon-192.png'];
 self.addEventListener('install', e => e.waitUntil(caches.open(RAK).then(c => c.addAll(ISI)).then(() => self.skipWaiting())));
 self.addEventListener('activate', e => e.waitUntil(caches.keys()

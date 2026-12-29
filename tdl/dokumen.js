@@ -4,6 +4,32 @@
    Rancangannya sama dengan yang dulu dibuat dari hub. Yang masuk ke sini cuma isi
    dokumennya; rekening, penanda tangan, dan alamat dikirim server. */
 'use strict';
+/* Pembantu menggambar, dipakai juga oleh lembar.js. */
+const KUAS = c => {
+  const h = (u, w = 500, miring) => { c.font = `${miring ? 'italic ' : ''}${w} ${u}px Switzer, Arial, sans-serif`; };
+  const teks = (s, x, y, warna = '#111', rata = 'left') => { c.fillStyle = warna; c.textAlign = rata; c.fillText(s, x, y); };
+  const garis = (x, y, l, t = 1, warna = '#111') => { c.fillStyle = warna; c.fillRect(x, y, l, t); };
+  const bungkus = (s, l) => {
+    const b = [];
+    for (const alinea of String(s || '').split('\n')) {
+      let kini = '';
+      for (let k of alinea.split(' ')) {
+        while (c.measureText(k).width > l && k.length > 1) {              // kata yang lebih panjang dari kolomnya dipenggal
+          if (kini) { b.push(kini); kini = ''; }
+          let n = k.length; while (n > 1 && c.measureText(k.slice(0, n)).width > l) n--;
+          b.push(k.slice(0, n)); k = k.slice(n);
+        }
+        const u = kini ? kini + ' ' + k : k;
+        if (c.measureText(u).width <= l || !kini) kini = u; else { b.push(kini); kini = k; }
+      }
+      b.push(kini);
+    }
+    return b;
+  };
+  const paragraf = (s, x, y, l, tinggi, warna, rata) => { for (const b of bungkus(s, l)) { teks(b, x, y, warna, rata); y += tinggi; } return y; };
+  c.textBaseline = 'alphabetic';
+  return { h, teks, garis, bungkus, paragraf };
+};
 const DOK = (() => {
   const L = 820, KIRI = 44, KANAN = L - KIRI, ATAS = 40, AKSEN = '#b5762e', SKALA = 2;
   const JENIS = {
@@ -45,28 +71,7 @@ const DOK = (() => {
   }
 
   function lukis(c, j, d, info) {
-    const h = (u, w = 500, miring) => { c.font = `${miring ? 'italic ' : ''}${w} ${u}px Switzer, Arial, sans-serif`; };
-    const teks = (s, x, y, warna = '#111', rata = 'left') => { c.fillStyle = warna; c.textAlign = rata; c.fillText(s, x, y); };
-    const garis = (x, y, l, t = 1, warna = '#111') => { c.fillStyle = warna; c.fillRect(x, y, l, t); };
-    const bungkus = (s, l) => {
-      const b = [];
-      for (const alinea of String(s || '').split('\n')) {
-        let kini = '';
-        for (let k of alinea.split(' ')) {
-          while (c.measureText(k).width > l && k.length > 1) {              // kata yang lebih panjang dari kolomnya dipenggal
-            if (kini) { b.push(kini); kini = ''; }
-            let n = k.length; while (n > 1 && c.measureText(k.slice(0, n)).width > l) n--;
-            b.push(k.slice(0, n)); k = k.slice(n);
-          }
-          const u = kini ? kini + ' ' + k : k;
-          if (c.measureText(u).width <= l || !kini) kini = u; else { b.push(kini); kini = k; }
-        }
-        b.push(kini);
-      }
-      return b;
-    };
-    const paragraf = (s, x, y, l, tinggi, warna, rata) => { for (const b of bungkus(s, l)) { teks(b, x, y, warna, rata); y += tinggi; } return y; };
-    c.textBaseline = 'alphabetic';
+    const { h, teks, garis, bungkus, paragraf } = KUAS(c);
     const kop = info.kop, H = hitung(d, j);
 
     let y = ATAS;
@@ -146,5 +151,5 @@ const DOK = (() => {
     return kv;
   }
   const nama = (j, id, nomor) => `${JENIS[j].f}-${id}${nomor ? '-' + nomor.replace(/\//g, '-') : ''}.jpg`;
-  return { JENIS, kwitansi, hitung, gambar, nama, terbilang };
+  return { JENIS, kwitansi, hitung, gambar, nama, terbilang, siap, logo: () => logo };
 })();

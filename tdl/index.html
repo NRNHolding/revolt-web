@@ -248,6 +248,16 @@ dialog::backdrop{background:#000a}
 .riw.dok span{white-space:nowrap}
 .dl .f-due .dua{align-items:end}
 
+/* kerja order */
+.ubin.tiga{grid-template-columns:repeat(3,1fr)}
+.ubin button{display:block;width:100%;border-radius:10px}
+.ubin .tambah{display:grid;place-items:center;font-size:28px;font-weight:300;color:var(--redup);background:var(--bg);border:1.5px dashed var(--redup)}
+.dl input[type=range]{padding:0;border:0;background:none;accent-color:var(--ink)}
+#kv-potong{max-height:46vh;object-fit:contain;background:none;border:0}
+.dl .daftar .buka b{font-size:16px}
+.dl .daftar>li{align-items:center;padding:10px 0}
+.dl .daftar div.buka{min-height:0}
+
 /* pengingat */
 .buka .ing{color:var(--ink);font-weight:600;margin-top:3px}
 .diingat .st{color:var(--merah-teks);font-weight:600}
@@ -446,6 +456,7 @@ a.tb{display:inline-flex;align-items:center;justify-content:center;text-decorati
 <dialog id="dlg" aria-labelledby="dj"></dialog>
 <noscript>Halaman ini butuh JavaScript.</noscript>
 <script src="dokumen.js"></script>
+<script src="lembar.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

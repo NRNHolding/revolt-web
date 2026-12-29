@@ -148,47 +148,7 @@
     .inv-save { background: #16a34a; color: #fff; }
     .inv-cls { background: #333; color: #fff; }
 
-    /* ── Custom Sheet ── */
-    #sheetModal { position: fixed; inset: 0; background: rgba(0,0,0,0.85); z-index: 200; display: none; overflow: auto; padding: 20px; }
-    #sheetModal.show { display: block; }
-    #sheetPaper { background: #fff; color: #111; width: 760px; margin: 0 auto; padding: 40px 44px; font-family: Arial, Helvetica, sans-serif; }
-    #sheetPaper .imgslot { background: #ececec center/cover no-repeat; cursor: pointer; display: flex; align-items: center; justify-content: center; color: #aaa; font-size: 10px; border-radius: 2px; }
-    #sheetPaper .imgslot:hover { outline: 2px solid #e0912f; }
-    #sheetPaper [contenteditable]:focus { outline: 1px solid #e0912f; background: #fff7ec; }
-    #sheetPaper .lbl { font-weight: 700; font-size: 12px; }
-    #sheetPaper .sec { font-size: 13px; font-weight: 800; letter-spacing: 1px; color: #b5762e; border-bottom: 2px solid #111; padding-bottom: 3px; margin: 16px 0 8px; }
-
-    /* ── Purchase Order (rich, per-item) ── */
-    #poModal { position: fixed; inset: 0; background: rgba(0,0,0,0.85); z-index: 200; display: none; overflow: auto; padding: 20px; }
-    #poModal.show { display: block; }
-    #poPaper { background: #fff; color: #111; width: 794px; margin: 0 auto; padding: 26px 30px; font-family: 'Courier New', monospace; font-size: 12px; }
-    #poPaper [contenteditable]:focus { outline: 1px solid #e0912f; background: #fff7ec; }
-    #poPaper table td { border: none; }
-    .po-item { border: 1.5px solid #111; border-radius: 4px; padding: 10px 12px; margin-top: 14px; }
-    .po-ihead { display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #ccc; padding-bottom: 5px; margin-bottom: 8px; }
-    .po-inum { font-weight: 700; letter-spacing: 1px; font-size: 12px; }
-    .po-grid4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-bottom: 8px; }
-    .po-f { margin-bottom: 8px; }
-    .po-l { font-size: 10px; font-weight: 700; color: #333; letter-spacing: .3px; margin-bottom: 2px; }
     .po-hint { font-weight: 400; color: #999; }
-    .po-t { min-height: 15px; border: 1px solid #ddd; border-radius: 3px; padding: 3px 5px; font-size: 12px; background: #fafafa; }
-    .po-t:empty:before { content: '–'; color: #bbb; }
-    .po-spec:empty:before { content: '–'; color: #e0a0a0; }
-    .po-imgs { display: grid; gap: 6px; margin-top: 5px; }
-    .po-imgs2 { grid-template-columns: repeat(2, 1fr); }
-    .po-imgs4 { grid-template-columns: repeat(4, 1fr); }
-    .po-imgcell { display: flex; flex-direction: column; gap: 3px; }
-    #poPaper .imgslot { background: #f0f0f0 center/cover no-repeat; border: 1px dashed #bbb; border-radius: 3px; cursor: grab; }
-    #poPaper .imgslot:not([data-img]):before { content: '＋'; display: flex; align-items: center; justify-content: center; height: 100%; color: #bbb; font-size: 18px; }
-    .po-note { font-size: 10px; border-bottom: 1px solid #ddd; min-height: 13px; padding: 1px 2px; }
-    .po-note:empty:before { content: attr(data-ph); color: #ccc; }
-    /* Export: sembunyikan kontrol & placeholder */
-    #poPaper.exporting .po-x { display: none !important; }
-    #poPaper.exporting .imgslot:not([data-img]) { border-color: transparent; background: transparent; }
-    #poPaper.exporting .imgslot:not([data-img]):before { content: ''; }
-    #poPaper.exporting .po-note:empty:before { content: ''; }
-    #poPaper.exporting .po-note:empty { border-bottom: none; }
-
     .nbadge { display: inline-block; background: #16a34a; color: #fff; font-size: 10px; font-weight: 800; min-width: 17px; padding: 1px 5px; border-radius: 10px; margin-left: 3px; vertical-align: middle; }
 
     /* ── Sub-tab katalog ── */
@@ -310,25 +270,15 @@
     .rk-atas { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 10px; }
     .rk-bulan { font-size: 15px; font-weight: 700; min-width: 165px; }
     .rk-tab td { vertical-align: middle; }
-    .rk-tgl { width: 92px; background: #1c1c17; border: 1px solid #2a2a22; color: #ececec;
-      border-radius: 6px; padding: 3px 6px; font-size: 11.5px; font-family: inherit; }
-    .rk-ket { width: 100%; min-width: 220px; background: #1c1c17; border: 1px solid #2a2a22; color: #ececec;
-      border-radius: 6px; padding: 4px 7px; font-size: 11.5px; font-family: inherit; resize: vertical; min-height: 30px; }
-    .rk-tgl:focus, .rk-ket:focus { outline: none; border-color: #e0912f; }
+    .rk-ket { min-width: 220px; white-space: pre-line; overflow-wrap: anywhere; }
     /* ── Chip pengisi draft ── */
     /* ── Checklist order ── */
     .ck-baris { display: flex; align-items: center; gap: 9px; padding: 5px 0; border-top: 1px solid #22221b; }
     .ck-baris:first-child { border-top: none; }
-    .ck-baris input[type=checkbox] { width: 15px; height: 15px; accent-color: #16a34a; cursor: pointer; flex: 0 0 auto; }
+    .ck-tanda { width: 15px; flex: 0 0 auto; color: #74b98e; font-weight: 700; }
     .ck-nama { font-size: 12px; color: #d6d6c9; flex: 1; min-width: 0; }
     .ck-baris.sudah .ck-nama { color: #74b98e; }
     .ck-waktu { font-size: 10.5px; color: #8a8a80; white-space: nowrap; }
-    .ck-tombol { flex: 0 0 auto; }
-    .as-box { background: #15210f; border: 1px solid #2c6b3f; border-radius: 12px; padding: 12px 14px; margin: 14px 0 4px; }
-    .as-h { color: #6ee7a0; font-weight: 800; font-size: 13px; margin-bottom: 7px; }
-    .as-baris { display: flex; align-items: center; gap: 9px; padding: 6px 0; border-top: 1px solid #1f3a28; font-size: 12px; }
-    .as-baris:first-of-type { border-top: none; }
-    .as-lama { color: #8a8a80; font-size: 11px; }
     .chip { background: #23231c; border: 1px solid #35352c; color: #d6d6c9; border-radius: 14px;
       padding: 3px 10px; font-size: 11.5px; cursor: pointer; font-family: inherit; }
     .chip:hover { border-color: #e0912f; color: #e0912f; }
@@ -347,7 +297,7 @@
     .mc-isi { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
     .mc-tambah { background: #1c1c17; border: 1px solid #33332a; color: #ececec; border-radius: 6px;
       padding: 4px 8px; font-size: 11.5px; font-family: inherit; min-width: 190px; }
-    .rk-tgl.usul { color: #8a8a80; font-style: italic; }
+    .rk-usul { color: #8a8a80; font-style: italic; }
     .rk-geser { color: #e0912f; font-weight: 700; }
     .rk-simpan { font-size: 10.5px; color: #16a34a; }
     td.spekSel { max-width: 300px; }
@@ -435,11 +385,10 @@
       table.rtable td[colspan] { display: block; text-align: left; }
       table.rtable td[colspan]::before { content: ''; }
       /* Modal & dokumen: bar tombol lengket + kertas bisa digeser */
-      #poModal, #sheetModal, #tlModal { padding: 8px; }
+      #tlModal { padding: 8px; }
       .inv-bar { position: sticky; top: 0; background: #12120f; padding: 7px 4px; z-index: 6; border-radius: 8px; }
       .inv-bar button { padding: 9px 11px; font-size: 12px; }
-      #poModal > div, #sheetModal > div, .tl-wrap { max-width: 100% !important; }
-      #poPaper, #sheetPaper { transform-origin: top left; }
+      .tl-wrap { max-width: 100% !important; }
       .eval-report { padding: 14px 12px; }
       .ev-kpis { grid-template-columns: repeat(2, 1fr); }
       /* hint geser horizontal utk tabel lebar */
@@ -580,8 +529,8 @@
 
   /* ── Library PDF dimuat saat dibutuhkan ──
 
-     html2canvas dan jsPDF cuma dipakai waktu menerbitkan PO, custom
-     sheet, dan PDF evaluasi. Dulu dua-duanya ada di <head> dan menahan
+     html2canvas dan jsPDF cuma dipakai waktu menerbitkan PDF evaluasi
+     dan PDF Update Vendor. Dulu dua-duanya ada di <head> dan menahan
      tampilan: 133 KB terkompresi (±550 KB setelah dibuka) yang harus diunduh
      dan diurai sebelum dashboard muncul. Di HP itu terasa sebagai layar kosong
      di setiap pembukaan, termasuk yang cuma mau melihat status order. Sekarang
@@ -797,11 +746,6 @@
     document.getElementById('content').innerHTML = html;
     labelTables();
     filterInquiry();
-    // Checklist dipakai dua tempat: panel order dan kotak after sales.
-    muatCek(function(){
-      var box = document.getElementById('kotakAfterSales');
-      if (box) box.innerHTML = afterSales(DATA);
-    });
     renderPipeline();
     var bel=(d.inquiries||[]).filter(function(q){ return inqGrup(q.status)==='aktif'; }).length;
     var bd=document.getElementById('inqBadge');
@@ -823,12 +767,7 @@
   }
 
   /* ── Checklist order ──
-
-     Satu order melewati urutan yang sama tiap kali, dan yang sudah dikirim
-     selama ini cuma diingat. Sekarang dicentang - dengan tombol dokumennya
-     berdiri tepat di sebelah langkahnya, bukan menumpuk di baris terpisah:
-     yang mencentang dan yang menerbitkan dokumennya orang yang sama, di
-     detik yang sama. */
+     Baca saja. Yang mencentang TDL, menu Order. */
   var CEK = { item: [], isi: {}, muat: false };
 
   function muatCek(lanjut){
@@ -842,19 +781,6 @@
         if (lanjut) lanjut();
       });
   }
-
-  function cekTombol_(o, dok){
-    if (dok === 'wa') {
-      var hp = String(o.phone || hpCustomer(o.customer) || '').replace(/[^0-9]/g,'');
-      return hp ? '<a class="cbtn" style="text-decoration:none" target="wa" rel="noopener" '+
-        'href="https://web.whatsapp.com/send?phone='+hp+'">WA customer</a>' : '';
-    }
-    if (dok === 'po') return '<button class="cbtn" style="border-color:#e0912f;color:#e0912f" '+
-        'data-id="'+esc(o.orderId)+'" onclick="ckPO(this)">PO</button>';
-    return '';   // invoice, kwitansi, dan penawaran terbit dari TDL
-  }
-  function ckSheet(b){ openSheet(b.getAttribute('data-id')); }
-  function ckPO(b){ openPO(b.getAttribute('data-id')); }
 
   /* Massal dikenali dari awalan judul kartunya, sama seperti yang dipakai bot
      Discord: Prototype dan Mass masuk wholesale, Custom dan Repair tidak.
@@ -872,29 +798,11 @@
       var sembunyi = (it.revisi && !waktu) || (it.kirim && !o.selesai && !waktu) || (it.massal && !massal && !waktu);
       return '<div class="ck-baris'+(waktu?' sudah':'')+'" id="ck_'+esc(o.orderId)+'_'+it.k+'"'+
           (sembunyi ? ' style="display:none"' : '')+'>'+
-        '<input type="checkbox"'+(waktu?' checked':'')+' data-id="'+esc(o.orderId)+'" data-k="'+it.k+'" onchange="cekUbah(this)">'+
+        '<span class="ck-tanda">'+(waktu?'✓':'')+'</span>'+
         '<span class="ck-nama">'+esc(it.j)+'</span>'+
-        '<span class="ck-waktu">'+esc(waktu)+'</span>'+
-        '<span class="ck-tombol">'+cekTombol_(o, it.dok)+'</span>'+
+        '<span class="ck-waktu">'+(waktu?esc(waktu):'belum')+'</span>'+
       '</div>';
-    }).join('');
-  }
-
-  function cekUbah(el){
-    var id = el.getAttribute('data-id'), k = el.getAttribute('data-k'), pasang = el.checked ? 1 : 0;
-    var baris = el.parentNode;
-    el.disabled = true;
-    jsonp(WEB_APP_URL+'?page=admin&action=cekSimpan&id='+encodeURIComponent(id)+'&item='+encodeURIComponent(k)+
-          '&nilai='+pasang+'&key='+encodeURIComponent(ADMIN_KEY)+'&_='+Date.now(),
-      function(res){
-        el.disabled = false;
-        if (!res || !res.ok) { el.checked = !pasang; alert((res&&res.error)||'Gagal menyimpan.'); return; }
-        (CEK.isi[id] || (CEK.isi[id] = {}))[k] = res.waktu || '';
-        if (!res.waktu) delete CEK.isi[id][k];
-        baris.classList.toggle('sudah', !!res.waktu);
-        var w = baris.querySelector('.ck-waktu'); if (w) w.textContent = res.waktu || '';
-        var box = document.getElementById('kotakAfterSales'); if (box) box.innerHTML = afterSales(DATA);
-      });
+    }).join('')+'<div class="ksub" style="margin-top:7px">Dicentang dari TDL, menu Order.</div>';
   }
 
   // Baris "kirim preview ulang" baru muncul kalau kartunya memang pernah mundur.
@@ -909,54 +817,6 @@
           var n = b.querySelector('.ck-nama');
           if (n) n.textContent = 'Kirim preview ulang (revisi ke-' + res.revisi + ')';
         }
-      });
-  }
-
-  /* ── Pengingat after sales ──
-
-     Sebulan sesudah barangnya dikirim, customer ditanya hasilnya. Tanpa
-     pengingat, yang ditanya cuma yang kebetulan teringat. */
-  var AS_HARI = 30;
-
-  function afterSales(d){
-    if (!d || !CEK.item.length) return '';
-    var kini = Date.now(), perlu = [];
-    (d.completed || []).forEach(function(o){
-      if (!o.shippedMs) return;
-      var umur = Math.floor((kini - o.shippedMs) / 86400000);
-      if (umur < AS_HARI) return;
-      if ((CEK.isi[o.orderId] || {}).afterSales) return;
-      perlu.push({ o: o, umur: umur });
-    });
-    if (!perlu.length) return '';
-    perlu.sort(function(a, b){ return b.umur - a.umur; });
-    return '<div class="as-box"><div class="as-h">📞 '+perlu.length+' order perlu ditanya reviewnya</div>'+
-      '<div class="osub" style="margin:-3px 0 7px">Sudah lewat sebulan sejak dikirim. Tanyakan hasilnya ke customer, '+
-        'lalu centang "Tanya review" di kartunya.</div>'+
-      perlu.slice(0, 12).map(function(x){
-        var ph = String(x.o.phone || hpCustomer(x.o.customer) || '').replace(/[^0-9]/g,'');
-        return '<div class="as-baris"><b>'+esc(x.o.orderId)+'</b> '+esc(x.o.customer||'-')+
-          ' — '+esc(x.o.product||'-')+
-          ' <span class="as-lama">dikirim '+esc(x.o.shipped||'-')+' · '+x.umur+' hari lalu</span>'+
-          '<span style="margin-left:auto;display:flex;gap:6px">'+
-            (ph ? '<a class="cbtn" style="text-decoration:none" target="wa" rel="noopener" href="https://web.whatsapp.com/send?phone='+ph+'">WA</a>' : '')+
-            '<button class="cbtn" data-id="'+esc(x.o.orderId)+'" onclick="asSudah(this)">Sudah ditanya</button>'+
-          '</span></div>';
-      }).join('')+
-      (perlu.length > 12 ? '<div class="osub" style="margin-top:6px">+'+(perlu.length-12)+' lagi</div>' : '')+
-    '</div>';
-  }
-
-  function asSudah(b){
-    var id = b.getAttribute('data-id');
-    b.disabled = true; b.textContent = '…';
-    jsonp(WEB_APP_URL+'?page=admin&action=cekSimpan&id='+encodeURIComponent(id)+'&item=afterSales&nilai=1'+
-          '&key='+encodeURIComponent(ADMIN_KEY)+'&_='+Date.now(),
-      function(res){
-        if (!res || !res.ok) { b.disabled = false; b.textContent = 'Sudah ditanya'; alert((res&&res.error)||'Gagal.'); return; }
-        (CEK.isi[id] || (CEK.isi[id] = {})).afterSales = res.waktu || '1';
-        var box = document.getElementById('kotakAfterSales');
-        if (box) box.innerHTML = afterSales(DATA);
       });
   }
 
@@ -1124,8 +984,8 @@
      Pengganti spreadsheet "Update Inquiry <bulan>" yang selama ini diketik
      tangan. Yang bisa dihitung sendiri dihitung sendiri - client, produk, qty,
      tanggal mulai produksi, jadwal awal, dan jadwal yang berlaku sekarang.
-     Yang tidak ada di sistem mana pun cuma dua: tanggal barang diterima Revolt
-     dan keterangannya. */
+     Tanggal barang diterima Revolt dan keterangannya diisi di TDL, menu Order,
+     bagian Vendor. Di sini baca saja. */
   var RK = { bulan: '', baris: [], muat: false, galat: '' };
 
   function rkBulanIni_(){ var n=new Date(); return n.getFullYear()+'-'+('0'+(n.getMonth()+1)).slice(-2); }
@@ -1167,7 +1027,8 @@
           : RK.baris.length+' order'))+'</span>'+
       '</div>'+
       '<div class="osub" style="margin:0 0 9px">Jadwal awal = deadline yang dijanjikan waktu kartu masuk produksi. '+
-        'Tahap II = deadline yang berlaku sekarang. Yang bergeser ditandai oranye.</div>';
+        'Tahap II = deadline yang berlaku sekarang. Yang bergeser ditandai oranye. '+
+        'Diterima dan Ket diisi dari TDL, menu Order, bagian Vendor.</div>';
 
     if(!RK.muat && !RK.baris.length){
       el.innerHTML = h+'<div class="kt-kosong">Belum ada order yang masuk produksi di bulan ini.</div>';
@@ -1189,33 +1050,12 @@
           '<td>'+esc(b.jadwalAwal||'-')+'</td>'+
           '<td'+(geser?' class="rk-geser"':'')+'>'+esc(b.jadwalDua||'-')+'</td>'+
           /* Tanggal yang datang dari QC ditulis lebih redup: itu usulan dari
-             riwayat kartu, bukan sesuatu yang pernah diketik orang. Begitu
-             disunting, ia jadi catatan biasa. */
-          '<td><input class="rk-tgl'+(b.diterimaAuto ? ' usul' : '')+'" data-id="'+esc(b.order)+'" data-f="diterima" '+
-            'value="'+esc(b.diterima||'')+'" title="'+(b.diterimaAuto ? 'Dari tanggal kartu masuk Production Done (QC)' : '')+'" '+
-            'placeholder="dd/mm/yy" onchange="rkSimpan(this)"></td>'+
-          '<td><textarea class="rk-ket" rows="1" data-id="'+esc(b.order)+'" data-f="ket" '+
-            'onchange="rkSimpan(this)">'+esc(b.ket||'')+'</textarea></td>'+
+             riwayat kartu, bukan sesuatu yang pernah diketik orang. */
+          '<td'+(b.diterimaAuto ? ' class="rk-usul" title="Dari tanggal kartu masuk Production Done (QC)"' : '')+'>'+esc(b.diterima||'-')+'</td>'+
+          '<td><div class="rk-ket">'+esc(b.ket||'-')+'</div></td>'+
         '</tr>';
       }).join('')+'</tbody></table></div>';
     el.innerHTML=h;
-  }
-
-  // Dua kolom ini tidak ada di sistem mana pun, jadi keduanya dikirim bersama.
-  function rkSimpan(el){
-    var id=el.getAttribute('data-id');
-    var baris=null; RK.baris.forEach(function(b){ if(b.order===id) baris=b; });
-    if(!baris) return;
-    baris[el.getAttribute('data-f')] = el.value;
-    el.classList.remove('usul');
-    el.style.borderColor='#e0912f';
-    jsonp(WEB_APP_URL+'?page=admin&action=rekapSimpan&id='+encodeURIComponent(id)+
-          '&diterima='+encodeURIComponent(baris.diterima||'')+'&ket='+encodeURIComponent(baris.ket||'')+
-          '&key='+encodeURIComponent(ADMIN_KEY)+'&_='+Date.now(),
-      function(res){
-        el.style.borderColor = (res && res.ok) ? '#16a34a' : '#d97a7a';
-        setTimeout(function(){ el.style.borderColor='#2a2a22'; }, 1200);
-      });
   }
 
   /* PDF-nya digambar sebagai teks, bukan tangkapan layar.
@@ -2659,27 +2499,6 @@
       function(res){ m.textContent=(res&&res.ok)?'Terkirim — cek channelnya.':((res&&res.error)||'Gagal.'); });
   }
 
-  // ── Bukti transfer dari customer ──
-
-  // POST (file besar) lalu ambil hasilnya via token + polling JSONP
-  function postFileCb(action, filename, mime, b64, done, id){
-    var token='t'+Date.now()+Math.floor(Math.random()*9999);
-    var frameName=postFrame_();
-    var form=document.createElement('form'); form.method='POST'; form.action=WEB_APP_URL; form.target=frameName;
-    function add(n,v){ var i=document.createElement('input'); i.type='hidden'; i.name=n; i.value=v; form.appendChild(i); }
-    add('action',action); add('key',ADMIN_KEY); add('filename',filename); add('mime',mime); add('data',b64); add('token',token);
-    if(id) add('id',id);
-    document.body.appendChild(form); form.submit();
-    setTimeout(function(){ if(form.parentNode) document.body.removeChild(form); }, 1000);
-    var tries=0;
-    (function poll(){
-      tries++;
-      if(tries>20){ done({ok:false,error:'Timeout upload.'}); return; }
-      jsonp(WEB_APP_URL+'?page=admin&action=pollResult&token='+token+'&key='+encodeURIComponent(ADMIN_KEY)+'&_='+Date.now(),
-        function(res){ if(res && !res.pending){ done(res); } else setTimeout(poll, 1500); });
-    })();
-  }
-
   // ── PAGE 1: Operasional ──
   function buildOperasional(d){
     var k = d.kpi;
@@ -2704,12 +2523,10 @@
           '<option value="deadline">Deadline terdekat</option>' +
           '<option value="sisa">Sisa tagihan terbesar</option>' +
         '</select>' +
-        '<button class="cbtn" id="btnTarik" onclick="tarikTrello(this)" title="Ambil perubahan card dari Trello sekarang">↻ Tarik dari Trello</button>' +
       '</div>' +
       '<div id="ordPipa"></div>';
 
     return '<div class="kpis">' + kpis + '</div>' +
-      '<div id="kotakAfterSales">' + afterSales(d) + '</div>' +
       warnBanner(d.orders) +
       sec('Order Aktif (' + d.orders.length + ')', ordersBody, true);
   }
@@ -2879,21 +2696,9 @@
       '<div class="kh" style="margin-top:16px">Logbook</div>'+
       '<div id="kartuLog"><div class="kkosong">Memuat…</div></div>'+
 
-      /* Invoice, kwitansi, dan penawaran terbit dari TDL. Di sini tinggal
-         sheet dan PO; di order massal PO sudah berdiri di checklist. */
-      '<div class="kh" style="margin-top:16px">Dokumen lain</div>'+
-      '<div style="display:flex;gap:7px;flex-wrap:wrap;align-items:center">'+
-        (orderMassal(o) ? '' :
-          '<button class="cbtn" style="border-color:#e0912f;color:#e0912f" data-id="'+esc(o.orderId)+'" '+
-            'onclick="ckPO(this)">PO</button>'+
-          '<span class="kpisah"></span>')+
-        '<button class="cbtn" data-id="'+esc(o.orderId)+'" onclick="ckSheet(this)">Sheet</button>'+
-      '</div>'+
-
-      '<div class="kh" style="margin-top:16px">Tindakan</div>'+
+      '<div class="kh" style="margin-top:16px">Buka</div>'+
       '<div style="display:flex;gap:7px;flex-wrap:wrap">'+
         kontak+
-        '<button class="cbtn" style="border-color:#3b82f6;color:#7cb3ff" onclick="pickOrderPhoto(\''+esc(o.orderId)+'\')">📷 Foto</button>'+
         '<button class="cbtn" onclick="openTimeline(\''+esc(o.orderId)+'\')">Riwayat Trello</button>'+
         tautan+
       '</div>';
@@ -2927,18 +2732,6 @@
         : barisK('Sisa tagihan', rp(sisa), true, sisa>0?'#e0912f':'#16a34a')) + kaki;
   }
 
-  /* Fase tetap milik Trello, jadi card yang baru digeser tetap perlu ditarik.
-     Tanpa ini satu-satunya cara adalah menunggu pemicu 15 menit. */
-  function tarikTrello(btn){
-    var teks=btn.textContent; btn.disabled=true; btn.textContent='Menarik\u2026';
-    jsonp(WEB_APP_URL+'?page=admin&action=trelloTarik&key='+encodeURIComponent(ADMIN_KEY)+'&_='+Date.now(),
-      function(res){
-        btn.textContent=teks; btn.disabled=false;
-        if(!res||!res.ok){ alert('Gagal menarik dari Trello: '+((res&&res.error)||'tidak ada jawaban')); return; }
-        loadData();
-      });
-  }
-
   /* Dokumen diambil terpisah supaya rinciannya langsung terbuka, tidak
      menunggu server. Gagal ambil bukan alasan menutup seluruh panelnya. */
   /* Catatan yang ditulis di app TDL. Menulisnya dari tab TDL. */
@@ -2955,7 +2748,7 @@
           return '<div class="kbayar"><div><b>'+(x.d!==x.k?esc(x.d)+' → ':'')+esc(x.k)+'</b>'+
                  '<div style="white-space:pre-line;overflow-wrap:anywhere">'+esc(x.x)+'</div>'+
                  '<div class="ksub">'+esc(t[2]+'/'+t[1]+'/'+t[0].slice(2)+' '+x.jam+' · '+x.o+(x.s?' · kabar dari '+x.s:'')+(x.l?' · kartu dipindah ke '+x.l:''))+'</div></div></div>';
-        }).join('') : '<div class="kkosong">Belum ada catatan. Diisi dari tab TDL, bagian Order.</div>';
+        }).join('') : '<div class="kkosong">Belum ada catatan. Diisi dari TDL, menu Order.</div>';
       });
   }
 
@@ -3477,7 +3270,7 @@
         '<td>'+esc(c.tglLunas)+'</td>' +
         '<td data-v="'+(c.shippedMs||0)+'">'+esc(c.shipped)+'</td>' +
         '<td>'+ linkCell(c.trackingLink, c.driveLink) +'</td>' +
-        '<td><button class="cbtn" onclick="openTimeline(\''+esc(c.orderId)+'\')">Riwayat</button> <button class="cbtn" onclick="openSheet(\''+esc(c.orderId)+'\')">Sheet</button></td>' +
+        '<td><button class="cbtn" onclick="openTimeline(\''+esc(c.orderId)+'\')">Riwayat</button></td>' +
       '</tr>';
     }).join('');
   }
@@ -3631,31 +3424,6 @@
     document.body.appendChild(s);
   }
 
-  // ── Upload foto CUSTOMER (masuk folder Drive order → tampil di link tracking) ──
-  var PHOTO_ORDER='';
-  function pickOrderPhoto(orderId){ PHOTO_ORDER=orderId; document.getElementById('orderPhotoInput').click(); }
-  function orderPhotoPick(input){
-    var files=Array.prototype.slice.call(input.files||[]); input.value='';
-    if(!files.length || !PHOTO_ORDER) return;
-    var bar=document.getElementById('upBar');
-    bar.style.display='block'; bar.textContent='Mengunggah 0/'+files.length+' ke '+PHOTO_ORDER+'…';
-    var i=0, gagal=0, order=PHOTO_ORDER;
-    // Satu per satu — upload barengan bikin sebagian gagal.
-    (function next(){
-      if(i>=files.length){
-        bar.textContent = gagal ? ('Selesai — '+(files.length-gagal)+' foto terunggah, '+gagal+' gagal') : ('✓ '+files.length+' foto masuk folder '+order);
-        setTimeout(function(){ bar.style.display='none'; }, 4000);
-        return;
-      }
-      bar.textContent='Mengunggah '+(i+1)+'/'+files.length+' ke '+order+'…';
-      shrinkImage(files[i], 1600, 0.85, function(b64){
-        postFileCb('orderPhoto', files[i].name, 'image/jpeg', b64, function(res){
-          if(!(res&&res.ok)) gagal++;
-          i++; next();
-        }, order);
-      });
-    })();
-  }
   // kompres gambar sebelum upload
   function shrinkImage(file, max, q, cb){
     var r=new FileReader();
@@ -4131,411 +3899,6 @@
   }
   function closeTimeline(){ document.getElementById('tlModal').classList.remove('show'); }
 
-  // ── Purchase Order (rich, per-item + upload gambar) → PDF/JPG, editable ──
-  var PO_ORDERID='', PO_SLOT=null;
-  function findOrder(id){
-    var o=null, all=((DATA&&DATA.orders)||[]).concat((DATA&&DATA.completed)||[]);
-    all.forEach(function(x){ if(String(x.orderId)===String(id)) o=x; });
-    return o;
-  }
-  // Tombol PO muncul kalau order mengandung "massal"/"mass production"
-  function isMassal(o){ return /mas+al|mass\s*prod|\bmass\b/i.test([o.orderType,o.category,o.product].join(' ')); }
-  function poNum(el){ return el ? (Number(String(el.textContent).replace(/[^0-9]/g,''))||0) : 0; }
-  function idr(n){ return n ? 'IDR '+Number(n).toLocaleString('id-ID') : 'IDR –'; }
-
-  function openPO(orderId){
-    if (keBrowser_('po.' + orderId, 'PO ' + orderId + ' dibuat di browser.')) return;
-    var o=findOrder(orderId); if(!o){ alert('Order tidak ditemukan.'); return; }
-    PO_ORDERID=orderId;
-    document.getElementById('poPaper').innerHTML = buildPOHTML(o);
-    document.getElementById('poModal').classList.add('show');
-    recalcPO();
-    // Prefill best-effort dari card (material, benang, dimensi, finishing, spesifikasi)
-    jsonp(WEB_APP_URL+'?page=admin&action=sheetData&id='+encodeURIComponent(orderId)+'&key='+encodeURIComponent(ADMIN_KEY),
-      function(res){
-        if(!res || !res.ok) return;
-        var it=document.querySelector('#poItems .po-item'); if(!it) return;
-        function set(sel,v){ var e=it.querySelector(sel); if(e && v && !e.textContent.trim()) e.textContent=v; }
-        set('.po-main', res.mainMaterial); set('[data-f=thread]', res.threadColor);
-        set('[data-f=dim]', res.dimensi); set('[data-f=finish]', res.hardware);
-        set('.po-mp', res.lining); set('.po-spec', res.spesifikasi);
-      });
-  }
-  function closePO(){ document.getElementById('poModal').classList.remove('show'); }
-
-  function poItem(d){
-    d=d||{};
-    function fld(label, f, val){ return '<div class="po-f"><div class="po-l">'+label+'</div><div class="po-t" data-f="'+f+'" contenteditable="true">'+esc(val==null?'':String(val))+'</div></div>'; }
-    function slot(h){ return '<div class="imgslot po-slot" onmousedown="slotPanStart(event,this)" onwheel="slotWheel(event,this)" ondblclick="poSlotUpload(this)" ondragover="event.preventDefault()" ondrop="poSlotDrop(event,this)" title="Klik 2x = upload · seret = geser · scroll = zoom" style="height:'+h+'"></div>'; }
-    function cellNote(h,ph){ return '<div class="po-imgcell">'+slot(h)+'<div class="po-note" contenteditable="true" data-ph="'+ph+'"></div></div>'; }
-    function cellPlain(h){ return '<div class="po-imgcell">'+slot(h)+'</div>'; }
-    var mu=''; for(var i=0;i<2;i++) mu+=cellNote('66px','nama material');
-    var mp=''; for(var j=0;j<8;j++) mp+=cellNote('58px','nama material');
-    var pv=''; for(var k=0;k<4;k++) pv+=cellPlain('78px');
-    return '<div class="po-item">'+
-      '<div class="po-ihead"><span class="po-inum">Item</span>'+
-        '<button class="cbtn po-x" style="padding:1px 7px" onclick="var it=this.parentNode.parentNode; it.parentNode.removeChild(it); recalcPO()">✕ hapus item</button></div>'+
-      '<div class="po-grid4">'+
-        '<div class="po-f" style="grid-column:span 2"><div class="po-l">Nama Product</div><div class="po-name po-t" contenteditable="true">'+esc(d.name||'')+'</div></div>'+
-        '<div class="po-f"><div class="po-l">Qty</div><div class="po-qty po-t" contenteditable="true" oninput="recalcPO()">'+esc(String(d.qty||''))+'</div></div>'+
-        '<div class="po-f"><div class="po-l">Harga / pcs</div><div class="po-unit po-t" contenteditable="true" oninput="recalcPO()">'+esc(String(d.unit||''))+'</div></div>'+
-      '</div>'+
-      '<div class="po-grid4">'+
-        fld('Warna Benang','thread',d.thread) + fld('Dimensi','dim',d.dim) +
-        fld('Finishing','finish',d.finish) + fld('Logo','logo',d.logo) +
-        fld('Groover','groover',d.groover) + fld('Accessories','acc',d.acc) +
-        '<div class="po-f"><div class="po-l">Customer</div><div class="po-cust po-t" contenteditable="true">'+esc(d.cust||'')+'</div></div>'+
-        '<div class="po-f"><div class="po-l">Total Harga</div><div class="po-tot" style="font-weight:700">IDR –</div></div>'+
-      '</div>'+
-      '<div class="po-f"><div class="po-l">Material Utama <span class="po-hint">(teks + up to 2 foto)</span></div>'+
-        '<div class="po-main po-t" contenteditable="true">'+esc(d.main||'')+'</div><div class="po-imgs po-imgs2">'+mu+'</div></div>'+
-      '<div class="po-f"><div class="po-l">Material Pendukung <span class="po-hint">(teks + up to 8 foto)</span></div>'+
-        '<div class="po-mp po-t" contenteditable="true">'+esc(d.mp||'')+'</div><div class="po-imgs po-imgs4">'+mp+'</div></div>'+
-      '<div class="po-f"><div class="po-l">Preview Gambar Diinginkan <span class="po-hint">(up to 4 foto)</span></div>'+
-        '<div class="po-imgs po-imgs4">'+pv+'</div></div>'+
-      '<div class="po-f"><div class="po-l" style="color:#c00">Spesifikasi</div><div class="po-spec po-t" contenteditable="true" style="color:#c00">'+esc(d.spec||'')+'</div></div>'+
-    '</div>';
-  }
-  function addPOItem(){ document.getElementById('poItems').insertAdjacentHTML('beforeend', poItem({})); recalcPO(); }
-
-  function buildPOHTML(o){
-    var t=new Date();
-    var MO=['Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember'];
-    var RO=['I','II','III','IV','V','VI','VII','VIII','IX','X','XI','XII'];
-    var dateStr = t.getDate()+' '+MO[t.getMonth()]+' '+t.getFullYear();
-    var noStr   = 'PO-RRL/001/'+RO[t.getMonth()]+'/'+String(t.getFullYear()).slice(-2);
-    function ed(id,val){ return '<span id="'+id+'" contenteditable="true">'+esc(val)+'</span>'; }
-
-    return ''+
-    '<div style="display:flex;justify-content:space-between;align-items:flex-start;gap:20px">'+
-      '<img src="'+LOGO_B64+'" style="height:46px">'+
-      '<div style="font-size:10px;line-height:1.7;flex:1">Jl. Tenggilis Barat I/9 Blok D-21, Kendangsari<br>Kec. Tenggilis Mejoyo, Surabaya, Jawa Timur 60292<br>Telp&nbsp;:&nbsp;0821-3292-2625<br>Email&nbsp;:&nbsp;info@revoltindustry.com</div>'+
-      '<div style="font-size:10px;line-height:1.9;width:200px">'+
-        'To (Supplier) : '+ed('po-to','Supplier')+'<br>'+
-        'Customer : '+ed('po-cust','')+'<br>'+
-        'Deadline : '+ed('po-deadline','')+'</div>'+
-    '</div>'+
-    '<div style="text-align:center;margin-top:16px">'+
-      '<div style="font-size:20px;font-weight:700;letter-spacing:4px;text-decoration:underline">PURCHASE ORDER</div>'+
-      '<div style="font-size:11px;margin-top:5px">No:&nbsp;&nbsp;'+ed('po-no',noStr)+'</div>'+
-    '</div>'+
-    '<div id="poItems">'+ poItem({ name:o.product||'', qty:o.qty||'', cust:o.customer||'' }) +'</div>'+
-    '<div style="display:flex;justify-content:flex-end;margin-top:10px">'+
-      '<table style="border-collapse:collapse;font-size:11px">'+
-        '<tr><td style="border:none;text-align:right;padding:2px 10px">Total Qty:</td><td id="po-totqty" style="text-align:center;width:64px;font-weight:700">0</td></tr>'+
-        '<tr><td style="border:none;text-align:right;padding:2px 10px">Subtotal:</td><td id="po-sub" style="text-align:right;width:130px;font-weight:700;background:#f5a623">IDR –</td></tr>'+
-        '<tr><td style="border:none;text-align:right;padding:2px 10px">Disc.:</td><td style="text-align:right">IDR <span id="po-disc" contenteditable="true" oninput="recalcPO()">0</span></td></tr>'+
-        '<tr><td style="border:none;text-align:right;padding:2px 10px;font-weight:700">Grand Total:</td><td id="po-grand" style="text-align:right;font-weight:700">IDR –</td></tr>'+
-      '</table>'+
-    '</div>'+
-    '<div style="margin-top:30px;font-size:11px">'+
-      '<div>Surabaya, '+ed('po-date',dateStr)+'</div>'+
-      '<div style="width:270px;text-align:center;margin-top:14px">Ordered by,'+
-        '<div style="height:50px;display:flex;align-items:center;justify-content:center"><img src="'+LOGO_B64+'" style="height:38px;opacity:0.45"></div>'+
-        'Revolt Industry</div>'+
-    '</div>';
-  }
-
-  function recalcPO(){
-    var items=document.querySelectorAll('#poItems .po-item'), tq=0, sub=0;
-    for(var i=0;i<items.length;i++){
-      var it=items[i];
-      it.querySelector('.po-inum').textContent = 'Item '+(i+1);
-      var q=poNum(it.querySelector('.po-qty')), u=poNum(it.querySelector('.po-unit')), tot=q*u;
-      it.querySelector('.po-tot').textContent = idr(tot);
-      tq+=q; sub+=tot;
-    }
-    document.getElementById('po-totqty').textContent = tq || 0;
-    document.getElementById('po-sub').textContent = idr(sub);
-    document.getElementById('po-grand').textContent = idr(sub - poNum(document.getElementById('po-disc')));
-  }
-
-  // Upload gambar ke slot (dari desktop) + drag-drop file
-  function poSlotUpload(el){ PO_SLOT=el; document.getElementById('poImgInput').click(); }
-  function poImgPick(input){ var f=input.files&&input.files[0]; if(!f) return; var r=new FileReader(); r.onload=function(e){ if(PO_SLOT) setSlotImg(PO_SLOT,e.target.result); }; r.readAsDataURL(f); input.value=''; }
-  function poSlotDrop(e,el){ e.preventDefault(); var f=e.dataTransfer.files&&e.dataTransfer.files[0]; if(!f||!/^image\//.test(f.type)) return; var r=new FileReader(); r.onload=function(ev){ setSlotImg(el,ev.target.result); }; r.readAsDataURL(f); }
-
-  function poCanvas(){
-    var p=document.getElementById('poPaper'); p.classList.add('exporting');
-    return html2canvas(p, {scale:2.5, backgroundColor:'#ffffff', useCORS:true, imageTimeout:0})
-      .then(function(c){ p.classList.remove('exporting'); return c; })
-      .catch(function(e){ p.classList.remove('exporting'); throw e; });
-  }
-  // Canvas → PDF A4 portrait, multi-halaman (potong per tinggi halaman)
-  function canvasToPdfMulti(canvas){
-    var pdf=new window.jspdf.jsPDF({orientation:'p', unit:'mm', format:'a4', compress:true});
-    var pw=210, ph=297, imgW=pw;
-    var fullH=canvas.height*pw/canvas.width;
-    if(fullH<=ph){ pdf.addImage(canvas.toDataURL('image/jpeg',0.95),'JPEG',0,0,imgW,fullH,undefined,'SLOW'); return pdf; }
-    var pageHpx=Math.floor(canvas.width*ph/pw), y=0, page=0;
-    while(y<canvas.height){
-      var sliceH=Math.min(pageHpx, canvas.height-y);
-      var c=document.createElement('canvas'); c.width=canvas.width; c.height=sliceH;
-      var ctx=c.getContext('2d'); ctx.fillStyle='#fff'; ctx.fillRect(0,0,c.width,sliceH);
-      ctx.drawImage(canvas,0,y,canvas.width,sliceH,0,0,canvas.width,sliceH);
-      if(page>0) pdf.addPage();
-      pdf.addImage(c.toDataURL('image/jpeg',0.95),'JPEG',0,0,imgW,sliceH*pw/canvas.width,undefined,'SLOW');
-      y+=sliceH; page++;
-    }
-    return pdf;
-  }
-  function downloadPOPDF(){
-    if(!libPdfSiap_(function(){ downloadPOPDF(); })) return;
-    poCanvas().then(function(canvas){ canvasToPdfMulti(canvas).save('PO-'+PO_ORDERID+'.pdf'); })
-      .catch(function(e){ alert('Gagal render PDF: '+e.message); });
-  }
-  function downloadPOJPG(){
-    if(!libPdfSiap_(function(){ downloadPOJPG(); })) return;
-    poCanvas().then(function(canvas){
-      var a=document.createElement('a'); a.href=canvas.toDataURL('image/jpeg',0.95);
-      a.download='PO-'+PO_ORDERID+'.jpg'; a.click();
-    }).catch(function(e){ alert('Gagal render JPG: '+e.message); });
-  }
-  /* Sama seperti Sheet: sekali render, turun ke komputer dan masuk arsip.
-     Nama berkasnya tetap "PO - RI-075.pdf" supaya revisi menimpa yang lama. */
-  function terbitkanPO(btn){
-    if(!libPdfSiap_(function(){ terbitkanPO(btn); })) return;
-    var old=btn.textContent; btn.disabled=true; btn.textContent='Menerbitkan…';
-    poCanvas().then(function(canvas){
-      var pdf = canvasToPdfMulti(canvas);
-      pdf.save('PO-'+PO_ORDERID+'.pdf');                          // ke komputer
-      var b64 = pdf.output('datauristring').split(',')[1];
-      postFile(PO_ORDERID, 'PO - '+PO_ORDERID+'.pdf', 'application/pdf', b64, function(){
-        btn.disabled=false; btn.textContent=old;
-        alert('PO '+PO_ORDERID+'\n\nBerkasnya sudah turun ke komputer, dan salinannya masuk folder ordernya di REVOLT HUB.\n'+
-              '(PO lama otomatis diganti — yang terakhir yang berlaku.)');
-      });
-    }).catch(function(e){ btn.disabled=false; btn.textContent=old; alert('Gagal: '+e.message); });
-  }
-  // Lampirkan PO (PDF) ke card Trello order ini
-  function sendPOToTrello(btn){
-    if(!libPdfSiap_(function(){ sendPOToTrello(btn); })) return;
-    var old=btn.textContent; btn.disabled=true; btn.textContent='Mengirim…';
-    poCanvas().then(function(canvas){
-      var b64=canvasToPdfMulti(canvas).output('datauristring').split(',')[1];
-      postFile(PO_ORDERID, 'PO - '+PO_ORDERID+'.pdf', 'application/pdf', b64, function(){
-        btn.disabled=false; btn.textContent=old;
-        alert('PO dilampirkan ke card Trello ✅\n(Cek bagian Attachment di card '+PO_ORDERID+'.)');
-      }, 'attachCard');
-    }).catch(function(e){ btn.disabled=false; btn.textContent=old; alert('Gagal: '+e.message); });
-  }
-
-  // ── Custom Sheet (editable teks + foto) → PDF/JPG, simpan ke Drive ──
-  var SHEET_ORDERID='', SHEET_SLOT=null, SHEET_PHOTOS=[], PAN=null, SHEET_CACHE={};
-  function openSheet(orderId){
-    if (keBrowser_('sheet.' + orderId, 'Custom sheet ' + orderId + ' dibuat di browser.')) return;
-    SHEET_ORDERID = orderId;
-    var modal=document.getElementById('sheetModal'), paper=document.getElementById('sheetPaper');
-    var cached = SHEET_CACHE[orderId];
-    if (cached){   // hasil edit di sesi ini
-      paper.innerHTML = cached.html;
-      SHEET_PHOTOS = (cached.photos || []).slice();
-      renderTray(); modal.classList.add('show');
-      return;
-    }
-    SHEET_PHOTOS = [];
-    paper.innerHTML = '<div style="padding:60px;text-align:center;color:#888">Memuat draft…</div>';
-    modal.classList.add('show');
-    // 1) cek draft tersimpan di Drive (tahan refresh & ganti hari)
-    jsonp(WEB_APP_URL+'?page=admin&action=sheetDraft&id='+encodeURIComponent(orderId)+'&key='+encodeURIComponent(ADMIN_KEY)+'&_='+Date.now(),
-      function(res){
-        if(res && res.ok && res.found && res.html){
-          paper.innerHTML = res.html;
-          SHEET_CACHE[orderId] = { html: res.html, photos: SHEET_PHOTOS.slice() };
-          renderTray();
-          return;
-        }
-        // 2) belum ada draft → template + data dari card
-        paper.innerHTML = buildSheetTemplate();
-        renderTray();
-        jsonp(WEB_APP_URL+'?page=admin&action=sheetData&id='+encodeURIComponent(orderId)+'&key='+encodeURIComponent(ADMIN_KEY),
-          function(r2){ if(r2 && r2.ok) applySheetData(r2); });
-      });
-  }
-  // Simpan editan (teks, gambar+crop, warna benang) — memori + Drive
-  function saveSheetState(toServer){
-    if (!SHEET_ORDERID) return;
-    var p = document.getElementById('sheetPaper');
-    if (!p || !p.innerHTML.trim() || /Memuat draft/.test(p.innerHTML)) return;
-    SHEET_CACHE[SHEET_ORDERID] = { html: p.innerHTML, photos: SHEET_PHOTOS.slice() };
-    if (toServer){
-      var frameName=postFrame_();
-      var form=document.createElement('form'); form.method='POST'; form.action=WEB_APP_URL; form.target=frameName;
-      function add(n,v){ var i=document.createElement('input'); i.type='hidden'; i.name=n; i.value=v; form.appendChild(i); }
-      add('action','sheetSave'); add('key',ADMIN_KEY); add('id',SHEET_ORDERID); add('html',p.innerHTML);
-      document.body.appendChild(form); form.submit();
-      setTimeout(function(){ if(form.parentNode) document.body.removeChild(form); }, 1500);
-    }
-  }
-  function closeSheet(){ saveSheetState(true); document.getElementById('sheetModal').classList.remove('show'); }
-  function saveDraftNow(btn){
-    var old=btn.textContent; btn.disabled=true; btn.textContent='Menyimpan…';
-    saveSheetState(true);
-    setTimeout(function(){ btn.disabled=false; btn.textContent='✓ Draft tersimpan';
-      setTimeout(function(){ btn.textContent=old; }, 1800); }, 1600);
-  }
-  function resetSheet(){
-    if (!confirm('Reset Custom Sheet ke data awal dari card?\nSemua editanmu untuk order '+SHEET_ORDERID+' akan hilang (termasuk draft tersimpan).')) return;
-    var id=SHEET_ORDERID;
-    delete SHEET_CACHE[id];
-    jsonp(WEB_APP_URL+'?page=admin&action=sheetDraftDel&id='+encodeURIComponent(id)+'&key='+encodeURIComponent(ADMIN_KEY)+'&_='+Date.now(),
-      function(){ openSheet(id); });
-  }
-
-  function buildSheetTemplate(){
-    var t=new Date(), dateStr=('0'+t.getDate()).slice(-2)+'-'+('0'+(t.getMonth()+1)).slice(-2)+'-'+t.getFullYear();
-    function slot(n,style,label){ return '<div class="imgslot" data-slot="'+n+'" onmousedown="slotPanStart(event,this)" onwheel="slotWheel(event,this)" ondblclick="slotUpload(this)" ondragover="event.preventDefault()" ondrop="slotDrop(event,this)" title="Seret = geser · Scroll = zoom · Klik 2x = upload · Tarik foto dari tray ke sini" style="'+style+';cursor:grab">'+(label||'')+'</div>'; }
-    return ''+
-      '<div style="letter-spacing:3px;font-size:11px;color:#444;margin-bottom:12px">CUSTOM SHEET</div>' +
-      '<div id="sh-product" contenteditable="true" style="font-size:50px;font-weight:800;line-height:1.04;letter-spacing:-1px;text-transform:uppercase;margin:0 0 6px">PRODUCT NAME</div>' +
-      '<div style="display:flex;justify-content:space-between;font-size:12px;color:#555;margin-bottom:10px">' +
-        '<span id="sh-order" contenteditable="true">'+esc(SHEET_ORDERID)+'</span><span id="sh-date" contenteditable="true">'+dateStr+'</span></div>' +
-      '<div style="display:flex;gap:12px;align-items:stretch">' +
-        slot(0,'width:54%;min-height:340px','Foto Utama') +
-        '<div style="width:46%;display:flex;flex-direction:column;gap:8px">' +
-          '<div id="sh-desc" contenteditable="true" style="font-size:11px;line-height:1.55;color:#333;min-height:92px">Deskripsi produk…</div>' +
-          slot(1,'height:78px','') +
-          '<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">' +
-            slot(2,'height:82px')+slot(3,'height:82px')+slot(4,'height:82px')+slot(5,'height:82px') +
-          '</div>' +
-        '</div>' +
-      '</div>' +
-      '<div class="sec">MATERIAL SPECIFICATION</div>' +
-      '<div style="display:flex;gap:24px">' +
-        '<div style="flex:1"><div class="lbl">Main Material</div>' + slot(6,'width:120px;height:38px;border:1px solid #111;margin:5px 0','Sample') +
-          '<div id="sh-mainmat" contenteditable="true" style="font-size:12px">-</div></div>' +
-        '<div style="flex:1"><div class="lbl">Thread Color</div>' +
-          '<div style="margin:5px 0"><div id="sh-swatch" onclick="pickSwatch()" title="Klik untuk ganti warna (RGB)" style="width:34px;height:34px;border-radius:50%;background:#7a3b1a;cursor:pointer;border:1px solid #ccc"></div></div>' +
-          '<div id="sh-thread" contenteditable="true" style="font-size:12px">-</div></div>' +
-      '</div>' +
-      '<div style="display:flex;gap:24px;margin-top:10px">' +
-        '<div style="flex:1"><div class="lbl">Hardware Finish</div><div id="sh-hardware" contenteditable="true" style="font-size:12px">-</div></div>' +
-        '<div style="flex:1"><div class="lbl">Lining Material</div><div id="sh-lining" contenteditable="true" style="font-size:12px">-</div></div>' +
-      '</div>' +
-      '<div class="sec">PRODUCT SPECIFICATION</div>' +
-      '<div style="display:flex;gap:24px;font-size:12px">' +
-        '<div style="flex:1"><span class="lbl">Dimension:</span> <span id="sh-dim" contenteditable="true">-</span></div>' +
-        '<div style="flex:1"><span class="lbl">Weight:</span> <span id="sh-weight" contenteditable="true">-</span></div>' +
-      '</div>' +
-      '<div style="margin-top:8px;font-size:12px"><div class="lbl">Special Custom Request:</div><div id="sh-special" contenteditable="true">-</div></div>' +
-      '<div style="border-top:1px solid #111;margin-top:18px;padding-top:8px;display:flex;justify-content:space-between;font-size:11px">' +
-        '<div>Name:<br><b id="sh-custname" contenteditable="true">-</b><br><span id="sh-phone" contenteditable="true">-</span></div>' +
-        '<div>Crafted by:<br><span id="sh-craftedby" contenteditable="true" style="border-bottom:1px dashed #aaa;display:inline-block;min-width:100px">Revolt Industry</span></div>' +
-        '<div>Package Date:<br><span id="sh-pkgdate" contenteditable="true" style="border-bottom:1px dashed #aaa;display:inline-block;min-width:100px">'+dateStr+'</span></div>' +
-      '</div>' +
-      '<img src="'+LOGO_B64+'" style="height:24px;margin-top:10px">';
-  }
-
-  function applySheetData(res){
-    function setSh(id,v){ if(!v) return; var e=document.getElementById(id); if(e) e.textContent=v; }
-    setSh('sh-product', res.productName); setSh('sh-custname', res.customer);
-    setSh('sh-mainmat', res.mainMaterial); setSh('sh-thread', res.threadColor);
-    setSh('sh-hardware', res.hardware); setSh('sh-lining', res.lining);
-    setSh('sh-dim', res.dimensi); setSh('sh-special', res.spesifikasi);
-    SHEET_PHOTOS = (res.photos||[]).slice();
-    renderTray();
-    SHEET_PHOTOS.forEach(function(p,i){
-      if (i>6) return;
-      var slot = document.querySelector('#sheetPaper .imgslot[data-slot="'+i+'"]');
-      if (slot) setSlotImg(slot, p);
-    });
-  }
-
-  // ── Tray foto (rekomendasi Drive + upload) → tarik ke slot ──
-  function renderTray(){
-    var t=document.getElementById('trayThumbs'); if(!t) return;
-    t.innerHTML = SHEET_PHOTOS.length
-      ? SHEET_PHOTOS.map(function(p,i){ return '<img src="'+p+'" draggable="true" ondragstart="trayDrag(event,'+i+')" title="Tarik ke slot" style="height:42px;border-radius:4px;cursor:grab;margin:2px;border:1px solid #333">'; }).join('')
-      : '<span style="color:#666;font-size:11px">(belum ada foto)</span>';
-  }
-  function trayDrag(e,idx){ e.dataTransfer.setData('text/plain', String(idx)); }
-  function slotDrop(e,el){ e.preventDefault(); var idx=parseInt(e.dataTransfer.getData('text/plain'),10); if(!isNaN(idx) && SHEET_PHOTOS[idx]) setSlotImg(el, SHEET_PHOTOS[idx]); }
-
-  // ── Upload (ke slot tertentu / ke tray) ──
-  function slotUpload(el){ SHEET_SLOT=el; document.getElementById('sheetImgInput').click(); }
-  function slotUploadTray(){ SHEET_SLOT=null; document.getElementById('sheetImgInput').click(); }
-  function sheetImgPick(input){
-    var f=input.files&&input.files[0]; if(!f) return;
-    var r=new FileReader();
-    r.onload=function(e){ var d=e.target.result; SHEET_PHOTOS.push(d); renderTray(); if(SHEET_SLOT) setSlotImg(SHEET_SLOT,d); };
-    r.readAsDataURL(f); input.value='';
-  }
-
-  // ── Set foto ke slot + crop (cover) yang bisa digeser/di-zoom ──
-  function setSlotImg(el, dataUrl){
-    el.setAttribute('data-img',dataUrl); el.setAttribute('data-zoom','1'); el.setAttribute('data-px','50'); el.setAttribute('data-py','50'); el.textContent='';
-    var im=new Image();
-    im.onload=function(){
-      var sw=el.clientWidth||1, sh=el.clientHeight||1;
-      var cw=Math.max(100, 100*(sh*im.naturalWidth)/(sw*im.naturalHeight));  // % lebar agar minimal cover
-      el.setAttribute('data-coverw', cw); renderSlot(el);
-    };
-    im.src=dataUrl;
-  }
-  function renderSlot(el){
-    var img=el.getAttribute('data-img'); if(!img) return;
-    var cw=parseFloat(el.getAttribute('data-coverw')||'100'), zoom=parseFloat(el.getAttribute('data-zoom')||'1');
-    var px=parseFloat(el.getAttribute('data-px')||'50'), py=parseFloat(el.getAttribute('data-py')||'50');
-    el.style.backgroundImage='url('+img+')'; el.style.backgroundRepeat='no-repeat';
-    el.style.backgroundSize=(cw*zoom)+'%'; el.style.backgroundPosition=px+'% '+py+'%';
-  }
-  function slotPanStart(e,el){ if(!el.getAttribute('data-img')) return; PAN={el:el,x:e.clientX,y:e.clientY,px:parseFloat(el.getAttribute('data-px')||'50'),py:parseFloat(el.getAttribute('data-py')||'50')}; e.preventDefault(); }
-  function slotPanMove(e){ if(!PAN) return; var px=Math.max(0,Math.min(100,PAN.px-(e.clientX-PAN.x)*0.25)); var py=Math.max(0,Math.min(100,PAN.py-(e.clientY-PAN.y)*0.25)); PAN.el.setAttribute('data-px',px); PAN.el.setAttribute('data-py',py); renderSlot(PAN.el); }
-  function slotWheel(e,el){ if(!el.getAttribute('data-img')) return; e.preventDefault(); var z=parseFloat(el.getAttribute('data-zoom')||'1'); z=Math.max(1,Math.min(4, z+(e.deltaY<0?0.1:-0.1))); el.setAttribute('data-zoom',z); renderSlot(el); }
-  document.addEventListener('mousemove', slotPanMove);
-  document.addEventListener('mouseup', function(){ PAN=null; });
-
-  function pickSwatch(){ document.getElementById('sh-swatchInput').click(); }
-  function setSwatch(color){ var s=document.getElementById('sh-swatch'); if(s) s.style.background=color; }
-
-  function sheetToPdf(){
-    return html2canvas(document.getElementById('sheetPaper'), {scale:4, backgroundColor:'#ffffff', useCORS:true, imageTimeout:0}).then(function(canvas){
-      var pdf = new window.jspdf.jsPDF({orientation:'p', unit:'mm', format:'a4', compress:true});
-      var w=210, h=canvas.height*w/canvas.width;
-      if (h>297){ h=297; w=canvas.width*h/canvas.height; }
-      pdf.addImage(canvas.toDataURL('image/jpeg',0.98),'JPEG',(210-w)/2,0,w,h,undefined,'SLOW');
-      return { pdf: pdf, canvas: canvas };
-    });
-  }
-  function downloadSheetPDF(){
-    if(!libPdfSiap_(function(){ downloadSheetPDF(); })) return;
-    sheetToPdf().then(function(r){ r.pdf.save('Custom-Sheet-'+SHEET_ORDERID+'.pdf'); }).catch(function(e){ alert('Gagal: '+e.message); });
-  }
-  function downloadSheetJPG(){
-    if(!libPdfSiap_(function(){ downloadSheetJPG(); })) return;
-    html2canvas(document.getElementById('sheetPaper'), {scale:4, backgroundColor:'#ffffff', useCORS:true, imageTimeout:0}).then(function(canvas){
-      var a=document.createElement('a'); a.href=canvas.toDataURL('image/jpeg',0.98); a.download='Custom-Sheet-'+SHEET_ORDERID+'.jpg'; a.click();
-    }).catch(function(e){ alert('Gagal: '+e.message); });
-  }
-  function postFile(id, filename, mime, b64, done, action){
-    var frameName=postFrame_();
-    var form=document.createElement('form'); form.method='POST'; form.action=WEB_APP_URL; form.target=frameName;
-    function add(n,v){ var i=document.createElement('input'); i.type='hidden'; i.name=n; i.value=v; form.appendChild(i); }
-    add('action',action||'saveFile'); add('key',ADMIN_KEY); add('id',id); add('filename',filename); add('mime',mime); add('data',b64);
-    document.body.appendChild(form); form.submit();
-    setTimeout(function(){ document.body.removeChild(form); if(done) done(); }, 1800);
-  }
-  /* Pola yang sama dengan invoice: satu tombol menerbitkan - berkasnya turun
-     ke komputer DAN salinannya masuk arsip Drive - sekali render, bukan dua.
-     Tombol PDF dan JPG di sebelahnya cuma mengunduh.
-
-     Nama berkas di Drive sengaja tanpa nomor atau tanggal: "Custom Sheet -
-     RI-075.pdf" selalu sama, jadi terbitan berikutnya menimpa yang lama.
-     Revisi terakhir yang berlaku, dan folder customer tidak menumpuk versi. */
-  function terbitkanSheet(btn){
-    if(!libPdfSiap_(function(){ terbitkanSheet(btn); })) return;
-    var old=btn.textContent; btn.disabled=true; btn.textContent='Menerbitkan…';
-    sheetToPdf().then(function(r){
-      r.pdf.save('Custom-Sheet-'+SHEET_ORDERID+'.pdf');          // ke komputer
-      var b64 = r.pdf.output('datauristring').split(',')[1];
-      postFile(SHEET_ORDERID, 'Custom Sheet - '+SHEET_ORDERID+'.pdf', 'application/pdf', b64, function(){
-        btn.disabled=false; btn.textContent=old;
-        alert('Custom Sheet '+SHEET_ORDERID+'\n\nBerkasnya sudah turun ke komputer, dan salinannya masuk folder ordernya di REVOLT HUB.\n'+
-              '(Sheet lama otomatis diganti — yang terakhir yang berlaku.)');
-      });
-    }).catch(function(e){ btn.disabled=false; btn.textContent=old; alert('Gagal: '+e.message); });
-  }
-
   // ── Load ──
   function showErr(msg, bisaUlang){
     document.getElementById('content').innerHTML =
@@ -4563,9 +3926,8 @@
         lewat tombol ↻.
 
      2. Dokumen. Unduhan PDF di mode aplikasi iPhone bisa terbuka tanpa jalan
-        kembali. Editor PO, custom sheet, dan PDF evaluasi tidak
-        dibuka di aplikasi: yang terbuka browser, langsung di dokumen yang
-        sama untuk order yang sama. */
+        kembali. PDF evaluasi dan PDF Update Vendor tidak dibuat di
+        aplikasi: yang terbuka browser, langsung di bagian yang sama. */
   var MODE_APP = (window.navigator.standalone === true) ||
                  !!(window.matchMedia && window.matchMedia('(display-mode: standalone)').matches);
   var BUKA = (new URLSearchParams(location.search)).get('buka') || '';
@@ -4583,9 +3945,7 @@
     var b = BUKA; BUKA = '';
     try { var u = new URL(location.href); u.searchParams.delete('buka'); history.replaceState(null, '', u.toString()); } catch(e) {}
     var p = b.split('.');
-    if (p[0] === 'po' && p[1]) openPO(p[1]);
-    else if (p[0] === 'sheet' && p[1]) openSheet(p[1]);
-    else if (p[0] === 'eval') { var t = document.querySelector('.tabs > .tab[onclick="showTab(2,this)"]'); if (t) showTab(2, t); }
+    if (p[0] === 'eval') { var t = document.querySelector('.tabs > .tab[onclick="showTab(2,this)"]'); if (t) showTab(2, t); }
     else if (p[0] === 'rekap') {
       var tb = document.querySelector('.tabs > .tab[onclick="showTab(2,this)"]');
       if (tb) showTab(2, tb);
@@ -4723,25 +4083,6 @@
   if (ADMIN_KEY) loadData(); else formKunci_();
 </script>
 
-<div id="sheetModal">
-  <div style="max-width:820px;margin:0 auto">
-    <div class="inv-bar">
-      <button class="inv-save" onclick="terbitkanSheet(this)">⬇ Terbitkan &amp; Simpan</button>
-      <button class="inv-dl" onclick="downloadSheetPDF()" title="Hanya unduh, tidak diarsip ke Drive">PDF</button>
-      <button class="inv-dl" onclick="downloadSheetJPG()" title="Hanya unduh, tidak diarsip ke Drive">JPG</button>
-      <button class="cbtn" onclick="saveDraftNow(this)">💾 Simpan Draft</button>
-      <button class="cbtn" onclick="resetSheet()">↻ Reset</button>
-      <button class="inv-cls" onclick="closeSheet()">Tutup</button>
-    </div>
-    <div id="photoTray" style="background:#1c1c17;border:1px solid #2a2a22;border-radius:8px;padding:8px 10px;margin-bottom:10px;display:flex;gap:6px;flex-wrap:wrap;align-items:center">
-      <span style="color:#999;font-size:11px;font-weight:700">FOTO:</span>
-      <span id="trayThumbs"></span>
-      <button class="cbtn" onclick="slotUploadTray()">+ Upload</button>
-      <span style="color:#777;font-size:10px;margin-left:auto">Tarik foto ke slot · di slot: seret=geser, scroll=zoom, klik-2x=upload</span>
-    </div>
-    <div id="sheetPaper"></div>
-  </div>
-</div>
 <div id="kartuModal">
   <div class="kwrap">
     <div class="khead">
@@ -4762,27 +4103,6 @@
   </div>
 </div>
 
-<div id="poModal">
-  <div style="max-width:834px;margin:0 auto">
-    <div class="inv-bar" style="flex-wrap:wrap">
-      <button class="cbtn" onclick="addPOItem()">+ Item</button>
-      <button class="inv-save" onclick="terbitkanPO(this)">⬇ Terbitkan &amp; Simpan</button>
-      <button class="inv-dl" onclick="downloadPOPDF()" title="Hanya unduh, tidak diarsip ke Drive">PDF</button>
-      <button class="inv-dl" onclick="downloadPOJPG()" title="Hanya unduh, tidak diarsip ke Drive">JPG</button>
-      <button class="inv-save" style="background:#0079bf" onclick="sendPOToTrello(this)">📎 Ke Trello</button>
-      <button class="inv-cls" onclick="closePO()">Tutup</button>
-      <span style="color:#777;font-size:10px;margin-left:auto">Semua teks bisa diklik-edit · Foto: klik-2x upload, seret=geser, scroll=zoom · Total otomatis (Qty × Harga)</span>
-    </div>
-    <div id="poPaper"></div>
-  </div>
-</div>
-
 <input type="file" id="katInput" accept="image/*" multiple style="display:none" onchange="katUpload(this)">
-<input type="file" id="orderPhotoInput" accept="image/*" multiple style="display:none" onchange="orderPhotoPick(this)">
-<div id="upBar" style="display:none;position:fixed;left:50%;transform:translateX(-50%);bottom:18px;z-index:9999;background:#1c1c17;border:1px solid #e0912f;color:#e0912f;padding:11px 18px;border-radius:9px;font-size:13px;font-weight:700;box-shadow:0 8px 24px rgba(0,0,0,.5)"></div>
-
-<input type="file" id="poImgInput" accept="image/*" style="display:none" onchange="poImgPick(this)">
-<input type="file" id="sheetImgInput" accept="image/*" style="display:none" onchange="sheetImgPick(this)">
-<input type="color" id="sh-swatchInput" value="#7a3b1a" style="display:none" onchange="setSwatch(this.value)">
 </body>
 </html>
