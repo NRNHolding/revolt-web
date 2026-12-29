@@ -29,6 +29,7 @@ const rp = n => (id() ? 'Rp\u00a0' : 'IDR\u00a0') + n.toLocaleString(id() ? 'id-
 const tgl = s => { const [, b, h] = s.split('-').map(Number); return h + ' ' + BULAN[id() ? 1 : 0][b - 1]; };
 
 /* ── data ── */
+const CUSTOM_BAWAAN = CUSTOM;            // CUSTOM sendiri diganti begitu hub menjawab
 let PRODUK = PRODUK_BAWAAN.map(x => ({ ...x, p: 0, s: '', x: 0 }));
 let UMUM = null, siap = false, terakhir = 0, coba = 0;
 let saring = '', penuh = false;
@@ -44,7 +45,7 @@ let TERCATAT = null, alamatGambar = '';   // pesanan terakhir yang sudah bernomo
 try {
   const x = JSON.parse(ambil('rvlt_pesanan') || '{}');
   (x.isi || []).forEach(([k, n]) => { if (typeof k === 'string' && n > 0) isi.set(k.split('|').length < 3 ? k + '|' : k, Math.min(BANYAK, Math.round(n))); });
-  (x.contoh || []).forEach(n => { if (CUSTOM.some(c => c[0] === n)) contoh.add(n); });
+  (x.contoh || []).forEach(n => { if (Number.isInteger(n)) contoh.add(n); });   // yang baru dari TDL belum dikenal sebelum hub menjawab
   Object.assign(warna, x.warna); Object.assign(ukuran, x.ukuran); kode = String(x.kode || ''); kota = String(x.kota || ''); kurir = String(x.kurir || ''); alamat = String(x.alamat || '').slice(0, 300);
 } catch {}
 const bacaAlamat = () => BACA_KOTA(alamat, ONGKIR.map(o => o[0]));
@@ -66,7 +67,8 @@ const berat = s => id() ? s : s.replace(/^1 paket$/, '1 parcel').replace('paket'
 const namaKirim = k => `${k.kurir} ${k.layanan}${t(' to ', ' ke ')}${k.kota}, ${berat(k.berat)}`;
 const namaWarna = w => w ? w[id() ? 1 : 0] : '';
 const alamatFoto = f => !f ? '' : f.startsWith('d:') ? 'https://drive.google.com/thumbnail?id=' + encodeURIComponent(f.slice(2)) + '&sz=w1000' : 'aset/produk/' + f + '.webp';
-const berkas = n => 'aset/custom/' + String(n).padStart(3, '0') + '.webp';
+const sampul = c => CONTOH.alamat(CONTOH.daftar(c)[0], 800);
+const dipilih = () => CUSTOM.filter(c => contoh.has(c[0]));
 const catat = () => { kabarBuat = ''; gagalBuat = 0; simpan('rvlt_pesanan', JSON.stringify({ isi: [...isi], contoh: [...contoh], warna, ukuran, kode, kota, kurir, alamat })); };
 
 /* Potongan voucher dihitung dari produk yang memang kena, bukan dari seluruh pesanan. */
@@ -100,7 +102,7 @@ async function muat() {
   terakhir = Date.now();
   const r = await tanya({ action: 'tokoPublik' });
   if (!r?.ok && coba < 3) setTimeout(muat, [4000, 15000, 60000][coba++]);   // hub kadang telat menjawab
-  if (r?.ok) { coba = 0; if (Array.isArray(r.produk)) PRODUK = r.produk; if (r.ongkir?.length) ONGKIR = r.ongkir; UMUM = r.umum; }
+  if (r?.ok) { coba = 0; if (Array.isArray(r.produk)) PRODUK = r.produk; if (r.ongkir?.length) ONGKIR = r.ongkir; UMUM = r.umum; if (r.custom) CUSTOM = CONTOH.gabung(CUSTOM_BAWAAN, r.custom); }
   else if (siap) return;                                    // sudah ada harga di layar; biarkan
   siap = true;
   /* Yang habis atau sudah tidak dijual dikeluarkan dari pesanan, dan pembelinya diberi tahu.
@@ -108,6 +110,7 @@ async function muat() {
   let hilang = 0;
   if (r?.ok) {
     for (const k of [...isi.keys()]) { const p = cocok(k); if (!p || p.x) { isi.delete(k); hilang++; } }
+    if (r.custom) for (const n of [...contoh]) if (!CUSTOM.some(c => c[0] === n)) { contoh.delete(n); hilang++; }
     if (kota && kota !== '-' && !ONGKIR.some(o => o[0] === kota)) { kota = ''; catat(); }
     { const lalu = bacaan.kota; bacaan = bacaAlamat(); if (bacaan.kota !== lalu && (!kota || kota === lalu)) { kota = bacaan.kota; catat(); } }   // daftar kotanya baru
   }
@@ -130,7 +133,7 @@ async function pakaiKode(k, diam) {
 /* ── kartu ── */
 /* Foto satu barang untuk galeri: [alamat, tulisan di bawahnya]. */
 const fotoProduk = p => [...p.w.filter(w => w[3]).map(w => [alamatFoto(w[3]), namaWarna(w)]), ...(p.df || []).map(f => [alamatFoto(f), ''])];
-const fotoCustom = c => Array.from({ length: c[5] || 0 }, (_, i) => ['aset/detail/' + String(c[0]).padStart(3, '0') + '-' + (i + 1) + '.webp', '']);
+const fotoCustom = c => CONTOH.daftar(c).map(f => [CONTOH.besar(f), '']);
 const bisaDilihat = (img, sifat, nama, n) => `<button type="button" class="lihat" ${sifat} aria-label="${e(t('View photos: ', 'Lihat foto: ') + nama)}">${img}${n > 1 ? `<span class="jfoto">${n} ${t('photos', 'foto')}</span>` : ''}</button>`;
 function ubin(p, w) {
   const f = w ? alamatFoto(w[3]) : '';
@@ -197,7 +200,7 @@ function bukaPanduan(p) {
 }
 function kartuCustom(c) {
   const w = t(c[3], c[4]), ya = contoh.has(c[0]);
-  return `<li class="kartu${ya ? ' ya' : ''}"><div class="ubin tegak">${bisaDilihat(`<img src="${berkas(c[0])}" width="480" height="600" loading="lazy" alt="${e(c[2] + (w ? ', ' + w : ''))}">`, `data-galeri="${c[0]}"`, c[2] + (w ? ', ' + w : ''), c[5])}</div><h3>${e(c[2])}</h3><p class="ket">${e(w)}</p>${tombol(`data-contoh="${c[0]}"`, ya, c[2] + (w ? ', ' + w : ''))}</li>`;
+  return `<li class="kartu${ya ? ' ya' : ''}"><div class="ubin tegak">${bisaDilihat(`<img src="${e(sampul(c))}" width="480" height="600" loading="lazy" alt="${e(c[2] + (w ? ', ' + w : ''))}">`, `data-galeri="${c[0]}"`, c[2] + (w ? ', ' + w : ''), fotoCustom(c).length)}</div><h3>${e(c[2])}</h3><p class="ket">${e(w)}</p>${tombol(`data-contoh="${c[0]}"`, ya, c[2] + (w ? ', ' + w : ''))}</li>`;
 }
 /* Foto yang alamatnya sama dipakai lagi, supaya tidak berkedip saat kartunya digambar ulang. */
 function isiRak(ul, html) {
@@ -238,7 +241,7 @@ function gambarVoucher(r = hitung()) {
   const p = pesanVoucher(r); $('#kabarkode').textContent = p; $('#kabarkode').hidden = !p;
 }
 function gambarPesanan() {
-  const r = hitung(), n = r.baris.reduce((s, b) => s + b.n, 0) + contoh.size;
+  const r = hitung(), n = r.baris.reduce((s, b) => s + b.n, 0) + dipilih().length;
   $('#bilah').hidden = !n; document.body.classList.toggle('pilih', !!n);
   $('#jumlah').textContent = n + t(n === 1 ? ' item' : ' items', ' produk') + (siap && r.baris.length ? ', ' + rp(r.total) : '');
   if (!n && $('#pesanan').open) $('#pesanan').close();
@@ -249,14 +252,14 @@ function gambarPesanan() {
       <div><b>${e(b.p.n)}</b>${rc ? `<span>${e(rc)}</span>` : ''}
         <div class="hitung"><button type="button" data-ubah="-1" aria-label="${e(t('One less: ', 'Kurangi: ') + nm)}">−</button><output>${b.n}</output><button type="button" data-ubah="1" aria-label="${e(t('One more: ', 'Tambah: ') + nm)}"${b.n >= BANYAK ? ' disabled' : ''}>+</button></div></div>
       <p>${siap ? (b.p.p ? `<s>${rp(b.p.h * b.n)}</s>` : '') + rp(b.j) : ''}</p></li>`; }).join('')
-    + CUSTOM.filter(c => contoh.has(c[0])).map(c => { const w = t(c[3], c[4]); return `<li><img src="${berkas(c[0])}" width="72" height="72" alt="">
+    + dipilih().map(c => { const w = t(c[3], c[4]); return `<li><img src="${e(sampul(c))}" width="72" height="72" alt="">
       <div><b>${e(c[2])}</b><span>${t('Custom, similar to this photo', 'Custom, mirip foto ini')}</span><button type="button" class="taut" data-buang="${c[0]}" aria-label="${e(t('Remove: ', 'Hapus: ') + c[2] + (w ? ', ' + w : ''))}">${t('Remove', 'Hapus')}</button></div>
       <p>${t('Quoted later', 'Dihitung nanti')}</p></li>`; }).join('');
   gambarVoucher(r); gambarOngkir(r);
   $('#total').hidden = !r.baris.length || !siap;
   $('#total').innerHTML = (r.pot || r.kirim ? `<div><dt>Subtotal</dt><dd>${rp(r.sub)}</dd></div>` : '') + (r.pot ? `<div><dt>Voucher ${e(V.kode)}</dt><dd>-${rp(r.pot)}</dd></div>` : '')
     + (r.kirim ? `<div><dt>${t('Shipping', 'Ongkir')}</dt><dd>${rp(r.kirim.n)}</dd></div>` : '') + `<div class="besar"><dt>Total</dt><dd>${rp(r.total)}</dd></div>`;
-  $('#catatan').textContent = r.baris.length ? (r.kirim ? t('We confirm stock and the total on WhatsApp.', 'Stok dan totalnya kami pastikan di WhatsApp.') + (contoh.size ? t(' Shipping for custom pieces is quoted later.', ' Ongkir produk custom dihitung nanti.') : '')
+  $('#catatan').textContent = r.baris.length ? (r.kirim ? t('We confirm stock and the total on WhatsApp.', 'Stok dan totalnya kami pastikan di WhatsApp.') + (dipilih().length ? t(' Shipping for custom pieces is quoted later.', ' Ongkir produk custom dihitung nanti.') : '')
       : kota === '-' ? t('Shipping is not included. We confirm stock and the total on WhatsApp.', 'Belum termasuk ongkir. Stok dan totalnya kami pastikan di WhatsApp.') : t('Shipping is not included yet. Fill in your address to see it.', 'Belum termasuk ongkir. Isi alamatmu untuk melihatnya.'))
     : t('We quote custom pieces from your design.', 'Harga custom kami hitung dari desainmu.');
   const teks = kabarBuat === 'putus';
@@ -294,7 +297,7 @@ async function buatPesanan() {
   const r = hitung();
   if (r.baris.length && !alamatCukup()) { kabarBuat = 'alamat'; gambarPesanan(); $('#alamat').focus(); return; }
   if (r.baris.length && !kota) { kabarBuat = 'kota'; gambarPesanan(); $('#kota').focus(); return; }
-  const q = { isi: r.baris.map(b => [b.p.id, b.w ? b.w[0] : '', b.n, b.u]), contoh: [...contoh], kode: r.pot ? V.kode : '', kota: r.kirim ? kota : '', kurir: r.kirim ? r.kirim.id : '', bhs, total: r.total };
+  const q = { isi: r.baris.map(b => [b.p.id, b.w ? b.w[0] : '', b.n, b.u]), contoh: dipilih().map(c => c[0]), kode: r.pot ? V.kode : '', kota: r.kirim ? kota : '', kurir: r.kirim ? r.kirim.id : '', bhs, total: r.total };
   const sidik = new Date().toDateString() + JSON.stringify(q);
   sibuk = true; kabarBuat = ''; gambarPesanan();
   try {
@@ -324,7 +327,7 @@ async function gambarSlip(p) {
   if ($('#pesanan').open) { tampilSlip(true); $('#kirim').focus({ preventScroll: true }); }
 }
 function susunPesan(r) {
-  const c = CUSTOM.filter(c => contoh.has(c[0])).map(c => { const w = t(c[3], c[4]); return '- ' + c[2] + (w ? ', ' + w : '') + '\n  ' + new URL(berkas(c[0]), location.href).href; });
+  const c = dipilih().map(c => { const w = t(c[3], c[4]); return '- ' + c[2] + (w ? ', ' + w : '') + '\n  ' + new URL(sampul(c), location.href).href; });
   const p = r.baris.map(b => `- ${b.n} x ${[b.p.n, rincian(b)].filter(Boolean).join(', ')}` + (siap ? ` (${rp(b.j)}${b.p.p ? t(', sale price', ', harga diskon') : ''})` : ''));
   const b = [];
   if (p.length) {

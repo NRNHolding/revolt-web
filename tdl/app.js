@@ -144,6 +144,7 @@ const urutInq=(a,b)=>(b.tgl+b.id)<(a.tgl+a.id)?-1:1;
 let D=null,S=null,ANTRE=[],TOKEN=HUB?null:gudang.baca('masuk');
 let V={tab:'hari',hari:kini(),bln:kini().slice(0,7)},M=null,batal=null,wRoti,GALAT_MASUK='',SEDANG_MASUK=false;
 let DS=null,wStok=0,vStok=0;                      // stok dari server, kapan terakhir diambil, dan urutan perubahannya
+let AK=null,wAks=0,GALAT_AKS='';                       // aksesoris dan tautan yang sudah dikirim
 let TK=null,wToko=0,vToko=0,GALAT_TOKO='';           // isi web toko, caranya sama dengan stok
 let SIBUK=false,LAGI=false,PUTUS=0,wSinkron,SESI=0,SAMPAI='',PASANG=null;
 let KT=null,wKerja=0;                                 // order yang baru dikirim
@@ -295,6 +296,7 @@ async function sinkron(){
   if(putusTadi!==PUTUS||op.length)gambarAntre();
   if(V.tab==='stok'&&S)muatStok();
   if((TABTOKO.includes(V.tab)||M?.j==='produk')&&S)muatToko();
+  if(V.tab==='katalog'&&V.kt==='aks'&&S)muatAks();
   if(V.tab==='uang'&&S)muatUang();
   if(V.tab==='order'&&S)muatKerja();
   if(V.tab==='vendor'&&S)muatVendor();
@@ -306,7 +308,7 @@ async function sinkron(){
 function keluarkan(pesan){
   SESI++;clearTimeout(wSinkron);clearTimeout(wRoti);$('roti').innerHTML='';
   if(!HUB){TOKEN=null;gudang.tulis('masuk',null)}
-  gudang.tulis('data',null);gudang.tulis('stok',null);gudang.tulis('rapat',null);gudang.tulis('toko',null);DS=TK=UG=KT=null;wStok=wToko=wUang=wKerja=0;FOTOK.clear();LEMBAR.lupa();PRATINJAU.clear();
+  gudang.tulis('data',null);gudang.tulis('stok',null);gudang.tulis('rapat',null);gudang.tulis('toko',null);DS=TK=UG=KT=AK=null;wStok=wToko=wUang=wKerja=wAks=0;FOTOK.clear();LEMBAR.lupa();PRATINJAU.clear();
   D=S=M=null;ANTRE=[];FOTO.clear();[DRAF,JEJAK,GERAK,TULISAN,KDRAF,QDRAF,TDRAF,UDRAF,LDRAF,KJ,VD,RAPAT].forEach(x=>Object.keys(x).forEach(k=>delete x[k]));GALAT_MASUK=pesan||'';PUTUS=0;V.tab='hari';
   gambarDlg();gambar();gambarAntre();
 }
@@ -491,7 +493,7 @@ async function muatToko(){
   if(!r.sama){pakaiToko(r);segarkan()}
 }
 /* Isian yang belum disimpan dititipkan per jendela, seperti di konten dan inquiry. */
-const JTOKO=['produk','produkBaru','voucher','massal','umum','kota'];
+const JTOKO=['produk','produkBaru','custom','customBaru','aksBaru','voucher','massal','umum','kota'];
 const kunciT=m=>[m.j,m.k||'baru',m.form||''].join('|');
 function bukaT(j,k,d,lain){
   simpanDraf();
@@ -509,21 +511,21 @@ async function kirimToko(p,teks,lanjut){
     if(M===m)gambarDlg();else kabar(m.galat,0,1);
     return;
   }
-  delete TDRAF[kunciT(m)];m.kotor=false;vToko++;wToko=skr();pakaiToko(r);
+  delete TDRAF[kunciT(m)];m.kotor=false;if(p.a==='aksTulis'){AK=r;wAks=skr()}else{vToko++;wToko=skr();pakaiToko(r)}
   // Dari jendelanya sendiri: halamannya pasti tidak sedang diketik, walau kotak cari masih terpilih.
-  if(M===m){M=lanjut||null;gambarDlg();if(M&&m.form)$('dlg').scrollTop=0;gambar()}else segarkan();
+  if(M===m){M=typeof lanjut==='function'?lanjut(r):lanjut||null;gambarDlg();if(M&&m.form)$('dlg').scrollTop=0;gambar()}else segarkan();
   kabar(teks);
   if((S.ingat||[]).some(i=>i.r==='p'&&i.u===S.saya&&tunggu(i))){D.rev='';sinkron()}
 }
-async function unggahFoto(berkas){
-  let data;try{data=await kecilkan(berkas,1200,.87,'#E8EAE9')}catch{throw Error('Fotonya tidak bisa dibaca. Coba JPG atau PNG.')}
-  const r=await api({a:'tokoTulis',j:'foto',data});
+async function unggahFoto(berkas,ke){
+  let data;try{data=await kecilkan(berkas,ke?1600:1200,.87,'#E8EAE9')}catch{throw Error('Fotonya tidak bisa dibaca. Coba JPG atau PNG.')}
+  const r=await api({a:'tokoTulis',j:'foto',data,...ke});
   if(!r?.ok)throw Error(r?.error||'Tidak tersambung, fotonya belum terunggah.');
   PRATINJAU.set(r.f,data);return r.f;
 }
-async function pasangFoto(berkas,simpan){
+async function pasangFoto(berkas,simpan,ke){
   const m=M;m.unggah=(m.unggah||0)+1;m.galat='';gambarDlg();
-  for(const b of berkas)try{simpan(m,await unggahFoto(b));m.kotor=true}catch(x){m.galat=x.message}
+  for(const b of berkas)try{simpan(m,await unggahFoto(b,ke));m.kotor=true}catch(x){m.galat=x.message}
   m.unggah--;if(M===m)gambarDlg();else if(S&&m.kotor)TDRAF[kunciT(m)]={d:m.d,asli:m.asli,rv:m.rv,u:m.u};
 }
 const riwayatToko=(b,k)=>{const a=(TK.log||[]).filter(l=>l.b===b&&l.k.split(b==='produk'?' ':'\n').includes(k)).slice(0,5);
@@ -553,6 +555,117 @@ function isiKota(){
   const c=(V.ck||'').trim().toLowerCase(),a=TK.ongkir.filter(o=>o.kota.toLowerCase().includes(c));
   w.innerHTML=a.length?`<ul class="daftar kota">${a.map(o=>barisBuka('kota',o.kota,`<b>${e(o.kota)}</b><span>${o.j?`JNE ${rp(o.j)} per kg${o.jh?`, ${hariK(o.jh)}`:''}`:'Tidak ada tarif JNE'}</span><span>${o.s||o.m||o.l?`Paxel ${[['S',o.s],['M',o.m],['L',o.l]].filter(x=>x[1]).map(([t,n])=>`${t} ${rp(n)}`).join(', ')}`:'Tidak ada tarif Paxel'}</span>`)).join('')}</ul>`
     :'<p class="kosong">Kota itu belum ada. Pembelinya dihitung lewat WhatsApp.</p>';
+}
+
+/* ── contoh custom dan aksesoris (kembarannya di TdlKatalog.gs) ──
+   Contoh custom ikut TK. Fotonya: 's:016' foto pertama bawaan (besarnya detail/016-1),
+   's:016-2' bawaan ke-2, 'd:<id>' di Drive; yang pertama jadi sampul. Aksesoris (AK) diambil sendiri. */
+const KELC={tas:'Tas',dompet:'Dompet',gawai:'Gadget',jam:'Jam tangan',kunci:'Kunci',motor:'Motor dan sepeda',pakai:'Sabuk dan pakaian',lain:'Lainnya'},CSTATUS={tampil:'Tampil',sembunyi:'Disembunyikan'},CFOTO=20;
+const KTAB={'':'Produk jadi',custom:'Contoh custom',aks:'Aksesoris'};
+const cariCustom=id=>TK?.custom?.find(c=>c.id===id);
+const urlCustom=(f,w=400)=>f[0]==='s'?`../toko/aset/${f.includes('-')?'detail/'+f.slice(2):w>800?`detail/${f.slice(2)}-1`:'custom/'+f.slice(2)}.webp`:urlProduk(f,w);
+const bawaanC=c=>c.a||(+c.id<200?c.f:[]);                                          // server cuma mengirim a kalau sudah beda dari bawaan
+const namaC=c=>c.n+(c.wi?', '+c.wi:'');
+const katC=()=>{const o={};(TK.custom||[]).forEach(c=>{o[c.kat]=c.k});return o};
+const pilihKat=v=>{const o=katC(),k=Object.keys(o).sort();return Object.entries(KELC).map(([g,t])=>[t,k.filter(x=>o[x]===g)]).filter(x=>x[1].length).map(([t,a])=>`<optgroup label="${t}">${a.map(x=>`<option value="${e(x)}" ${x===v?'selected':''}>${e(x)}</option>`).join('')}</optgroup>`).join('')+`<option value="+" ${v==='+'?'selected':''}>Kategori baru…</option>`};
+const ubinC=(a,v,src,j,x,on)=>`<li><button data-a="${a}" data-v="${e(v)}" ${on===undefined?'':`aria-pressed="${!!on}"`}>${src?`<img src="${e(src)}" alt="" loading="lazy">`:'<span class="mini"></span>'}<b>${e(j)}</b>${x?`<span>${e(x)}</span>`:''}</button></li>`;
+function isiCustom(){
+  const w=$('hasil-custom');if(!w||!TK?.custom)return;
+  const c=(V.cc||'').trim().toLowerCase(),k=V.ckel||'',a=TK.custom.filter(x=>(!k||(k==='-'?x.st!=='tampil':x.k===k&&x.st==='tampil'))&&(!c||`${x.n} ${x.wi} ${x.we} ${x.kat}`.toLowerCase().includes(c)));
+  const per=[['Disembunyikan',a.filter(x=>x.st!=='tampil')],...Object.entries(KELC).map(([g,t])=>[t,a.filter(x=>x.k===g&&x.st==='tampil')])].filter(x=>x[1].length);
+  w.innerHTML=per.map(([j,b])=>`<section><div class="kep"><h2>${j} (${b.length})</h2></div><ul class="galk">${b.map(x=>ubinC('custom',x.id,x.f[0]?urlCustom(x.f[0]):'',x.n,x.wi)).join('')}</ul></section>`).join('')||`<p class="kosong">${c?'Tidak ada yang cocok.':'Tidak ada di bagian ini.'}</p>`;
+}
+const isiKatalogCustom=()=>`<div class="stk"><div class="dua-c">${kotakCari('cari-custom','Cari contoh',V.cc)}<select id="kel-custom" class="cari" aria-label="Kelompok">${pilihan({'':'Semua',...KELC,...(TK.custom.some(c=>c.st!=='tampil')?{'-':'Disembunyikan'}:{})},V.ckel||'')}</select></div><div id="hasil-custom" class="tumpuk"></div></div>`;
+
+/* Dilihat dulu, lalu diubah per bagian, sama seperti produk. */
+function dlgCustom(c){
+  const isiDia=bolehCatat(),baru=+c.id>=200,ubah=(form,t)=>isiDia?`<button class="taut" data-a="formCustom" data-v="${form}">${t}</button>`:'';
+  return `<div class="dl">${kepalaT(e(c.n),`${e(c.wi?c.wi+'. ':'')}${e(c.kat)}${isiDia?'':`. ${CSTATUS[c.st]}`}`)}
+    ${isiDia?`<div class="lb"><span role="status">Di web${M.simpan&&!M.yakin?'. Menyimpan…':''}</span><div class="cip">${Object.entries(CSTATUS).map(([k,t])=>`<button data-a="statusCustom" data-v="${k}" aria-pressed="${c.st===k}" ${M.simpan||k==='tampil'&&!c.f.length?'disabled':''}>${t}</button>`).join('')}</div>${c.st==='tampil'?'':`<small>${c.f.length?'Belum tampil di web. Pilih Tampil kalau sudah siap.':'Isi fotonya dulu supaya bisa tampil di web.'}</small>`}</div>`:''}
+    ${galatInq()}
+    <div class="lb"><div class="kiri-kanan"><span>Foto${c.f.length?` (${c.f.length})`:''}</span>${ubah('foto','Ubah foto')}</div>${c.f.length?`<ul class="ubin tiga">${c.f.map((f,i)=>`<li><a href="${e(urlCustom(f,1400))}" target="_blank" rel="noopener noreferrer"><img src="${e(urlCustom(f))}" alt="Foto ${i+1}" loading="lazy"></a>${i?'':'<span>Sampul</span>'}</li>`).join('')}</ul>`:'<small>Belum ada.</small>'}</div>
+    <div class="lb"><div class="kiri-kanan"><span>Nama dan kategori</span>${ubah('nama','Ubah nama')}</div><ul class="riw dt">${dataT('Nama',e(c.n))}${dataT('Warna',e([...new Set([c.wi,c.we])].filter(Boolean).join(', '))||'<span>Belum diisi</span>')}${dataT('Kategori',e(c.kat))}${dataT('Kelompok di web',KELC[c.k])}</ul></div>
+    ${isiDia&&baru?`<div class="aksi">${hapusT('Hapus contoh')}</div>`:''}${riwayatToko('custom',c.id)}</div>`;
+}
+const isianNamaC=()=>{const f=M.d;return `${teksT('f-cn','n','Nama',80,'Tampil sama di web Indonesia dan Inggris.','Bifold wallet')}<div class="dua">${teksT('f-cwi','wi','Warna',60,'','Hitam')}${teksT('f-cwe','we','Bahasa Inggris',60,'','Black')}</div>
+    <label for="f-ckat">Kategori<select id="f-ckat" data-f="kat">${f.kat?'':'<option value="">Pilih kategorinya</option>'}${pilihKat(f.kat)}</select></label>
+    ${f.kat==='+'?`<div class="dua">${teksT('f-ckb','kb','Nama kategori baru',40)}<label for="f-ck">Kelompok di web<select id="f-ck" data-f="k"><option value="">Pilih</option>${pilihan(KELC,f.k)}</select></label></div>`:''}`};
+function dlgCustomForm(c){
+  const f=M.d,batal=`<button class="tb tipis" data-a="${M.basi?'ambilCustom':'batalCustom'}" ${M.simpan?'disabled':''}>${M.basi?'Ambil isi terbaru':'Batal'}</button>`;
+  if(M.form==='nama')return `<div class="dl">${kepalaT('Ubah nama',e(c.n))}${drafT()}${isianNamaC()}${kakiT('simpanCustom','Simpan',batal)}</div>`;
+  const n=f.f.length,p=M.pil>=0&&M.pil<n?M.pil:-1,hilang=bawaanC(c).filter(x=>!f.f.includes(x)),t=(a,j,mati)=>`<button class="tb tipis" data-a="${a}" ${mati?'disabled':''}>${j}</button>`;
+  return `<div class="dl">${kepalaT('Ubah foto',e(namaC(c)))}${drafT()}
+    <small>${n?'Tekan fotonya untuk menggeser atau membuangnya. Foto pertama jadi sampul.':'Foto pertama jadi sampul.'} Paling banyak ${CFOTO}.</small>
+    ${n?`<ul class="ubin tiga">${f.f.map((x,i)=>`<li><button data-a="pilihFotoC" data-v="${i}" aria-pressed="${i===p}" aria-label="Foto ${i+1}${i?'':', sampul'}"><img src="${e(urlCustom(x))}" alt=""></button>${i?'':'<span>Sampul</span>'}</li>`).join('')}</ul>`:''}
+    ${p<0?'':`<div class="lb" id="f-calat">Foto ${p+1}<div class="aksi">${p?t('sampulC','Jadikan sampul'):''}${n>1?t('geserC1','Geser kiri',!p)+t('geserC2','Geser kanan',p===n-1):''}${t('buangC','Buang dari web')}</div></div>`}
+    ${n<CFOTO?`<div class="foto"><input type="file" id="f-cfoto" accept="image/*" multiple ${M.unggah?'disabled':''}><label for="f-cfoto" class="tb tipis">Tambah foto</label></div>`:''}
+    ${hilang.length&&n+hilang.length<=CFOTO?`<button class="taut" data-a="balikFotoC">Kembalikan ${hilang.length} foto bawaan</button>`:''}
+    <small>Foto yang dibuang cuma hilang dari web. Berkasnya tetap ada di REVOLT HUB.</small>${kakiT('simpanCustom','Simpan',batal)}</div>`;
+}
+function geserFotoC(ke){const a=M.d.f,[x]=a.splice(M.pil,1);a.splice(ke,0,x);M.pil=ke;M.kotor=true;gambarDlg()}
+function namaIsiC(d){                                         // isian nama jadi kiriman; yang kurang ditulis di M.galat
+  const kb=d.kb.trim(),lama=Object.keys(katC()).some(x=>x.toLowerCase()===kb.toLowerCase()),baru=d.kat==='+';
+  M.galat=!d.n.trim()?'Isi dulu namanya.':!d.kat?'Pilih dulu kategorinya.':baru&&!kb?'Isi dulu nama kategori barunya.':baru&&!lama&&!d.k?'Pilih dulu kategori barunya masuk kelompok apa di web.':'';
+  return {n:d.n.trim(),wi:d.wi.trim(),we:d.we.trim(),kat:baru?kb:d.kat,k:baru?d.k:''};
+}
+const dlgCustomBaru=()=>`<div class="dl">${kepalaT('Tambah contoh custom','Fotonya diisi sesudah ini.')}${drafT()}${isianNamaC()}${kakiT('simpanCustomBaru','Lanjut ke foto')}</div>`;
+
+/* ── aksesoris: tautan pilihan untuk satu customer ── */
+const wktA=w=>waktuCek(w).replace(/, $/,'');
+const cariA=s=>AK?.item.find(x=>x[0]===s);
+const urlA=(x,w=400)=>x[8]?`https://drive.google.com/thumbnail?id=${encodeURIComponent(x[8])}&sz=w${w}`:'';
+const ukurA=x=>x[6]&&x[7]?`± ${String(x[6]).replace('.',',')} x ${String(x[7]).replace('.',',')} mm`:'';
+const kulitA=x=>x[2]==='Leather',rincA=x=>[x[4],x[5]&&x[5]!=='Single'?x[5]:''].filter(Boolean).join(', ');
+const KATA={Leather:'Warna kulit',Buckle:'Buckle',Ring:'Ring','Hook & Clasp':'Hook dan clasp',Keychain:'Gantungan kunci'},namaKA=k=>KATA[k]||k;
+const katA=()=>[...new Set(AK.item.map(x=>x[2]))];
+async function muatAks(segar){
+  if(!adaKunci()||!segar&&skr()-wAks<6e4)return;
+  wAks=skr();const sesi=SESI,r=await api({a:'aks',rev:AK?.rev});
+  if(sesi!==SESI||!S)return;
+  GALAT_AKS=r?.ok?'':r?.error||'Belum tersambung, dicoba lagi sebentar lagi.';
+  if(!r?.ok){wAks=skr()-5e4;setTimeout(()=>{if(V.tab==='katalog'&&V.kt==='aks')muatAks()},10500);if(!AK)segarkan();return}
+  if(!r.sama){AK=r;segarkan()}
+}
+const barisTaut=x=>`<li><button class="buka" data-a="tautA" data-v="${e(x.k)}"><b>${e(x.n)}</b><span>${x.s.length} pilihan, dikirim ${e(wktA(x.w))}${x.o?` oleh ${e(x.o)}`:''}</span><span class="${x.b?'st':'perlu'}">${x.b?`Dibuka ${x.b} kali`:'Belum dibuka'}</span></button></li>`;
+const saringA=(c,k)=>{c=(c||'').trim().toLowerCase();return AK.item.filter(x=>(!k||x[2]===k)&&(!c||x.slice(0,6).join(' ').toLowerCase().includes(c)))};
+function isiAks(){
+  const w=$('hasil-aks');if(!w||!AK)return;
+  const a=saringA(V.ca,V.ka);
+  w.innerHTML=katA().map(k=>[k,a.filter(x=>x[2]===k)]).filter(x=>x[1].length).map(([k,b])=>`<section><div class="kep"><h2>${e(namaKA(k))} (${b.length})</h2></div><ul class="galk">${b.map(x=>ubinC('aksesoris',x[0],urlA(x),x[1],rincA(x))).join('')}</ul></section>`).join('')||'<p class="kosong">Tidak ada yang cocok.</p>';
+}
+const pilihKA=v=>pilihan({'':'Semua',...Object.fromEntries(katA().map(k=>[e(k),e(namaKA(k))]))},e(v||''));
+function isiKatalogAks(){
+  const t=AK.kirim,n=V.semuaA?t.length:5;
+  return `<div class="stk"><section><div class="kep"><h2>Tautan terkirim${t.length?` (${t.length})`:''}</h2></div>${t.length?`<ul class="daftar kota">${t.slice(0,n).map(barisTaut).join('')}</ul>${t.length>5?`<button class="taut" data-a="semuaA">${V.semuaA?'Tampilkan sedikit':`Tampilkan semua (${t.length})`}</button>`:''}`:`<p class="kosong">Belum ada. ${bolehCatat()?'Tekan Buat tautan untuk mengirim pilihan aksesoris ke customer.':''}</p>`}</section>
+    <div class="dua-c">${kotakCari('cari-aks','Cari aksesoris',V.ca)}<select id="kat-aks" class="cari" aria-label="Kategori">${pilihKA(V.ka)}</select></div><div id="hasil-aks" class="tumpuk"></div></div>`;
+}
+const jenisA=s=>{const a=s.map(cariA).filter(Boolean),k=a.some(kulitA),h=a.some(x=>!kulitA(x));return k&&h?'hardware dan warna kulit':k?'warna kulit':'hardware'};
+const alamatA=x=>AK.url+encodeURIComponent(x.k);
+function dlgAks(){
+  const x=AK.kirim.find(x=>x.k===M.k),isiDia=bolehCatat(),a=x.s.map(cariA).filter(Boolean),wa=`https://wa.me/?text=${encodeURIComponent(`Halo ${x.n}, ini pilihan ${jenisA(x.s)} dari Revolt Industry:\n${alamatA(x)}`)}`;
+  return `<div class="dl">${kepalaT(e(x.n),`Dibuat ${e(wktA(x.w))}${x.o?` oleh ${e(x.o)}`:''}`)}
+    ${isiDia?`<div class="aksi"><a class="tb utama" href="${e(wa)}" target="_blank" rel="noopener noreferrer">Kirim lewat WhatsApp</a><button class="tb tipis" data-a="salinA">Salin tautan</button></div>`:''}
+    <ul class="riw dt">${dataT('Dibuka customer',x.b?`${x.b} kali${x.a?`<small>Terakhir ${e(wktA(x.a))}</small>`:''}`:'<span>Belum</span>')}${x.c?dataT('Catatan',e(x.c)):''}</ul>
+    <div class="lb">Pilihan (${a.length})<ul class="ubin tiga">${a.map(y=>`<li>${y[8]?`<img src="${e(urlA(y))}" alt="" loading="lazy">`:'<span class="mini"></span>'}<span>${e(y[1])}, ${e(rincA(y))}</span></li>`).join('')}</ul></div>
+    <a class="taut" href="${e(alamatA(x))}&amp;lihat=1" target="_blank" rel="noopener noreferrer">Lihat halaman yang dibuka customer</a>
+    ${galatInq()}${isiDia?`<div class="aksi"><button class="tb tipis" data-a="hapusA" ${M.simpan?'disabled':''}>${M.yakin?'Yakin, hapus':'Hapus tautan'}</button></div>${M.yakin?'<small>Customer yang membukanya nanti melihat halaman kosong.</small>':''}`:''}</div>`;
+}
+function dlgAksIsi(){
+  const x=cariA(M.k);
+  return `<div class="dl">${kepalaT(e(x[1]),e(namaKA(x[2])))}${x[8]?`<img class="besar-a" src="${e(urlA(x,1200))}" alt="${e(x[1])}">`:''}
+    <ul class="riw dt">${dataT('SKU',e(x[0]))}${x[3]?dataT('Bahan',e(x[3])):''}${dataT('Warna',e(x[4]))}${x[5]?dataT('Varian',e(x[5])):''}${ukurA(x)?dataT('Ukuran',`${ukurA(x)}<small>Diukur dari foto, jadi kira-kira.</small>`):''}</ul></div>`;
+}
+/* Pilihannya disimpan per SKU, jadi tidak hilang waktu pencariannya diganti. */
+const gridA=()=>saringA(M.q,M.qk).map(x=>ubinC('pilihA',x[0],urlA(x),x[1],rincA(x),M.d.s.includes(x[0]))).join('')||'<li class="kosong">Tidak ada yang cocok.</li>';
+const tombolA=()=>M.d.s.length?`Buat tautan (${M.d.s.length} pilihan)`:'Buat tautan';
+function dlgAksBaru(){
+  const nama=[...new Set([...(S.inquiry||[]),...(S.order||[])].map(x=>String(x.n||'').trim()).filter(Boolean))].sort();
+  return `<div class="dl">${kepalaT('Buat tautan aksesoris','Pilih yang mau ditunjukkan ke customer.')}${drafT()}
+    <label for="f-an">Nama customer<input id="f-an" data-f="n" list="dl-an" maxlength="80" autocomplete="off" value="${e(M.d.n)}"></label><datalist id="dl-an">${nama.map(n=>`<option value="${e(n)}">`).join('')}</datalist>
+    ${teksT('f-ac','c','Catatan untuk customer',300,'','Boleh dikosongkan')}
+    <div class="lb">Pilihan aksesoris<div class="dua"><input id="f-aq" type="search" aria-label="Cari aksesoris" placeholder="Cari" autocomplete="off" value="${e(M.q||'')}"><select id="f-ak" aria-label="Kategori">${pilihKA(M.qk)}</select></div></div>
+    <ul class="ubin tiga" id="grid-a">${gridA()}</ul>
+    <div class="lekat">${galatInq()}<button class="tb utama" id="t-a" data-a="simpanAks" ${M.simpan?'disabled':''}>${M.simpan?'Membuat…':tombolA()}</button></div></div>`;
 }
 
 /* ── meeting mingguan, tiap Jumat 13.00 (kembarannya di TdlRapat.gs) ──
@@ -712,8 +825,19 @@ pesanan(){
 },
 katalog(){
   muatToko();
+  const kt=KTAB[V.kt]?V.kt:'',pilih=`<div class="saring" role="group" aria-label="Isi katalog">${Object.entries(KTAB).map(([k,t])=>`<button data-a="kt" data-v="${k}" aria-pressed="${k===kt}">${t}</button>`).join('')}</div>`;
+  if(kt==='aks'){
+    muatAks();const b=AK?.kirim.filter(x=>!x.b).length;
+    $('pita').innerHTML=pitaJudul('Katalog <span>aksesoris</span>',!AK?'':`${AK.item.length} pilihan. ${!AK.kirim.length?'Belum ada tautan':b?`${b} tautan belum dibuka`:'Semua tautan sudah dibuka'}`,AK&&bolehCatat()&&utamaBtn('aksBaru','Buat tautan'))+bagianToko()+pilih;
+    return AK?isiKatalogAks():`<p class="kosong" style="margin-block:28px">${e(GALAT_AKS||'Mengambil daftar aksesoris…')}</p>`;
+  }
+  if(kt==='custom'){
+    const c=TK?.custom,n=c?.filter(x=>x.st==='tampil').length;
+    $('pita').innerHTML=pitaJudul('Katalog <span>custom</span>',!c?'':`${n} contoh tampil di web${c.length-n?`, ${c.length-n} disembunyikan`:''}`,c&&bolehCatat()&&utamaBtn('customBaru','Tambah contoh'))+bagianToko()+pilih;
+    return c?isiKatalogCustom():tungguToko();
+  }
   const a=TK?.produk,n=a&&a.filter(p=>p.st!=='sembunyi').length;
-  $('pita').innerHTML=pitaJudul('Katalog <span>web</span>',!a?'':`${n} produk tampil di web${a.length-n?`, ${a.length-n} disembunyikan`:''}`,a&&bolehCatat()&&utamaBtn('produkBaru','Tambah produk'))+bagianToko();
+  $('pita').innerHTML=pitaJudul('Katalog <span>web</span>',!a?'':`${n} produk tampil di web${a.length-n?`, ${a.length-n} disembunyikan`:''}`,a&&bolehCatat()&&utamaBtn('produkBaru','Tambah produk'))+bagianToko()+pilih;
   if(!a)return tungguToko();
   return `<div class="kolom k-order">${Object.keys(KEL).map(k=>[k,a.filter(p=>p.k===k)]).filter(x=>x[1].length).map(([k,b])=>`<section><div class="kep"><h2>${KEL[k]} (${b.length})</h2></div><ul class="daftar">${b.map(barisProduk).join('')}</ul></section>`).join('')}</div>`;
 },
@@ -836,7 +960,7 @@ function gambar(){
   $('nav').innerHTML=[['hari','Hari ini'],['order','Order'],['stok','Toko'],['konten','Konten'],['rapat','Meeting'],['kalender','Tugas'],...(HUB?[['pin','PIN']]:[])].map(([k,t])=>`<button data-a="tab" data-v="${k}" ${({tugas:'kalender',rekap:'kalender',inquiry:'order',uang:'order',vendor:'order',pesanan:'stok',katalog:'stok',promo:'stok',ongkir:'stok'}[V.tab]||V.tab)===k?'aria-current="page"':''}>${t}</button>`).join('');
   $('siapa').innerHTML=HUB?'':`<button data-a="akun">${e(nm(S.saya))} <small>${e(S.orang[S.saya]?.j)}</small></button>`;
   $('app').innerHTML=LAYAR[V.tab]();
-  ({stok:isiStok,pesanan:isiPesanan,ongkir:isiKota,uang:isiUang})[V.tab]?.();
+  ({stok:isiStok,pesanan:isiPesanan,katalog:()=>{isiCustom();isiAks()},ongkir:isiKota,uang:isiUang})[V.tab]?.();
   if(sel)document.querySelector(sel)?.focus({preventScroll:true});
   setTimeout(()=>document.body.classList.add('sudah'),900);
 }
@@ -1708,8 +1832,14 @@ function gambarDlg(){
   }else if(M.j==='produk'){
     const p=cariProduk(M.k); if(TK&&!p){M=null;return gambarDlg()}
     const atas=d.scrollTop;d.innerHTML=!p?`<div class="dl">${kepalaT('Katalog web')}<p class="kosong">${e(GALAT_TOKO||'Mengambil isi web…')}</p></div>`:M.form?dlgProdukForm(p):dlgProduk(p);d.scrollTop=atas;
+  }else if(M.j==='custom'){
+    const c=cariCustom(M.k); if(!c){M=null;return gambarDlg()}
+    const atas=d.scrollTop;d.innerHTML=M.form?dlgCustomForm(c):dlgCustom(c);d.scrollTop=atas;
+  }else if(M.j==='aks'||M.j==='aksIsi'){
+    if(!(M.j==='aks'?AK?.kirim.some(x=>x.k===M.k):AK&&cariA(M.k))){M=null;return gambarDlg()}
+    const atas=d.scrollTop;d.innerHTML=M.j==='aks'?dlgAks():dlgAksIsi();d.scrollTop=atas;
   }else if(JTOKO.includes(M.j)){
-    const atas=d.scrollTop;d.innerHTML={produkBaru:dlgProdukBaru,voucher:dlgVoucher,massal:dlgMassal,umum:dlgUmum,kota:dlgKota}[M.j]();d.scrollTop=atas;
+    const atas=d.scrollTop;d.innerHTML={produkBaru:dlgProdukBaru,customBaru:dlgCustomBaru,aksBaru:dlgAksBaru,voucher:dlgVoucher,massal:dlgMassal,umum:dlgUmum,kota:dlgKota}[M.j]();d.scrollTop=atas;
   }else if(M.j==='inqBaru'){
     const atas=d.scrollTop;d.innerHTML=dlgInqBaru();d.scrollTop=atas;
   }else if(M.j==='ingat'){
@@ -1769,7 +1899,7 @@ const fokusT=q=>{gambarDlg();$('dlg').querySelector(q)?.focus({preventScroll:tru
 /* Data baru datang dari server: yang sedang mengetik tidak diganggu. */
 function segarkan(){
   const f=document.activeElement,ketik=f&&/^(INPUT|TEXTAREA|SELECT)$/.test(f.tagName);
-  if(!(ketik&&f.closest('main')))gambar();else if(f.matches('.cari')){isiStok();isiPesanan();isiKota();isiUang()}
+  if(!(ketik&&f.closest('main')))gambar();else if(f.matches('.cari')){isiStok();isiPesanan();isiCustom();isiAks();isiKota();isiUang()}
   if(M&&!(ketik&&f.closest('dialog'))&&!['tugas','bahasBaru','nilai'].includes(M.j))gambarDlg();
 }
 function kabar(t,f,lama){
@@ -1996,7 +2126,7 @@ const AKSI={
   formProduk(form){const p=cariProduk(M.k);bukaT('produk',p.id,formT[form](p),{form,rv:p.rv||0});if(!['warna','detail','ukuran'].includes(form))$('dlg').querySelector('.dl input,.dl select').focus({preventScroll:true})},
   batalProduk(){delete TDRAF[kunciT(M)];M={j:'produk',k:M.k};gambarDlg();$('dlg').scrollTop=0},
   ambilProduk(){delete TDRAF[kunciT(M)];M={j:'produk',k:M.k};wToko=0;muatToko();gambarDlg();$('dlg').scrollTop=0},
-  buangDrafT(){const m=M;delete TDRAF[kunciT(m)];m.kotor=false;m.j==='produk'?(M={j:'produk',k:m.k},AKSI.formProduk(m.form)):AKSI[{voucher:m.k?'voucher':'voucherBaru',kota:m.k?'kota':'kotaBaru'}[m.j]||m.j](m.k)},
+  buangDrafT(){const m=M;delete TDRAF[kunciT(m)];m.kotor=false;m.j==='produk'||m.j==='custom'?(M={j:m.j,k:m.k},AKSI[m.j==='produk'?'formProduk':'formCustom'](m.form)):AKSI[{voucher:m.k?'voucher':'voucherBaru',kota:m.k?'kota':'kotaBaru'}[m.j]||m.j](m.k)},
   simpanProduk(){
     const {k,form,d,asli,rv}=M,p=cariProduk(k);let v={},g='';
     const beda=f=>JSON.stringify(d[f])!==JSON.stringify(asli[f]);
@@ -2041,7 +2171,37 @@ const AKSI={
   simpanKota(){const {d,k}=M;if(!k&&!d.kota.trim()){M.galat='Isi dulu kotanya.';return gambarDlg()}
     kirimToko({j:'ongkir',k:k||'',v:{...d,j:digit(d.j),s:digit(d.s),m:digit(d.m),l:digit(d.l)}},'Ongkir tersimpan, web sudah ikut')},
   hapusToko(){if(!M.yakin){M.yakin=1;return fokusT('[data-a=hapusToko]')}
-    const {j,k}=M,b={produk:'produk',voucher:'voucher',kota:'ongkir'}[j];kirimToko({j:'hapus',b,k},`${b==='produk'?cariProduk(k).n:k} dihapus`)},
+    const {j,k}=M,b={produk:'produk',custom:'custom',voucher:'voucher',kota:'ongkir'}[j];kirimToko({j:'hapus',b,k},`${b==='produk'?cariProduk(k).n:b==='custom'?cariCustom(k).n:k} dihapus`)},
+  /* contoh custom dan aksesoris */
+  kt(v){V.kt=v;gambar()},
+  custom(k){simpanDraf();M={j:'custom',k};gambarDlg();$('dlg').scrollTop=0},
+  customBaru(){bukaT('customBaru','',{n:'',wi:'',we:'',kat:'',kb:'',k:''},{u:'c'+skr().toString(36)+acak().slice(0,4)});$('f-cn').focus()},
+  statusCustom(v){const c=cariCustom(M.k);if(c.st===v)return;kirimToko({j:'custom',k:c.id,v:{st:v}},`${c.n} ${v==='tampil'?'sudah tampil di web':'disembunyikan'}`,{j:'custom',k:c.id})},
+  formCustom(form){const c=cariCustom(M.k);bukaT('custom',c.id,form==='foto'?{f:c.f}:{n:c.n,wi:c.wi,we:c.we,kat:c.kat,kb:'',k:''},{form,rv:c.rv||0});if(form==='nama')$('f-cn').focus({preventScroll:true})},
+  batalCustom(){delete TDRAF[kunciT(M)];M={j:'custom',k:M.k};gambarDlg();$('dlg').scrollTop=0},
+  ambilCustom(){delete TDRAF[kunciT(M)];M={j:'custom',k:M.k};wToko=0;muatToko();gambarDlg();$('dlg').scrollTop=0},
+  pilihFotoC(i){i=+i;M.pil=M.pil===i?-1:i;fokusT(`[data-a=pilihFotoC][data-v="${i}"]`)},
+  sampulC(){geserFotoC(0)}, geserC1(){geserFotoC(M.pil-1);$('dlg').querySelector('[data-a=geserC1]')?.focus({preventScroll:true})}, geserC2(){geserFotoC(M.pil+1);$('dlg').querySelector('[data-a=geserC2]')?.focus({preventScroll:true})},
+  buangC(){M.d.f.splice(M.pil,1);M.pil=-1;M.kotor=true;gambarDlg()},
+  balikFotoC(){const c=cariCustom(M.k);M.d.f.push(...bawaanC(c).filter(x=>!M.d.f.includes(x)));M.kotor=true;gambarDlg()},
+  simpanCustom(){
+    const {k,form,d,asli,rv}=M,c=cariCustom(k);let v={};
+    if(form==='foto'){M.galat=JSON.stringify(d.f)===JSON.stringify(asli.f)?'Belum ada yang diubah.':!d.f.length&&c.st==='tampil'?'Sisakan paling tidak satu foto, atau sembunyikan dulu contohnya.':'';v={f:d.f}}
+    else{const x=namaIsiC(d);['n','wi','we','kat'].forEach(f=>{if(x[f]!==c[f])v[f]=x[f]});if(v.kat)v.k=x.k;if(!M.galat&&!Object.keys(v).length)M.galat='Belum ada yang diubah.'}
+    if(M.galat)return gambarDlg();
+    kirimToko({j:'custom',k,rv,v},c.st==='tampil'?'Tersimpan, web sudah ikut':'Tersimpan. Contohnya masih disembunyikan',{j:'custom',k});
+  },
+  simpanCustomBaru(){const {d,u}=M,x=namaIsiC(d);if(M.galat)return gambarDlg();
+    kirimToko({j:'custom',u,v:x},'Contoh ditambahkan. Sekarang fotonya',()=>{const c=TK.custom.find(c=>c.n===x.n&&c.st!=='tampil'&&!c.f.length);return c?{j:'custom',k:c.id,form:'foto',rv:c.rv||0,d:{f:[]},asli:{f:[]}}:null})},
+  semuaA(){V.semuaA=!V.semuaA;gambar()},
+  aksesoris(k){simpanDraf();M={j:'aksIsi',k};gambarDlg();$('dlg').scrollTop=0},
+  tautA(k){simpanDraf();M={j:'aks',k};gambarDlg();$('dlg').scrollTop=0},
+  aksBaru(){bukaT('aksBaru','',{n:'',c:'',s:[]},{u:'a'+skr().toString(36)+acak().slice(0,6)});$('f-an').focus()},
+  pilihA(s){const a=M.d.s;M.d.s=a.includes(s)?a.filter(x=>x!==s):[...a,s];M.kotor=true;const b=$('dlg').querySelector(`[data-a=pilihA][data-v="${CSS.escape(s)}"]`);b.setAttribute('aria-pressed',M.d.s.includes(s));$('t-a').textContent=tombolA()},
+  simpanAks(){const {d,u}=M;M.galat=!d.n.trim()?'Isi dulu nama customernya.':!d.s.length?'Pilih dulu paling tidak satu aksesoris.':'';if(M.galat)return gambarDlg();
+    kirimToko({a:'aksTulis',j:'kirim',u,n:d.n.trim(),c:d.c.trim(),s:d.s},'Tautan dibuat. Tinggal dikirim',r=>({j:'aks',k:r.baru}))},
+  salinA(){tempel(alamatA(AK.kirim.find(x=>x.k===M.k)),'Tautan tersalin')},
+  hapusA(){if(!M.yakin){M.yakin=1;return fokusT('[data-a=hapusA]')}kirimToko({a:'aksTulis',j:'hapus',k:M.k},'Tautan dihapus')},
   hari(v){V.hari=v;gambar()}, tgl(v){V.hari=v;V.bln=v.slice(0,7);gambar()},
   kini(){V.hari=kini();V.bln=V.hari.slice(0,7);gambar()},
   minggu(v){V.hari=+v?plus(V.hari,7*v):kini();V.bln=V.hari.slice(0,7);gambar()},
@@ -2161,7 +2321,7 @@ document.addEventListener('submit',ev=>{
   if(ev.target.id==='f-masuk')masuk($('f-pin').value);
   else if(ev.target.dataset.pin)pasangPin(ev.target.dataset.pin,ev.target.querySelector('input'));
 });
-$('app').addEventListener('input',ev=>{if(ev.target.id==='cari-stok'){V.cari=ev.target.value;isiStok()}if(ev.target.id==='cari-pesanan'){V.cp=ev.target.value;isiPesanan()}if(ev.target.id==='cari-kota'){V.ck=ev.target.value;isiKota()}if(ev.target.id==='cari-uang'){V.cu=ev.target.value;isiUang()}if(ev.target.id==='f-pin'&&ev.target.value.length===6)masuk(ev.target.value)});
+$('app').addEventListener('input',ev=>{if(ev.target.id==='cari-stok'){V.cari=ev.target.value;isiStok()}if(ev.target.id==='cari-pesanan'){V.cp=ev.target.value;isiPesanan()}if(ev.target.id==='cari-kota'){V.ck=ev.target.value;isiKota()}if(ev.target.id==='cari-custom'){V.cc=ev.target.value;isiCustom()}if(ev.target.id==='kel-custom'){V.ckel=ev.target.value;isiCustom()}if(ev.target.id==='cari-aks'){V.ca=ev.target.value;isiAks()}if(ev.target.id==='kat-aks'){V.ka=ev.target.value;isiAks()}if(ev.target.id==='cari-uang'){V.cu=ev.target.value;isiUang()}if(ev.target.id==='f-pin'&&ev.target.value.length===6)masuk(ev.target.value)});
 /* Kabar tutupnya bisa datang terlambat, sesudah jendela berikutnya terbuka. */
 $('dlg').addEventListener('close',()=>{if(M&&!$('dlg').open){simpanCatat();simpanHasil();simpanDraf();M=null}});
 /* Yang sudah ditanya yakin harus ditanya lagi kalau isiannya berubah. */
@@ -2170,6 +2330,7 @@ function gambarDlgKecil(){$('p-yakin')?.remove();$('dlg').querySelector('[data-a
 $('dlg').addEventListener('input',ev=>{
   const i=ev.target;
   if(i.id==='f-cat')M.cat=i.value;
+  else if(i.id==='f-aq'||i.id==='f-ak'){M[i.id==='f-aq'?'q':'qk']=i.value;$('grid-a').innerHTML=gridA()}
   else if(i.dataset.q){M.d.n[i.dataset.q]=i.value;$('t-stok').textContent=tombolStok()}
   else if(i.dataset.dl)M.dl[i.dataset.dl]=i.value;
   else if(i.dataset.z){const [a,n]=slotK(M.pilih);a[n][i.dataset.z]=i.type==='range'?+i.value:i.value;M.kotor=true;if(i.type==='range')lukisPotong()}
@@ -2203,6 +2364,8 @@ $('dlg').addEventListener('change',async ev=>{
     m.kotor=true;if(M===m)gambarDlg();if(gagal)kabar(`${gagal} foto tidak bisa dibaca`)}
   if(i.id==='f-tdj'||i.id==='f-vj'){if(i.id==='f-tdj'&&M.asli.dj!==i.value)M.d.dv='';fokusT('#'+i.id)}
   if(i.dataset.fw&&i.files.length){const n=+i.dataset.fw;pasangFoto([i.files[0]],(m,f)=>{if(m.d.warna[n])m.d.warna[n].f=f})}
+  if(i.id==='f-ckat')fokusT('#f-ckat');
+  if(i.id==='f-cfoto'&&i.files.length)pasangFoto([...i.files].slice(0,CFOTO-M.d.f.length),(m,f)=>m.d.f.push(f),{j:'fotoCustom',k:M.k});
   if(i.id==='f-tdetail'&&i.files.length)pasangFoto([...i.files].slice(0,8-M.d.df.length),(m,f)=>m.d.df.push(f));
   if(i.id==='f-geser'&&i.value){const k=M.k,ke=i.value,o=satu(k);if(ke===o.h)return;
     if(ke<kini()||Math.abs(selisih(ke,o.asal))>60){kabar('Paling jauh 60 hari dari jadwalnya');i.value=o.h;return}

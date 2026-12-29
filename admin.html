@@ -85,17 +85,6 @@
     .cbtn.aktif { border-color: #e0912f; color: #e0912f; }
     .ukbaris { display: flex; gap: 9px; flex-wrap: wrap; align-items: center;
       margin-top: 9px; font-size: 11.5px; }
-    .kigrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(132px, 1fr)); gap: 10px; }
-    .kicard { display: flex; flex-direction: column; text-align: left; padding: 0; overflow: hidden;
-      background: #1a1a15; border: 1px solid #2b2b23; border-radius: 10px; cursor: pointer;
-      color: #ddd; font: inherit; }
-    .kicard:hover { border-color: #e0912f; }
-    .kicard.aktif { border-color: #e0912f; box-shadow: 0 0 0 1px #e0912f inset; }
-    .kiimg { display: block; aspect-ratio: 1/1; background: #0f0f0c; }
-    .kiimg img { width: 100%; height: 100%; object-fit: cover; display: block; }
-    .kikosong { display: grid; place-items: center; height: 100%; color: #55554e; font-size: 11px; }
-    .kinama { display: block; padding: 8px 9px 0; font-size: 12px; font-weight: 700; line-height: 1.3; }
-    .kijml { display: block; padding: 3px 9px 9px; font-size: 10.5px; color: #8a8a80; }
     #kartuModal { position: fixed; inset: 0; background: rgba(0,0,0,0.85); z-index: 210; display: none; overflow: auto; padding: 20px; }
     #kartuModal.show { display: block; }
     .kwrap { max-width: 720px; margin: 0 auto; background: #16160f; border: 1px solid #2b2b23;
@@ -162,46 +151,6 @@
     .onote { margin-top: 5px; font-size: 11px; color: #e0c79a; background: #241a10; border-radius: 6px; padding: 5px 7px; }
     .ofoot { border-top: 1px solid #24241e; padding-top: 8px; font-size: 11px; color: #999; }
 
-    /* ── Katalog grid ── */
-    .wgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 13px; }
-    .wcard { background: #1c1c17; border: 1px solid #2a2a22; border-radius: 11px; overflow: hidden; display: flex; flex-direction: column; transition: .15s; }
-    .wcard:hover { border-color: #e0912f; transform: translateY(-2px); }
-    .wimg { position: relative; aspect-ratio: 1/1; background: #14140f; cursor: pointer; display: flex; align-items: center; justify-content: center; }
-    .wimg img { width: 100%; height: 100%; object-fit: cover; }
-    .wimg span { color: #55554d; font-size: 11px; }
-    .wbody { padding: 9px 10px 10px; display: flex; flex-direction: column; gap: 3px; flex: 1; }
-    .wcat { font-size: 9.5px; color: #86867c; text-transform: uppercase; letter-spacing: .3px; }
-    .wfoot { display: flex; justify-content: space-between; align-items: center; gap: 6px; margin-top: auto; padding-top: 7px; }
-    @media (max-width: 640px) { .wgrid { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 9px; } }
-    /* Galeri katalog — alur 3 langkah */
-    .kstep { border:1px solid #2a2a24; border-radius:10px; padding:13px 15px; margin-bottom:11px; background:#141410; opacity:.5; }
-    .kstep.active { opacity:1; border-color:#e0912f; }
-    .kstep.done { opacity:1; border-color:#2f5c33; }
-    .kshead { display:flex; align-items:center; gap:9px; font-weight:700; color:#f5f4ef; font-size:13.5px; flex-wrap:wrap; }
-    .ksno { width:22px; height:22px; border-radius:50%; background:#2a2a24; color:#bbb; display:flex; align-items:center; justify-content:center; font-size:12px; flex:0 0 22px; }
-    .kstep.active .ksno { background:#e0912f; color:#171712; }
-    .kstep.done .ksno { background:#16a34a; color:#fff; }
-    .kspick { margin-left:auto; display:flex; align-items:center; gap:8px; color:#e0912f; font-weight:700; font-size:12.5px; }
-    .kschips { display:flex; flex-wrap:wrap; gap:7px; margin-top:11px; }
-    .kchip { background:#1e1e18; border:1px solid #3a3a30; color:#ddd; border-radius:20px; padding:8px 14px; font-size:12.5px; cursor:pointer; }
-    .kchip:hover { border-color:#e0912f; color:#e0912f; }
-    .kchip.aktif { background:#e0912f; border-color:#e0912f; color:#171712; font-weight:700; }
-
-    .kdrop { margin-top:11px; border:2px dashed #3a3a30; border-radius:11px; padding:24px 14px; text-align:center; color:#ddd; cursor:pointer; background:#171712; }
-    .kdrop:hover, .kdrop.over { border-color:#e0912f; background:#1d1a14; }
-    .kprev { display:flex; flex-wrap:wrap; gap:9px; margin-top:11px; }
-    .kthumb { position:relative; width:88px; height:88px; border-radius:8px; overflow:hidden; border:1px solid #2a2a24; }
-    .kthumb img { width:100%; height:100%; object-fit:cover; display:block; }
-    .kthumb .cbtn { position:absolute; top:3px; right:3px; padding:1px 6px; font-size:11px; background:rgba(0,0,0,.7); }
-    @media(max-width:640px){ .kspick { margin-left:0; width:100%; } }
-    /* Tata ulang urutan foto katalog */
-    .katcard { cursor:grab; }
-    .katcard.katdrag { opacity:.35; }
-    .katcard.katover { outline:2px dashed #e0912f; outline-offset:2px; }
-    .katno { position:absolute; top:6px; left:6px; background:rgba(0,0,0,.72); color:#fff; font-size:11px;
-      font-weight:800; border-radius:50%; width:22px; height:22px; display:flex; align-items:center;
-      justify-content:center; z-index:2; }
-
     /* ── Katalog aksesoris ── */
     .akgrid { display:grid; grid-template-columns:repeat(auto-fill,minmax(150px,1fr)); gap:11px; }
     .akcard { background:#1c1c17; border:1px solid #2a2a22; border-radius:9px; overflow:hidden; display:flex; flex-direction:column; }
@@ -218,11 +167,6 @@
     .akchip.mat { border-color:#3f5a69; color:#8fb0c1; }
     .akchip.col { border-color:#8a6b2a; color:#d2a247; }
     .akdim { font-size:10px; color:#86867c; margin-top:auto; }
-    .akpick { position:absolute; left:6px; top:6px; width:22px; height:22px; border-radius:5px;
-      border:1.5px solid rgba(255,255,255,.5); background:rgba(0,0,0,.55); display:grid;
-      place-items:center; color:transparent; font-size:14px; font-weight:800; cursor:pointer; z-index:2; }
-    .akcard.dipilih { border-color:#e0912f; box-shadow:0 0 0 2px rgba(224,145,47,.25); }
-    .akcard.dipilih .akpick { background:#e0912f; border-color:#e0912f; color:#141410; }
     .aklb { position:fixed; inset:0; background:rgba(8,8,6,.94); z-index:120; display:none; place-items:center; padding:24px; }
     .aklb.on { display:grid; }
     .aklb img { max-width:min(700px,92vw); max-height:74vh; border-radius:8px; border:1px solid #333; display:block; }
@@ -1563,18 +1507,49 @@
         '<button class="stab" onclick="katTab(2,this)">Custom order</button>' +
       '</div>' +
       '<div id="ktab1"><div id="akBody"><div class="loading">Memuat…</div></div></div>' +
-      '<div id="ktab2" style="display:none">' +
-        '<div class="section-title">Katalog custom order ' +
-          '<span class="po-hint">foto per kategori dan produk, foto baru masuk shared drive <b>REVOLT HUB</b></span></div>' +
-        '<div id="katBody"></div>' +
-        '<div id="katIsi" style="margin-top:22px"></div>' +
-      '</div>';
+      '<div id="ktab2" style="display:none"><div class="loading">Memuat…</div></div>';
   }
   function katTab(n, btn){
     for(var i=1;i<=2;i++) document.getElementById('ktab'+i).style.display=(i===n?'':'none');
     document.querySelectorAll('#page5 > .subtabs .stab').forEach(function(b){ b.classList.remove('active'); });
     btn.classList.add('active');
-    if(n===2) openKatalog();
+    if(n===2 && !window.__CONTOH) loadCustom();
+  }
+
+  /* Contoh custom di web, cuma laporan. Yang mengisi Dimas dan Ucil, di TDL
+     menu Toko bagian Katalog (TdlKatalog.gs). */
+  function loadCustom(){
+    var el=document.getElementById('ktab2'); if(!el) return;
+    window.__CONTOH=null;
+    el.innerHTML='<div class="loading">Memuat contoh custom…</div>';
+    jsonp(WEB_APP_URL+'?page=admin&action=customLaporan&key='+encodeURIComponent(ADMIN_KEY), function(res){
+      if(!res||!res.ok){ el.innerHTML='<div class="error">'+esc((res&&res.error)||'Gagal memuat contoh custom.')+'</div>'; return; }
+      window.__CONTOH=res;
+      var I=res.items||[], kel=res.kelompok||{}, n=I.filter(function(x){ return x.tampil; }).length;
+      el.innerHTML='<div class="section-title">Contoh custom di web <span class="po-hint">'+n+' tampil'+
+          (I.length-n?' · '+(I.length-n)+' disembunyikan':'')+'</span></div>'+
+        '<div class="toolbar"><input id="cuQ" placeholder="Cari nama, warna, kategori…" oninput="saringCustom()">'+
+          '<select id="cuK" onchange="saringCustom()"><option value="">Semua kelompok</option>'+
+          Object.keys(kel).map(function(k){ return '<option value="'+esc(k)+'">'+esc(kel[k])+'</option>'; }).join('')+'</select>'+
+          '<span id="cuMsg" style="color:#888;font-size:11px"></span>'+
+          '<span style="color:#888;font-size:11px">Diisi dari TDL, menu Toko, bagian Katalog</span></div>'+
+        '<div id="cuIsi"></div>';
+      saringCustom();
+    });
+  }
+  function saringCustom(){
+    var I=(window.__CONTOH&&window.__CONTOH.items)||[], kel=(window.__CONTOH&&window.__CONTOH.kelompok)||{};
+    var q=(document.getElementById('cuQ').value||'').toLowerCase().trim(), k=document.getElementById('cuK').value;
+    var L=I.filter(function(x){ return (!k||x.k===k)&&(!q||(x.n+' '+x.w+' '+x.kat).toLowerCase().indexOf(q)>-1); });
+    document.getElementById('cuMsg').textContent=L.length+' dari '+I.length+' contoh';
+    document.getElementById('cuIsi').innerHTML=!L.length?'<div class="loading">Tidak ada yang cocok.</div>':'<div class="akgrid">'+L.map(function(x){
+      return '<div class="akcard"'+(x.tampil?'':' style="opacity:.6"')+'>'+
+        '<div class="akph" style="cursor:default">'+(x.foto?'<img src="'+esc(x.foto)+'" loading="lazy" alt="'+esc(x.n)+'">':'<span class="osub">Belum ada foto</span>')+'</div>'+
+        '<div class="akbody"><div class="aknm">'+esc(x.n)+'</div>'+
+          '<div class="akchips"><span class="akchip">'+esc(kel[x.k]||x.k)+'</span>'+(x.w?'<span class="akchip col">'+esc(x.w)+'</span>':'')+'</div>'+
+          '<div class="akdim">'+(x.tampil?'':'Disembunyikan · ')+x.jml+' foto'+(x.o?' · diubah '+esc(x.o)+(x.waktu?', '+esc(x.waktu):''):'')+'</div>'+
+        '</div></div>';
+    }).join('')+'</div>';
   }
 
   // ── Katalog aksesoris (buckle, ring, hook, keychain) ──
@@ -1623,18 +1598,6 @@
         '<button class="cbtn" onclick="akCsv()">Export CSV</button>'+
         '<button class="cbtn" onclick="loadAksesoris(1)">↻ Muat ulang</button>'+
       '</div>'+
-      '<div id="akBarPilih" style="display:none;background:#1c1c17;border:1px solid #e0912f;'+
-        'border-radius:9px;padding:10px 12px;margin-bottom:12px;display:none">'+
-        '<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">'+
-          '<b id="akPilihJml" style="color:#e0912f;font-size:12px"></b>'+
-          '<input id="akNama" list="akNamaList" placeholder="Nama customer" style="max-width:180px" autocomplete="off">'+
-          '<datalist id="akNamaList">'+namaCustomerOpsi()+'</datalist>'+
-          '<input id="akNote" placeholder="Catatan untuk customer (opsional)" style="max-width:280px">'+
-          '<button class="cbtn" style="border-color:#16a34a;color:#16a34a" onclick="akBuatLink(this)">Buat tautan</button>'+
-          '<button class="cbtn" onclick="akBersihkan()">Batal pilih</button>'+
-        '</div>'+
-        '<div id="akHasil" style="margin-top:9px"></div>'+
-      '</div>'+
       '<div id="akIsi"></div>'+
       '<div id="akKirim" style="margin-top:22px"></div>'+
       '<div class="aklb" id="akLb" onclick="akTutup(event)">'+
@@ -1643,7 +1606,6 @@
       '</div>';
     window.__akMode='grid';
     saringAks();
-    akBarPilih();
     loadKiriman();
   }
   /* Kulit dan hardware tinggal di satu katalog supaya satu tautan ke customer
@@ -1702,9 +1664,8 @@
     }
 
     box.innerHTML='<div class="akgrid">'+list.map(function(x){
-      return '<div class="akcard'+(AKPILIH[x.sku]?' dipilih':'')+'" data-sku="'+esc(x.sku)+'">'+
+      return '<div class="akcard">'+
         '<div class="akph" onclick="akBuka('+akIdx(x)+')">'+
-          '<span class="akpick" onclick="akCentang(event,\''+esc(x.sku)+'\')" title="Pilih untuk dikirim">&#10003;</span>'+
           '<img src="'+esc(x.thumb)+'" loading="lazy" alt="'+esc(x.product)+'">'+
           '<span class="aksku">'+esc(x.sku)+'</span>'+
         '</div>'+
@@ -1719,73 +1680,8 @@
         '</div></div>';
     }).join('')+'</div>';
   }
-  /* Pilihan disimpan per SKU, bukan per posisi di daftar - kalau saringannya
-     berubah, yang sudah dicentang tidak ikut bergeser atau hilang. */
-  var AKPILIH={};
-  function akCentang(e, sku){
-    e.stopPropagation();
-    if(AKPILIH[sku]) delete AKPILIH[sku]; else AKPILIH[sku]=1;
-    var kartu=document.querySelector('.akcard[data-sku="'+sku+'"]');
-    if(kartu) kartu.classList.toggle('dipilih', !!AKPILIH[sku]);
-    akBarPilih();
-  }
-  function akBersihkan(){
-    AKPILIH={};
-    document.querySelectorAll('.akcard.dipilih').forEach(function(k){ k.classList.remove('dipilih'); });
-    akBarPilih();
-  }
-  /* Namanya diambil dari order dan inquiry yang sudah ada supaya tidak
-     diketik ulang - dan tidak salah ketik, karena nama itu yang muncul di
-     halaman yang dibuka customer. Tetap boleh diisi bebas. */
-  function namaCustomerOpsi(){
-    var s={};
-    ((DATA&&DATA.orders)||[]).forEach(function(o){ if(o.customer) s[String(o.customer).trim()]=1; });
-    ((DATA&&DATA.inquiries)||[]).forEach(function(q){ if(q.nama) s[String(q.nama).trim()]=1; });
-    return Object.keys(s).sort().map(function(n){ return '<option value="'+esc(n)+'">'; }).join('');
-  }
-
-  function akBarPilih(){
-    var n=Object.keys(AKPILIH).length;
-    var bar=document.getElementById('akBarPilih'); if(!bar) return;
-    bar.style.display = n ? 'block' : 'none';
-    var t=document.getElementById('akPilihJml'); if(t) t.textContent=n+' item dipilih';
-    if(!n){ var hs=document.getElementById('akHasil'); if(hs) hs.innerHTML=''; }
-  }
-  function akBuatLink(btn){
-    var nama=(document.getElementById('akNama').value||'').trim();
-    var hasil=document.getElementById('akHasil');
-    if(!nama){ hasil.innerHTML='<span style="color:#d97a7a;font-size:11.5px">Nama customer wajib diisi.</span>';
-      document.getElementById('akNama').focus(); return; }
-    var skus=Object.keys(AKPILIH);
-    var t=btn.textContent; btn.disabled=true; btn.textContent='Membuat…';
-    jsonp(WEB_APP_URL+'?page=admin&action=kirimBuat&key='+encodeURIComponent(ADMIN_KEY)+
-          '&nama='+encodeURIComponent(nama)+
-          '&note='+encodeURIComponent((document.getElementById('akNote').value||'').trim())+
-          '&skus='+encodeURIComponent(skus.join(',')),
-      function(res){
-        btn.disabled=false; btn.textContent=t;
-        if(!res||!res.ok){ hasil.innerHTML='<span style="color:#d97a7a;font-size:11.5px">'+esc((res&&res.error)||'Gagal.')+'</span>'; return; }
-        var wa='https://wa.me/?text='+encodeURIComponent('Halo '+nama+', ini pilihan hardware dari Revolt Industry:\n'+res.url);
-        hasil.innerHTML=
-          '<div style="background:#141410;border:1px solid #2a2a22;border-radius:7px;padding:9px 11px">'+
-            '<div style="font-size:11px;color:#888;margin-bottom:5px">Tautan untuk '+esc(nama)+' · '+res.jml+' item</div>'+
-            '<input readonly value="'+esc(res.url)+'" onclick="this.select()" style="width:100%;font-size:11.5px">'+
-            '<div style="display:flex;gap:7px;margin-top:8px;flex-wrap:wrap">'+
-              '<button class="cbtn" onclick="akSalin(this)">Salin tautan</button>'+
-              '<a class="cbtn" style="text-decoration:none" href="'+esc(wa)+'" target="_blank">Kirim via WhatsApp</a>'+
-              '<a class="cbtn" style="text-decoration:none" href="'+esc(res.url)+'" target="_blank">Lihat seperti customer</a>'+
-            '</div></div>';
-        akBersihkan();
-        document.getElementById('akNama').value=''; document.getElementById('akNote').value='';
-        loadKiriman();
-      });
-  }
-  function akSalin(btn){
-    var inp=btn.parentNode.parentNode.querySelector('input');
-    inp.select(); inp.setSelectionRange(0,99999);
-    try{ document.execCommand('copy'); btn.textContent='Tersalin ✓'; }catch(e){ btn.textContent='Salin manual'; }
-    setTimeout(function(){ btn.textContent='Salin tautan'; },1800);
-  }
+  /* Tautan pilihan untuk customer, dibuat dari TDL menu Toko bagian Katalog.
+     Dibuka dari sini tidak dihitung sebagai dibuka customer. */
   function loadKiriman(){
     var el=document.getElementById('akKirim'); if(!el) return;
     jsonp(WEB_APP_URL+'?page=admin&action=kirimList&key='+encodeURIComponent(ADMIN_KEY),
@@ -1793,30 +1689,22 @@
         if(!res||!res.ok){ el.innerHTML=''; return; }
         var L=res.items||[];
         if(!L.length){ el.innerHTML='<div class="section-title">Tautan Terkirim</div>'+
-          '<div class="loading">Belum ada tautan. Centang beberapa item di atas untuk membuatnya.</div>'; return; }
-        el.innerHTML='<div class="section-title">Tautan Terkirim ('+L.length+')</div>'+
+          '<div class="loading">Belum ada tautan. Dibuat dari TDL, menu Toko, bagian Katalog.</div>'; return; }
+        el.innerHTML='<div class="section-title">Tautan Terkirim ('+L.length+') <span class="po-hint">dibuat dari TDL, menu Toko, bagian Katalog</span></div>'+
           '<div class="table-scroll"><table class="rtable"><thead><tr><th>Customer</th><th class="num">Item</th>'+
-          '<th>Dibuat</th><th>Status</th><th>Tautan</th><th>Aksi</th></tr></thead><tbody>'+
+          '<th>Dibuat</th><th>Status</th><th>Tautan</th></tr></thead><tbody>'+
           L.map(function(x){
             var st = x.dibuka
               ? '<span class="badge" style="background:#16a34a">dibuka '+x.dibuka+'×</span>'+
                 (x.akhir?'<div class="osub">'+esc(x.akhir)+'</div>':'')
               : '<span class="badge" style="background:#6b7280">belum dibuka</span>';
             return '<tr><td><b>'+esc(x.nama)+'</b>'+(x.note?'<div class="osub">'+esc(x.note)+'</div>':'')+'</td>'+
-              '<td class="num">'+x.jml+'</td><td>'+esc(x.dibuat)+'</td><td>'+st+'</td>'+
-              '<td><a class="link" href="'+esc(x.url)+'" target="_blank">buka</a></td>'+
-              '<td><button class="cbtn" style="border-color:#8a3b3b;color:#d97a7a" '+
-                'onclick="hapusKirim(\''+esc(x.token)+'\',\''+esc(x.nama)+'\')">✕</button></td></tr>';
+              '<td class="num">'+x.jml+'</td><td>'+esc(x.dibuat)+(x.oleh?'<div class="osub">oleh '+esc(x.oleh)+'</div>':'')+'</td><td>'+st+'</td>'+
+              '<td><a class="link" href="'+esc(x.url)+'&amp;lihat=1" target="_blank">buka</a></td></tr>';
           }).join('')+'</tbody></table></div>';
         labelTables();
       });
   }
-  function hapusKirim(token, nama){
-    if(!confirm('Hapus tautan untuk '+nama+'?\nCustomer yang membukanya akan melihat halaman kosong.')) return;
-    jsonp(WEB_APP_URL+'?page=admin&action=kirimHapus&key='+encodeURIComponent(ADMIN_KEY)+
-          '&token='+encodeURIComponent(token), function(){ loadKiriman(); });
-  }
-
   function akIdx(x){ return AKS.indexOf(x); }
   /* Ukuran perkiraan, diukur dari foto lalu dikalibrasi dengan satu barang asli.
      Ditulis "±" supaya tidak dikira angka spesifikasi pabrik. */
@@ -3401,16 +3289,6 @@
   // ── Copy + JSONP ──
   function copyText(t){ var ta=document.createElement('textarea'); ta.value=t; ta.style.position='fixed'; ta.style.opacity='0'; document.body.appendChild(ta); ta.focus(); ta.select(); try{ document.execCommand('copy'); }catch(e){} document.body.removeChild(ta); }
 
-  // Tiap POST hidden-form dapat iframe sendiri. Kalau berbagi 1 iframe, upload
-  // yang jalan barengan saling membatalkan (dulu: 5 foto → 1 masuk, 4 gagal).
-  function postFrame_(){
-    var nm='pf_'+Date.now()+'_'+Math.floor(Math.random()*99999);
-    var f=document.createElement('iframe');
-    f.name=nm; f.id=nm; f.style.display='none';
-    document.body.appendChild(f);
-    setTimeout(function(){ if(f.parentNode) f.parentNode.removeChild(f); }, 120000);
-    return nm;
-  }
   function copyBtn(b){ copyText(b.getAttribute('data-l')); var old=b.textContent; b.textContent='tersalin ✓'; setTimeout(function(){ b.textContent=old; },1500); }
 
   function jsonp(url, cb){
@@ -3422,447 +3300,6 @@
     s.onerror = function(){ finish(null); };
     s.src = url + '&callback=' + name + '&_=' + Date.now();
     document.body.appendChild(s);
-  }
-
-  // kompres gambar sebelum upload
-  function shrinkImage(file, max, q, cb){
-    var r=new FileReader();
-    r.onload=function(e){
-      var im=new Image();
-      im.onload=function(){
-        var w=im.width, h=im.height;
-        if(w>max||h>max){ if(w>h){ h=Math.round(h*max/w); w=max; } else { w=Math.round(w*max/h); h=max; } }
-        var c=document.createElement('canvas'); c.width=w; c.height=h;
-        c.getContext('2d').drawImage(im,0,0,w,h);
-        cb(c.toDataURL('image/jpeg',q).split(',')[1]);
-      };
-      im.src=e.target.result;
-    };
-    r.readAsDataURL(file);
-  }
-
-  // ── Galeri foto KATALOG — alur 3 langkah (Drive "5. Customize Order Catalogue") ──
-  var KAT={cat:'',prod:'',files:[]};
-  /* Bukan modal lagi, jadi tidak ada yang perlu dibuka atau ditutup -
-     tinggal mengisi panelnya. Dipanggil tiap kali sub-tabnya dibuka supaya
-     folder yang baru dibuat di Drive langsung kelihatan. */
-  function openKatalog(){
-    if(!document.getElementById('katBody')) return;
-    KAT={cat:'',prod:'',files:[]};
-    renderKat();
-    muatKategori();
-    muatIsiKatalog();
-  }
-
-  /* Ringkasan seluruh katalog, selalu tampil di bawah.
-
-     Sebelumnya panel ini cuma bertanya - pilih kategori, pilih produk -
-     tanpa pernah menunjukkan apa yang sudah ada. Untuk mengelola katalog,
-     yang pertama dibutuhkan justru gambaran isinya: kategori apa saja,
-     masing-masing berapa produk. Datanya dari catalogPublic, sumber yang
-     sama dengan yang dibaca halaman Custom Order di website, jadi yang
-     terlihat di sini persis yang dilihat customer. */
-  function muatIsiKatalog(){
-    var el=document.getElementById('katIsi'); if(!el) return;
-    el.innerHTML='<div class="section-title">Isi katalog sekarang</div>'+
-                 '<div class="loading">Memuat isi katalog\u2026</div>';
-    jsonp(WEB_APP_URL+'?page=admin&action=catalogPublic&_='+Date.now(), function(res){
-      if(!res || !res.ok){ el.innerHTML='<div class="error">Gagal memuat isi katalog.</div>'; return; }
-      window.__KATISI = res.cats || [];
-      renderIsiKatalog();
-    });
-  }
-
-  function renderIsiKatalog(){
-    var el=document.getElementById('katIsi'); if(!el) return;
-    var c=window.__KATISI||[];
-    var totalProduk=c.reduce(function(s,x){ return s+(x.products||0); },0);
-    el.innerHTML='<div class="section-title">Isi katalog sekarang '+
-        '<span class="po-hint">'+c.length+' kategori \u00b7 '+totalProduk+' produk \u00b7 '+
-        'klik kategori untuk mengelolanya di atas</span></div>'+
-      (c.length
-        ? '<div class="kigrid">'+c.map(function(x){
-            return '<button class="kicard'+(KAT.cat===x.name?' aktif':'')+'" '+
-              'onclick="katDariRingkasan('+jsq(x.name)+')" title="Kelola '+esc(x.name)+'">'+
-              '<span class="kiimg">'+(x.cover
-                 ? '<img src="'+esc(x.cover)+'" loading="lazy" alt="">'
-                 : '<span class="kikosong">tanpa foto</span>')+'</span>'+
-              '<span class="kinama">'+esc(x.name)+'</span>'+
-              '<span class="kijml">'+(x.products||0)+' produk</span>'+
-            '</button>';
-          }).join('')+'</div>'
-        : '<div class="loading">Belum ada kategori berisi produk.</div>');
-  }
-
-  /* Dipilih dari ringkasan: langkah 1 dan 2 diatur ulang supaya alurnya
-     mulai bersih di kategori itu, lalu digulir ke atas - kalau tidak,
-     layarnya tidak berubah dan kliknya terasa tidak melakukan apa-apa. */
-  function katDariRingkasan(nama){
-    KAT.prod='';
-    katPilihKategori(nama);
-    renderIsiKatalog();
-    var p=document.getElementById('ktab2');
-    if(p && p.scrollIntoView) p.scrollIntoView({ behavior:'smooth', block:'start' });
-  }
-  function muatKategori(pilih){
-    jsonp(WEB_APP_URL+'?page=admin&action=katalogCats&key='+encodeURIComponent(ADMIN_KEY)+'&_='+Date.now(),
-      function(res){
-        window.__KATCATS=(res&&res.ok)?(res.cats||[]):[];
-        if(pilih) katPilihKategori(pilih); else renderKat();
-      });
-  }
-
-  function renderKat(){
-    var cats=window.__KATCATS||null, prods=window.__KATPRODS||null;
-    var b=document.getElementById('katBody');
-
-    // LANGKAH 1 — kategori
-    var s1='<div class="kstep'+(KAT.cat?' done':' active')+'">'+
-      '<div class="kshead"><span class="ksno">1</span> Pilih kategori'+
-        (KAT.cat?'<span class="kspick">'+esc(KAT.cat)+' <button class="cbtn" onclick="katUbahKategori()">ubah</button>'+
-          ((prods && !prods.length) ? '<button class="cbtn" style="border-color:#8a3b3b;color:#d97a7a" title="Hapus kategori kosong ini" onclick="katHapusKategori()">✕ hapus kategori</button>' : '')+
-        '</span>':'')+
-      '</div>'+
-      (KAT.cat?'':'<div class="kschips">'+
-        (cats===null?'<span style="color:#888;font-size:12px">Memuat kategori…</span>'
-          :(cats.length?cats.map(function(c){ return '<button class="kchip" onclick="katPilihKategori('+jsq(c)+')">'+esc(c)+'</button>'; }).join('')
-            :'<span style="color:#888;font-size:12px">Tidak ada kategori di Drive.</span>'))+
-      '</div>'+
-      '<div style="display:flex;gap:7px;margin-top:10px;flex-wrap:wrap">'+
-        '<input id="katNewCat" placeholder="atau ketik kategori baru… (mis. Pet Accessories)" style="flex:1;min-width:220px" onkeydown="if(event.key===\'Enter\')katKategoriBaru()">'+
-        '<button class="cbtn" style="border-color:#16a34a;color:#16a34a" onclick="katKategoriBaru()">＋ Buat Kategori</button>'+
-        '<button class="cbtn" title="Ambil ulang daftar kategori dari Drive" onclick="muatKategori()">↻</button>'+
-      '</div>')+
-    '</div>';
-
-    // LANGKAH 2 — produk
-    var s2='<div class="kstep'+(!KAT.cat?'':(KAT.prod?' done':' active'))+'">'+
-      '<div class="kshead"><span class="ksno">2</span> Pilih produk'+
-        (KAT.prod?'<span class="kspick">'+esc(KAT.prod)+
-          ' <button class="cbtn" onclick="katUbahProduk()">ubah</button>'+
-          ' <button class="cbtn" style="border-color:#3b82f6;color:#7cb3ff" '+
-            'title="Pindahkan produk ini beserta seluruh fotonya ke kategori lain" '+
-            'onclick="bukaPindahProduk()">\u21c4 Pindah kategori</button></span>':'')+
-      '</div>';
-    if(KAT.cat && !KAT.prod){
-      s2+='<div class="kschips">'+
-        (prods===null?'<span style="color:#888;font-size:12px">Memuat produk…</span>'
-          :(prods.length?prods.map(function(p){ return '<button class="kchip" onclick="katPilihProduk('+jsq(p.name)+')">'+esc(p.name)+'</button>'; }).join('')
-            :'<span style="color:#888;font-size:12px">Belum ada produk di kategori ini — ketik nama baru di bawah.</span>'))+
-        '</div>'+
-        '<div style="display:flex;gap:7px;margin-top:10px;flex-wrap:wrap">'+
-          '<input id="katNewProd" placeholder="atau ketik nama produk baru…" style="flex:1;min-width:200px">'+
-          '<button class="cbtn" style="border-color:#16a34a;color:#16a34a" onclick="katProdukBaru()">＋ Buat</button>'+
-        '</div>';
-    }
-    s2+='</div>';
-
-    // LANGKAH 3 — foto
-    var s3='<div class="kstep'+(KAT.prod?' active':'')+'">'+
-      '<div class="kshead"><span class="ksno">3</span> Tambahkan foto</div>';
-    if(KAT.prod){
-      s3+='<div class="kdrop" id="katDrop" onclick="document.getElementById(\'katInput\').click()">'+
-            '<div style="font-size:26px">📷</div>'+
-            '<div style="font-weight:700;margin-top:5px">Tarik foto ke sini, atau klik untuk memilih</div>'+
-            '<div style="font-size:11px;color:#888;margin-top:3px">Bisa banyak foto sekaligus · otomatis dikecilkan</div>'+
-          '</div>'+
-          '<div id="katPreview" class="kprev"></div>'+
-          '<div style="display:flex;gap:9px;align-items:center;margin-top:11px;flex-wrap:wrap">'+
-            '<button class="inv-dl" id="katUpBtn" onclick="katKirim(this)" disabled>Upload foto</button>'+
-            '<span id="katMsg" style="color:#e0912f;font-size:12px"></span>'+
-          '</div>';
-    } else {
-      s3+='<div style="color:#888;font-size:12px;margin-top:8px">Selesaikan langkah 1 dan 2 dulu.</div>';
-    }
-    s3+='</div>';
-
-    /* Daftarnya dulu baru muncul setelah produk dipilih, jadi begitu masuk
-       kategori layarnya terlihat kosong dan foto yang sudah ada seperti
-       tidak ada sama sekali. Sekarang isi seluruh kategori langsung tampil,
-       lalu menyempit ke satu produk begitu produknya dipilih. */
-    var listFoto=KAT.cat
-      ? '<div class="section-title" style="margin-top:18px">Foto di '+esc(KAT.cat)+
-          (KAT.prod ? ' › '+esc(KAT.prod)
-                    : ' <span class="po-hint">semua produk di kategori ini</span>')+
-        '</div><div id="katList"><div class="loading">Memuat…</div></div>'
-      : '';
-    b.innerHTML=s1+s2+s3+listFoto;
-
-    if(KAT.prod){
-      var dz=document.getElementById('katDrop');
-      dz.addEventListener('dragover', function(e){ e.preventDefault(); dz.classList.add('over'); });
-      dz.addEventListener('dragleave', function(){ dz.classList.remove('over'); });
-      dz.addEventListener('drop', function(e){ e.preventDefault(); dz.classList.remove('over');
-        katTambahFile(Array.prototype.slice.call((e.dataTransfer||{}).files||[])); });
-      renderKatPreview();
-    }
-    if(KAT.cat) loadKatFoto();
-    if(window.__KATISI) renderIsiKatalog();   // sorotan kategori ikut pindah
-  }
-  function jsq(s){ return "'"+String(s==null?'':s).replace(/\\/g,'\\\\').replace(/'/g,"\\'").replace(/</g,'\\x3c')+"'"; }
-
-  function katPilihKategori(c){
-    KAT.cat=c; KAT.prod=''; KAT.files=[]; window.__KATPRODS=null; renderKat();
-    jsonp(WEB_APP_URL+'?page=admin&action=katalogProducts&cat='+encodeURIComponent(c)+'&key='+encodeURIComponent(ADMIN_KEY)+'&_='+Date.now(),
-      function(res){ window.__KATPRODS=(res&&res.ok)?(res.items||[]):[]; renderKat(); });
-  }
-  function katUbahKategori(){ KAT.cat=''; KAT.prod=''; KAT.files=[]; window.__KATPRODS=null; renderKat(); }
-  function katHapusKategori(){
-    var c=KAT.cat; if(!c) return;
-    if(!confirm('Hapus kategori "'+c+'"?\n(Hanya bisa kalau belum ada produk di dalamnya.)')) return;
-    jsonp(WEB_APP_URL+'?page=admin&action=katalogDelCat&cat='+encodeURIComponent(c)+'&key='+encodeURIComponent(ADMIN_KEY)+'&_='+Date.now(),
-      function(res){
-        if(!res||!res.ok){ alert((res&&res.error)||'Gagal hapus kategori.'); return; }
-        KAT={cat:'',prod:'',files:[]}; window.__KATPRODS=null; muatKategori();
-      });
-  }
-  function katKategoriBaru(){
-    var e=document.getElementById('katNewCat');
-    var nm=(e.value||'').trim();
-    if(!nm){ e.focus(); return; }
-    var cats=window.__KATCATS||[];
-    var sama=cats.filter(function(c){ return c.toLowerCase()===nm.toLowerCase(); })[0];
-    if(sama){ katPilihKategori(sama); return; }
-    e.disabled=true;
-    jsonp(WEB_APP_URL+'?page=admin&action=katalogNewCat&cat='+encodeURIComponent(nm)+'&key='+encodeURIComponent(ADMIN_KEY)+'&_='+Date.now(),
-      function(res){
-        e.disabled=false;
-        if(!res||!res.ok){ alert((res&&res.error)||'Gagal buat kategori.'); return; }
-        muatKategori(res.name);   // ambil ulang lalu langsung masuk ke kategori itu
-      });
-  }
-  function katPilihProduk(p){ KAT.prod=p; KAT.files=[]; renderKat(); }
-  function katUbahProduk(){ KAT.prod=''; KAT.files=[]; renderKat(); }
-  function katProdukBaru(){
-    var e=document.getElementById('katNewProd');
-    var nm=(e.value||'').trim();
-    if(!nm){ e.focus(); return; }
-    katPilihProduk(nm);
-  }
-
-  function katTambahFile(files){
-    files.filter(function(f){ return /^image\//.test(f.type); }).forEach(function(f){
-      shrinkImage(f, 2000, 0.9, function(b64){ KAT.files.push({name:f.name, b64:b64}); renderKatPreview(); });
-    });
-  }
-  function katUpload(input){ katTambahFile(Array.prototype.slice.call(input.files||[])); input.value=''; }
-  function katHapusPreview(i){ KAT.files.splice(i,1); renderKatPreview(); }
-  function renderKatPreview(){
-    var p=document.getElementById('katPreview'); if(!p) return;
-    p.innerHTML=KAT.files.map(function(f,i){
-      return '<div class="kthumb"><img src="data:image/jpeg;base64,'+f.b64+'">'+
-        '<button class="cbtn" onclick="katHapusPreview('+i+')">✕</button></div>';
-    }).join('');
-    var btn=document.getElementById('katUpBtn');
-    if(btn){ btn.disabled=!KAT.files.length; btn.textContent=KAT.files.length?('Upload '+KAT.files.length+' foto'):'Upload foto'; }
-  }
-
-  function katKirim(btn){
-    if(!KAT.files.length) return;
-    var msg=document.getElementById('katMsg');
-    var cat=KAT.cat, prod=KAT.prod, antre=KAT.files.slice();
-    var total=antre.length, i=0, gagal=0, pesanGagal='';
-    btn.disabled=true;
-    // Satu per satu — upload barengan bikin Apps Script tolak sebagian.
-    (function next(){
-      if(i>=total){
-        msg.textContent = gagal
-          ? ('Selesai — '+(total-gagal)+' berhasil, '+gagal+' gagal'+(pesanGagal?' ('+pesanGagal+')':''))
-          : ('✓ '+total+' foto masuk '+cat+' › '+prod+' — sudah tayang di website');
-        if(window.__KATPRODS && !window.__KATPRODS.some(function(x){ return x.name===prod; }))
-          window.__KATPRODS.push({name:prod, ids:[]});
-        KAT.files=[]; renderKatPreview(); loadKatFoto();
-        return;
-      }
-      var f=antre[i];
-      msg.textContent='Mengunggah '+(i+1)+'/'+total+'…';
-      postKat(cat, prod, f.name, f.b64, function(res){
-        if(!(res&&res.ok)){ gagal++; if(res&&res.error&&!pesanGagal) pesanGagal=res.error; }
-        i++; next();
-      });
-    })();
-  }
-
-  function loadKatFoto(){
-    var el=document.getElementById('katList'); if(!el) return;
-    jsonp(WEB_APP_URL+'?page=admin&action=katalogList&cat='+encodeURIComponent(KAT.cat)+'&product='+encodeURIComponent(KAT.prod)+'&key='+encodeURIComponent(ADMIN_KEY)+'&_='+Date.now(),
-      function(res){
-        if(!res||!res.ok){ el.innerHTML='<div class="error">'+esc((res&&res.error)||'Gagal.')+'</div>'; return; }
-        var it=res.items||[];
-        if(!it.length){
-          el.innerHTML='<div class="loading">Belum ada foto di '+(KAT.prod?'produk ini.':'kategori ini.')+'</div>';
-          return;
-        }
-        /* Urutan cuma bermakna di dalam satu produk. Waktu melihat seluruh
-           kategori, foto dari beberapa produk bercampur dan menggesernya tidak
-           mengubah apa pun di website - jadi tombolnya tidak ditawarkan sampai
-           produknya dipilih. */
-        var perProduk = !!KAT.prod;
-        el.innerHTML=(perProduk
-            ? '<div style="font-size:11px;color:#888;margin-bottom:8px">Urutan di bawah = urutan tampil di website. '+
-              'Seret kartunya untuk menata ulang, atau pakai tombol ◀ ▶ di HP.</div>'
-            : '<div style="font-size:11px;color:#888;margin-bottom:8px">'+it.length+' foto di kategori ini'+
-              (it.length>=80 ? ' (ditampilkan maksimal 80)' : '')+
-              '. Pilih produk di langkah 2 untuk menata urutan atau menambah foto.</div>')+
-          '<div class="wgrid" id="katGrid">'+it.map(function(f,n){
-          return '<div class="wcard katcard"'+(perProduk?' draggable="true"':'')+' data-id="'+f.id+'">'+
-            '<div class="wimg" style="position:relative"><img src="'+esc(f.thumb)+'" loading="lazy">'+
-              (perProduk ? '<span class="katno">'+(n+1)+'</span>' : '')+'</div>'+
-            '<div class="wbody">'+
-            (perProduk ? '' : '<div class="wcat" style="color:#e0912f">'+esc(f.product||'')+'</div>')+
-            '<div class="wcat" style="word-break:break-all">'+esc(f.name)+'</div>'+
-            '<div class="wfoot" style="gap:4px;flex-wrap:wrap">'+
-              (perProduk
-                ? '<button class="cbtn" title="Geser ke kiri" onclick="katGeser(this,-1)">◀</button>'+
-                  '<button class="cbtn" title="Geser ke kanan" onclick="katGeser(this,1)">▶</button>'
-                : '')+
-              '<a class="link" href="'+esc(f.url)+'" target="_blank">drive</a>'+
-              '<button class="cbtn" style="border-color:#8a3b3b;color:#d97a7a" title="Hapus foto (masuk Trash Drive)" onclick="hapusKat(\''+f.id+'\',this)">✕</button>'+
-            '</div></div></div>';
-        }).join('')+'</div>';
-        if(perProduk) pasangDrag();
-      });
-  }
-
-  /* ── Pindah produk ke kategori lain ──
-     Salah menaruh produk itu wajar - "Key Case" masuk Accessories atau
-     Wallet tergantung siapa yang mengunggah. Sebelum ini satu-satunya cara
-     membetulkan adalah membuka Drive dan menyeret foldernya sendiri.
-
-     Yang berpindah folder produknya, jadi id fotonya tidak berubah: urutan
-     yang sudah ditata dan tautan yang sudah tersebar tetap hidup. */
-  function bukaPindahProduk(){
-    var el=document.getElementById('katPindah');
-    if(!el){
-      el=document.createElement('div'); el.id='katPindah';
-      var s2=document.querySelectorAll('#katBody .kstep')[1];
-      if(!s2) return;
-      s2.appendChild(el);
-    }
-    var lain=(window.__KATCATS||[]).filter(function(c){ return c!==KAT.cat; });
-    el.innerHTML='<div class="kpindah">'+
-      '<div style="font-size:12.5px;margin-bottom:7px">Pindahkan <b>'+esc(KAT.prod)+'</b> '+
-        'dari <b>'+esc(KAT.cat)+'</b> ke:</div>'+
-      '<div style="display:flex;gap:7px;flex-wrap:wrap;align-items:center">'+
-        '<select id="katKeCat" style="min-width:190px">'+
-          lain.map(function(c){ return '<option>'+esc(c)+'</option>'; }).join('')+
-        '</select>'+
-        '<button class="cbtn" style="border-color:#16a34a;color:#16a34a" '+
-          'onclick="jalankanPindah(this)">Pindahkan</button>'+
-        '<button class="cbtn" onclick="tutupPindah()">Batal</button>'+
-        '<span id="katPindahMsg" style="font-size:11.5px"></span>'+
-      '</div>'+
-      '<div class="osub" style="margin-top:7px">Semua fotonya ikut pindah. '+
-        'Urutan foto tidak berubah, dan tautan yang sudah dipakai tetap hidup.</div>'+
-    '</div>';
-  }
-  function tutupPindah(){
-    var el=document.getElementById('katPindah');
-    if(el && el.parentNode) el.parentNode.removeChild(el);
-  }
-
-  function jalankanPindah(btn){
-    var ke=(document.getElementById('katKeCat')||{}).value||'';
-    var msg=document.getElementById('katPindahMsg');
-    if(!ke){ msg.innerHTML='<span style="color:#d97a7a">Pilih kategori tujuannya dulu.</span>'; return; }
-    var dari=KAT.cat, prod=KAT.prod;
-    var t=btn.textContent; btn.disabled=true; btn.textContent='Memindahkan\u2026';
-    jsonp(WEB_APP_URL+'?page=admin&action=katalogPindah&key='+encodeURIComponent(ADMIN_KEY)+
-          '&cat='+encodeURIComponent(dari)+'&product='+encodeURIComponent(prod)+
-          '&ke='+encodeURIComponent(ke)+'&_='+Date.now(),
-      function(res){
-        btn.disabled=false; btn.textContent=t;
-        if(!res||!res.ok){
-          msg.innerHTML='<span style="color:#d97a7a">'+esc((res&&res.error)||'Gagal.')+'</span>';
-          return;
-        }
-        tutupPindah();
-        /* Dibuka di kategori tujuan, bukan kembali ke asalnya - di sana
-           produknya sudah tidak ada, dan layar kosong terbaca seperti
-           produknya hilang. */
-        KAT.prod='';
-        katPilihKategori(ke);
-        muatIsiKatalog();
-        setTimeout(function(){ katPilihProduk(prod); }, 1200);
-      });
-  }
-
-  // ── Tata ulang urutan foto ──
-  function pasangDrag(){
-    var grid=document.getElementById('katGrid'); if(!grid) return;
-    var seret=null;
-    grid.querySelectorAll('.katcard').forEach(function(c){
-      c.addEventListener('dragstart', function(e){
-        seret=c; c.classList.add('katdrag');
-        try{ e.dataTransfer.effectAllowed='move'; e.dataTransfer.setData('text/plain',''); }catch(err){}
-      });
-      c.addEventListener('dragend', function(){
-        c.classList.remove('katdrag');
-        grid.querySelectorAll('.katover').forEach(function(x){ x.classList.remove('katover'); });
-        if(seret){ seret=null; nomorUlang(); simpanUrutan(); }
-      });
-      c.addEventListener('dragover', function(e){
-        if(!seret || seret===c) return;
-        e.preventDefault();
-        c.classList.add('katover');
-        var r=c.getBoundingClientRect();
-        var kanan=(e.clientX-r.left) > r.width/2;
-        grid.insertBefore(seret, kanan ? c.nextSibling : c);
-      });
-      c.addEventListener('dragleave', function(){ c.classList.remove('katover'); });
-      c.addEventListener('drop', function(e){ e.preventDefault(); c.classList.remove('katover'); });
-    });
-  }
-  function katGeser(btn, arah){
-    var c=btn.closest('.katcard'), grid=document.getElementById('katGrid');
-    if(!c||!grid) return;
-    if(arah<0 && c.previousElementSibling) grid.insertBefore(c, c.previousElementSibling);
-    else if(arah>0 && c.nextElementSibling) grid.insertBefore(c.nextElementSibling, c);
-    else return;
-    nomorUlang(); simpanUrutan();
-  }
-  function nomorUlang(){
-    var grid=document.getElementById('katGrid'); if(!grid) return;
-    grid.querySelectorAll('.katcard .katno').forEach(function(n,i){ n.textContent=i+1; });
-  }
-  var KAT_SIMPAN=null;
-  function simpanUrutan(){
-    clearTimeout(KAT_SIMPAN);
-    KAT_SIMPAN=setTimeout(function(){
-      var grid=document.getElementById('katGrid'); if(!grid) return;
-      var ids=[].map.call(grid.querySelectorAll('.katcard'), function(c){ return c.getAttribute('data-id'); });
-      var m=document.getElementById('katMsg'); if(m) m.textContent='Menyimpan urutan…';
-      jsonp(WEB_APP_URL+'?page=admin&action=katalogOrder&cat='+encodeURIComponent(KAT.cat)+
-            '&product='+encodeURIComponent(KAT.prod)+'&ids='+encodeURIComponent(ids.join(','))+
-            '&key='+encodeURIComponent(ADMIN_KEY)+'&_='+Date.now(),
-        function(res){
-          if(m) m.textContent=(res&&res.ok) ? '✓ Urutan tersimpan — website ikut berubah' : ('Gagal simpan urutan: '+((res&&res.error)||'?'));
-        });
-    }, 500);
-  }
-  function hapusKat(id, btn){
-    if(!confirm('Hapus foto ini dari katalog?\n(Masuk Trash Drive, masih bisa dipulihkan.)')) return;
-    btn.disabled=true; btn.textContent='…';
-    jsonp(WEB_APP_URL+'?page=admin&action=katalogDel&id='+encodeURIComponent(id)+'&key='+encodeURIComponent(ADMIN_KEY)+'&_='+Date.now(),
-      function(res){
-        if(res&&res.ok){ var c=btn.closest('.wcard'); if(c) c.remove();
-          var m=document.getElementById('katMsg'); if(m) m.textContent='Foto dihapus.'; }
-        else { btn.disabled=false; btn.textContent='✕'; alert((res&&res.error)||'Gagal hapus.'); }
-      });
-  }
-  function postKat(cat, product, filename, b64, done){
-    var token='t'+Date.now()+Math.floor(Math.random()*9999);
-    var frameName=postFrame_();
-    var form=document.createElement('form'); form.method='POST'; form.action=WEB_APP_URL; form.target=frameName;
-    function add(n,v){ var i=document.createElement('input'); i.type='hidden'; i.name=n; i.value=v; form.appendChild(i); }
-    add('action','katalogPhoto'); add('key',ADMIN_KEY); add('cat',cat); add('product',product); add('filename',filename);
-    add('mime','image/jpeg'); add('data',b64); add('token',token);
-    document.body.appendChild(form); form.submit();
-    setTimeout(function(){ if(form.parentNode) document.body.removeChild(form); }, 1200);
-    var tries=0;
-    (function poll(){ tries++; if(tries>25){ done({ok:false}); return; }
-      jsonp(WEB_APP_URL+'?page=admin&action=pollResult&token='+token+'&key='+encodeURIComponent(ADMIN_KEY)+'&_='+Date.now(),
-        function(res){ if(res && !res.pending) done(res); else setTimeout(poll,1500); }); })();
   }
 
   // ── Riwayat / Timeline order (dari Trello card actions) ──
@@ -4103,6 +3540,5 @@
   </div>
 </div>
 
-<input type="file" id="katInput" accept="image/*" multiple style="display:none" onchange="katUpload(this)">
 </body>
 </html>

@@ -5,6 +5,19 @@
    gambar yang dikirim pembeli sempat disunting. */
 'use strict';
 const API_TOKO = 'https://script.google.com/macros/s/AKfycbytT2sBQnWArb78bUDAGW1yHn1iW5yXGlTw_nZ6fSt6ak54OUOIUcJ2ZgoR6n4z3KKP/exec';
+/* Foto contoh custom. Kolom keenam di CUSTOM berisi jumlah foto detail bawaan, atau daftar
+   foto kalau sudah diatur di TDL: 's:016' foto pertama bawaan (kecilnya custom/016, besarnya
+   detail/016-1), 's:016-2' bawaan ke-2, 'd:<id>' di Drive. Yang pertama jadi sampul. */
+const CONTOH = {
+  daftar(c) { const s = 's:' + String(c[0]).padStart(3, '0'); return Array.isArray(c[5]) ? c[5] : Array.from({ length: c[5] || 1 }, (_, i) => s + (i ? '-' + (i + 1) : '')); },
+  alamat: (f, w = 1000) => f.startsWith('d:') ? 'https://drive.google.com/thumbnail?id=' + encodeURIComponent(f.slice(2)) + '&sz=w' + w : `aset/${f.includes('-') ? 'detail' : 'custom'}/${f.slice(2)}.webp`,
+  besar: f => /^s:[0-9]+$/.test(f) ? `aset/detail/${f.slice(2)}-1.webp` : CONTOH.alamat(f, 1600),
+  /* b = baris yang baru atau berubah, x = nomor yang disembunyikan. Yang baru paling depan. */
+  gabung(bawaan, u) {
+    const b = u?.b || [], x = new Set(u?.x || []), ganti = new Map(b.map(c => [c[0], c])), ada = new Set(bawaan.map(c => c[0]));
+    return [...b.filter(c => !ada.has(c[0])), ...bawaan.filter(c => !x.has(c[0])).map(c => ganti.get(c[0]) || c)];
+  }
+};
 const SLIP = (() => {
   const L = 1080, T = 64, FOTO = 148, KERTAS = '#F4F6F5', ASAP = '#D2D4D3', MERAH = '#CA1D27';
   const BULAN = { id: ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'], en: ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'] };
@@ -24,7 +37,7 @@ const SLIP = (() => {
     const ind = p.bhs === 'id', t = (en, id) => ind ? id : en, rp = n => (ind ? 'Rp ' : 'IDR ') + n.toLocaleString(ind ? 'id-ID' : 'en-US');
     const contoh = p.contoh.map(n => (custom || []).find(c => c[0] === n) || [n, '', 'Custom', '', '']);
     const [logo, simbol, ...ft] = await Promise.all([muat('aset/logo.png'), muat('aset/simbol.png'), ...p.baris.map(b => muat(foto(b.f))),
-      ...contoh.map(c => muat('aset/custom/' + String(c[0]).padStart(3, '0') + '.webp')), ...['300', '500', '600'].map(w => document.fonts.load(w + ' 30px Switzer'))]);
+      ...contoh.map(c => { const f = CONTOH.daftar(c)[0]; return muat(f.startsWith('d:') ? foto(f) : CONTOH.alamat(f)); }), ...['300', '500', '600'].map(w => document.fonts.load(w + ' 30px Switzer'))]);
     const kv = document.createElement('canvas'), c = kv.getContext('2d'), h = (w, u) => { c.font = `${w} ${u}px Switzer, Arial, sans-serif`; };
     const xT = T + FOTO + 30;
     h(600, 34);

@@ -65,6 +65,7 @@ var ONGKIR_BAWAAN=[
 ["Ubud",27000,"REG","3-5",0,0,0,""],
 ["Yogyakarta",16000,"REG","1-2",26000,45000,65000,"1"]
 ];
+// Contoh custom bawaan. Yang ditambah, diubah, atau disembunyikan di TDL menyusul dari hub (CONTOH di slip.js).
 // [nomor foto, kelompok, nama, warna Inggris, warna Indonesia, jumlah foto di aset/detail]
 var CUSTOM=[
 [16,"tas","Backpack","Brown × tan","Cokelat × tan",5],

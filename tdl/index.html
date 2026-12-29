@@ -236,6 +236,20 @@ dialog::backdrop{background:#000a}
 .ukr .cip button{min-height:48px;padding:0 12px}
 .foto .rona{font-weight:500;gap:8px;cursor:default}
 .dl .foto .rona input{position:static;opacity:1;width:48px;min-height:44px;height:44px;padding:4px;cursor:pointer}
+.galk{display:grid;grid-template-columns:repeat(auto-fill,minmax(100px,1fr));gap:18px 12px}
+.galk button{display:block;width:100%;text-align:start;border-radius:10px}
+.galk img,.galk .mini{display:block;width:100%;height:auto;aspect-ratio:1;object-fit:cover;border-radius:10px;background:var(--garis)}
+.galk b,.ubin b{display:block;font-weight:600;font-size:15px;line-height:1.3;margin-top:6px;overflow-wrap:anywhere}
+.galk span{display:block;font-size:14px;line-height:1.35;color:var(--redup)}
+.ubin b{font-size:13px}
+.ubin button span:not(.mini){font-weight:500;color:var(--redup)}
+.ubin button[aria-pressed=true] img,.ubin button[aria-pressed=true] .mini{outline:3px solid var(--merah);outline-offset:-3px}
+.ubin.tiga a,.ubin.tiga img{display:block}
+.tumpuk{display:grid;gap:36px;padding-top:14px}
+.dua-c{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:10px;max-width:640px}
+.besar-a{width:100%;border-radius:12px;background:var(--garis)}
+.lekat{position:sticky;bottom:0;margin:0 -20px -26px;padding:12px 20px 18px;background:var(--naik);border-top:1px solid var(--garis);display:grid;gap:10px}
+@media(min-width:900px){.galk{grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}}
 .contoh-u{background:#000;color:#fff;text-align:center;padding:11px 14px;border-radius:10px;font-size:15px;overflow-wrap:anywhere}
 @media(max-width:480px){.bagian.lima{justify-content:space-between;gap:4px 6px;font-size:14.5px}}
 @media(max-width:350px){.bagian.lima{font-size:13px}}

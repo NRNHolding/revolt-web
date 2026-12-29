@@ -26,8 +26,8 @@ a{color:inherit;text-underline-offset:4px}
   <img id="gambar" alt="" hidden>
   <div class="bawah"><a id="simpan" hidden></a><a id="web" href="./"></a></div>
 </main>
-<script src="katalog.js"></script>
-<script src="slip.js"></script>
+<script src="katalog.js?v=2"></script>
+<script src="slip.js?v=2"></script>
 <script>
 'use strict';
 (async () => {
@@ -39,7 +39,7 @@ a{color:inherit;text-underline-offset:4px}
   if (!r?.ok) { $('kabar').textContent = r?.sebab ? t('We could not find that order number.', 'Nomor pesanan itu tidak ada di catatan kami.') : t('The order did not load. Refresh the page.', 'Pesanannya belum bisa dimuat. Muat ulang halamannya.'); return; }
   const p = r.pesanan; ind = p.bhs === 'id'; document.documentElement.lang = p.bhs; document.title = p.no + ', Revolt Industry';
   try {
-    const u = URL.createObjectURL(await SLIP.gambar(p, CUSTOM));
+    const u = URL.createObjectURL(await SLIP.gambar(p, CONTOH.gabung(CUSTOM, { b: r.custom })));
     $('gambar').src = u; $('gambar').alt = t('Order ', 'Pesanan ') + p.no; $('gambar').hidden = false; $('kabar').hidden = true;
     $('simpan').href = u; $('simpan').download = p.no + '.png'; $('simpan').textContent = t('Save image', 'Simpan gambar'); $('simpan').hidden = false; $('web').textContent = t('Open the catalogue', 'Buka katalog');
   } catch { $('kabar').textContent = t('The image could not be drawn. Refresh the page.', 'Gambarnya belum bisa dibuat. Muat ulang halamannya.'); }
