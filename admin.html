@@ -76,11 +76,6 @@
 
     .kpindah { background: #171712; border: 1px solid #33332a; border-radius: 8px;
       padding: 10px 12px; margin-top: 10px; }
-    .mpgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
-      gap: 9px; margin-top: 12px; }
-    .mpmap { display: flex; flex-direction: column; gap: 3px; font-size: 11.5px; color: #b6b6ab; }
-    .mpmap select { width: 100%; }
-    .mphit { margin: 11px 0 7px; font-size: 12.5px; color: #ddd; }
     .jbtkat { display: flex; flex-wrap: wrap; gap: 5px 14px; margin-top: 6px; font-size: 11.5px; }
     .cbtn.aktif { border-color: #e0912f; color: #e0912f; }
     .ukbaris { display: flex; gap: 9px; flex-wrap: wrap; align-items: center;
@@ -215,7 +210,6 @@
     .rk-bulan { font-size: 15px; font-weight: 700; min-width: 165px; }
     .rk-tab td { vertical-align: middle; }
     .rk-ket { min-width: 220px; white-space: pre-line; overflow-wrap: anywhere; }
-    /* ── Chip pengisi draft ── */
     /* ── Checklist order ── */
     .ck-baris { display: flex; align-items: center; gap: 9px; padding: 5px 0; border-top: 1px solid #22221b; }
     .ck-baris:first-child { border-top: none; }
@@ -223,24 +217,6 @@
     .ck-nama { font-size: 12px; color: #d6d6c9; flex: 1; min-width: 0; }
     .ck-baris.sudah .ck-nama { color: #74b98e; }
     .ck-waktu { font-size: 10.5px; color: #8a8a80; white-space: nowrap; }
-    .chip { background: #23231c; border: 1px solid #35352c; color: #d6d6c9; border-radius: 14px;
-      padding: 3px 10px; font-size: 11.5px; cursor: pointer; font-family: inherit; }
-    .chip:hover { border-color: #e0912f; color: #e0912f; }
-    .chip-kosong { font-size: 11.5px; color: #8a8a80; }
-    .mc-warna { display: flex; gap: 4px; flex-wrap: wrap; align-items: center; margin-left: 6px; }
-    .mc-warna .chip { font-size: 10.5px; padding: 1px 7px; background: #1a1a14; }
-    .mc-kecil { background: #1c1c17; border: 1px solid #2e2e26; color: #c9c9bd; border-radius: 6px;
-      padding: 2px 6px; font-size: 10.5px; font-family: inherit; width: 120px; }
-    .mc-chip { display: flex; align-items: center; gap: 4px; background: #23231c; border: 1px solid #35352c;
-      border-radius: 14px; padding: 3px 9px; font-size: 11.5px; color: #d6d6c9; flex-wrap: wrap; }
-    .chip-x { background: none; border: none; color: #8a8a80; cursor: pointer; font-size: 11px; padding: 0 0 0 5px; }
-    .chip-x:hover { color: #d97a7a; }
-    .mc-bagian { border: 1px solid #26261f; border-radius: 10px; padding: 10px 12px; margin-bottom: 9px; }
-    .mc-judul { font-size: 12px; font-weight: 700; color: #cfcfc4; margin-bottom: 2px; }
-    .mc-cara { font-size: 10.5px; color: #8a8a80; margin-bottom: 7px; }
-    .mc-isi { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
-    .mc-tambah { background: #1c1c17; border: 1px solid #33332a; color: #ececec; border-radius: 6px;
-      padding: 4px 8px; font-size: 11.5px; font-family: inherit; min-width: 190px; }
     .rk-usul { color: #8a8a80; font-style: italic; }
     .rk-geser { color: #e0912f; font-weight: 700; }
     .rk-simpan { font-size: 10.5px; color: #16a34a; }
@@ -658,10 +634,8 @@
           '<button class="stab" onclick="admTab(4,this)">Cadangan</button>' +
           '<button class="stab" onclick="admTab(5,this)">Discord</button>' +
           '<button class="stab" onclick="admTab(7,this)">Update Vendor</button>' +
-          '<button class="stab" onclick="admTab(8,this)">Master Chip</button>' +
         '</div>' +
         '<div id="adm7" style="display:none"><div id="rkBody"><div class="loading">Memuat…</div></div></div>' +
-        '<div id="adm8" style="display:none"><div id="mcBody"><div class="loading">Memuat…</div></div></div>' +
         '<div id="adm1">' + buildLaporan(d) + '</div>' +
         '<div id="adm2" style="display:none">' + buildCustomerDB(d) + '</div>' +
         /* Diskon dan cadangan pindah ke sini dari tab Website. Dua-duanya
@@ -676,10 +650,8 @@
           '<span style="color:#888;font-size:11px">Potongan harga yang diberikan ke customer — masuk hitungan marketing expense</span>' +
         '</div><div id="dkBody"></div></div>' +
         '<div id="adm4" style="display:none"><div id="cdBody"><div class="loading">Memuat…</div></div></div>' +
-        /* Discord pindah ke sini dari tab Website. Isinya webhook, token bot,
-           dan kejadian mana yang dikirim - setelan sekali pasang, bukan
-           pekerjaan harian, dan sama sekali bukan urusan toko online:
-           channelnya untuk custom order bareng Radja. */
+        /* Discord untuk custom order bareng Radja. Di sini cuma laporannya,
+           yang mengatur TDL, menu Setelan (TdlSetelan.gs). */
         '<div id="adm5" style="display:none"><div id="dcBody"><div class="loading">Memuat…</div></div></div>' +
       '</div>' +
       '<div id="page3" style="display:none">' + buildInquiry(d) + '</div>' +
@@ -699,7 +671,7 @@
 
   // Sub-tab Administrasi
   function admTab(n, btn){
-    for(var i=1;i<=8;i++){ var el=document.getElementById('adm'+i); if(el) el.style.display=(i===n?'':'none'); }
+    for(var i=1;i<=7;i++){ var el=document.getElementById('adm'+i); if(el) el.style.display=(i===n?'':'none'); }
     document.querySelectorAll('#page2 > .subtabs .stab').forEach(function(b){ b.classList.remove('active'); });
     btn.classList.add('active');
     if(n===1){ renderEval(); filterReport(); }
@@ -707,7 +679,6 @@
     if(n===4) loadCadangan();
     if(n===5) loadDiscord();
     if(n===7) bukaRekap();
-    if(n===8) bukaMaster();
   }
 
   /* ── Checklist order ──
@@ -761,165 +732,6 @@
           var n = b.querySelector('.ck-nama');
           if (n) n.textContent = 'Kirim preview ulang (revisi ke-' + res.revisi + ')';
         }
-      });
-  }
-
-  /* ── Chip pengisi draft ──
-
-     Brief diketik ulang tiap order padahal pilihannya itu-itu saja. Pilihannya
-     sekarang disimpan sebagai chip, dan yang mengisi tinggal mengklik.
-
-     Chip tidak ditempel di posisi kursor, melainkan ke BAGIAN yang benar:
-     material masuk ke daftar bernomor di bawah MAIN MATERIAL, aksesoris jadi
-     butir minus di bawah ACCESORIES, finishing mengisi baris "* Finishing :".
-     Brief yang dibaca Radja urutannya tetap, walau chipnya diklik acak. */
-  var CHIP = { bagian: [], isi: {}, muat: false };
-
-  function muatChip(lanjut){
-    if (CHIP.bagian.length) { if (lanjut) lanjut(); return; }
-    if (CHIP.muat) return;
-    CHIP.muat = true;
-    jsonp(WEB_APP_URL+'?page=admin&action=chipList&key='+encodeURIComponent(ADMIN_KEY)+'&_='+Date.now(),
-      function(res){
-        CHIP.muat = false;
-        if (res && res.ok) { CHIP.bagian = res.bagian || []; CHIP.isi = res.isi || {}; }
-        if (lanjut) lanjut();
-      });
-  }
-
-  /* ── Master Chip: tempat mengisi pilihannya ── */
-  function bukaMaster(){
-    var el = document.getElementById('mcBody'); if (!el) return;
-    if (!CHIP.bagian.length) { el.innerHTML = '<div class="loading">Memuat…</div>'; muatChip(gambarMaster); return; }
-    gambarMaster();
-  }
-
-  function mcSubChip_(bagian, i, medan, isi, judul){
-    return '<span class="mc-warna"><span class="label" style="font-size:9.5px;color:#6f6f66">'+esc(judul)+'</span>'+
-      (isi||[]).map(function(o, j){
-        return '<span class="chip">'+esc(o)+
-          '<button class="chip-x" data-k="'+esc(bagian)+'" data-i="'+i+'" data-j="'+j+'" data-m="'+medan+'" '+
-          'onclick="mcOpsiHapus(this)" title="Hapus">×</button></span>';
-      }).join('')+
-      '<input class="mc-kecil" data-k="'+esc(bagian)+'" data-i="'+i+'" data-m="'+medan+'" '+
-        'placeholder="+ '+esc(judul.toLowerCase())+'" onkeydown="mcOpsiEnter(event,this)"></span>';
-  }
-
-  function gambarMaster(){
-    var el = document.getElementById('mcBody'); if (!el) return;
-    var cara = { ganti: 'mengisi baris itu', nomor: 'jadi butir bernomor', titik: 'jadi butir bertanda minus' };
-    var tambah = { warna: ' · tiap pilihan bisa diberi daftar warna',
-                   aksesoris: ' · tiap pilihan bisa diberi bahan dan warna; jumlahnya ditanya waktu dipakai',
-                   benang: ' · tiap merek diberi ukuran dan kode warnanya sendiri; sekali pilih mengisi tiga baris benang' };
-    el.innerHTML =
-      '<div class="section-title">Master chip pengisi brief</div>'+
-      '<div class="osub" style="margin:-4px 0 12px">Isi pilihan yang sering dipakai. Munculnya di TDL waktu '+
-        'brief inquiry diisi, dan langsung masuk ke bagian yang benar.</div>'+
-      CHIP.bagian.map(function(b){
-        var isi = CHIP.isi[b.k] || [];
-        return '<div class="mc-bagian">'+
-          '<div class="mc-judul">'+esc(b.j)+' <span class="chip-kosong">· '+isi.length+' chip</span>'+
-            (b.k === 'aksesoris'
-              ? ' <button class="cbtn" style="margin-left:6px" onclick="mcImpor(this)" '+
-                'title="Ambil nama, bahan, dan warnanya dari katalog aksesoris di tab Katalog">↓ Impor dari katalog</button>'
-              : '')+'</div>'+
-          '<div class="mc-cara">Masuk ke "'+esc(b.baris)+'", '+esc(cara[b.cara]||'')+esc(tambah[b.tambahan]||'')+'</div>'+
-          '<div class="mc-isi" id="mc_'+esc(b.k)+'">'+
-            isi.map(function(x, i){
-              return '<span class="mc-chip">'+esc(x.v)+
-                '<button class="chip-x" data-k="'+esc(b.k)+'" data-i="'+i+'" onclick="mcHapus(this)" title="Hapus">×</button>'+
-                (b.tambahan === 'warna' ? mcSubChip_(b.k, i, 'opsi', x.opsi, 'Warna') : '')+
-                (b.tambahan === 'aksesoris'
-                  ? mcSubChip_(b.k, i, 'bahan', x.bahan, 'Bahan') + mcSubChip_(b.k, i, 'opsi', x.opsi, 'Warna')
-                  : '')+
-                (b.tambahan === 'benang'
-                  ? mcSubChip_(b.k, i, 'bahan', x.bahan, 'Ukuran') + mcSubChip_(b.k, i, 'opsi', x.opsi, 'Kode / warna')
-                  : '')+
-              '</span>';
-            }).join('')+
-            '<input class="mc-tambah" data-k="'+esc(b.k)+'" placeholder="tambah pilihan, lalu Enter" '+
-              'onkeydown="mcEnter(event,this)">'+
-            '<span class="chip-kosong" id="mcMsg_'+esc(b.k)+'"></span>'+
-          '</div>'+
-        '</div>';
-      }).join('');
-  }
-
-  function mcSalin_(x){ return { v: x.v, opsi: (x.opsi||[]).slice(), bahan: (x.bahan||[]).slice() }; }
-
-  function mcEnter(ev, el){
-    if (ev.key !== 'Enter') return;
-    ev.preventDefault();
-    var k = el.getAttribute('data-k'), v = el.value.trim();
-    if (!v) return;
-    var isi = (CHIP.isi[k] || []).map(mcSalin_);
-    if (isi.some(function(x){ return x.v === v; })) { el.value = ''; return; }
-    isi.push({ v: v, opsi: [], bahan: [] }); el.value = '';
-    mcSimpan(k, isi);
-  }
-  function mcHapus(b){
-    var k = b.getAttribute('data-k'), i = Number(b.getAttribute('data-i'));
-    var isi = (CHIP.isi[k] || []).map(mcSalin_);
-    isi.splice(i, 1);
-    mcSimpan(k, isi);
-  }
-  function mcOpsiEnter(ev, el){
-    if (ev.key !== 'Enter') return;
-    ev.preventDefault();
-    var k = el.getAttribute('data-k'), i = Number(el.getAttribute('data-i')), m = el.getAttribute('data-m');
-    var v = el.value.trim();
-    if (!v) return;
-    var isi = (CHIP.isi[k] || []).map(mcSalin_);
-    if (!isi[i]) return;
-    isi[i][m] = (isi[i][m] || []).concat([v]);
-    el.value = '';
-    mcSimpan(k, isi);
-  }
-  function mcOpsiHapus(b){
-    var k = b.getAttribute('data-k'), i = Number(b.getAttribute('data-i'));
-    var j = Number(b.getAttribute('data-j')), m = b.getAttribute('data-m');
-    var isi = (CHIP.isi[k] || []).map(mcSalin_);
-    if (!isi[i]) return;
-    isi[i][m].splice(j, 1);
-    mcSimpan(k, isi);
-  }
-
-  /* Isinya sudah ada di katalog aksesoris - tinggal diambil. Chip yang sudah
-     ada tidak ditimpa: bahan dan warnanya digabung. */
-  function mcImpor(b){
-    if (!confirm('Ambil nama, bahan, dan warna aksesoris dari katalog?' + String.fromCharCode(10,10) +
-                 'Chip yang sudah ada tidak dihapus — bahan dan warnanya ditambahkan.')) return;
-    var t = b.textContent; b.disabled = true; b.textContent = 'Mengambil…';
-    jsonp(WEB_APP_URL+'?page=admin&action=chipImpor&key='+encodeURIComponent(ADMIN_KEY)+'&_='+Date.now(),
-      function(res){
-        b.disabled = false; b.textContent = t;
-        if (!res || !res.ok) { alert((res && res.error) || 'Gagal mengambil katalog.'); return; }
-        CHIP.isi.aksesoris = res.nilai || [];
-        gambarMaster();
-        var p = document.getElementById('mcMsg_aksesoris');
-        if (p) {
-          p.textContent = res.baru + ' chip baru, ' + res.gabung + ' dilengkapi';
-          p.style.color = '#16a34a';
-          setTimeout(function(){ p.textContent = ''; }, 2600);
-        }
-      });
-  }
-
-  function mcSimpan(k, isi){
-    var pesan = document.getElementById('mcMsg_'+k);
-    if (pesan) { pesan.textContent = 'menyimpan…'; pesan.style.color = '#8a8a80'; }
-    jsonp(WEB_APP_URL+'?page=admin&action=chipSimpan&bagian='+encodeURIComponent(k)+
-          '&nilai='+encodeURIComponent(JSON.stringify(isi))+
-          '&key='+encodeURIComponent(ADMIN_KEY)+'&_='+Date.now(),
-      function(res){
-        if (!res || !res.ok) {
-          if (pesan) { pesan.textContent = (res && res.error) || 'gagal'; pesan.style.color = '#d97a7a'; }
-          return;
-        }
-        CHIP.isi[k] = res.nilai || isi;
-        gambarMaster();
-        var p = document.getElementById('mcMsg_'+k);
-        if (p) { p.textContent = 'tersimpan ✓'; p.style.color = '#16a34a'; setTimeout(function(){ p.textContent=''; }, 1400); }
       });
   }
 
@@ -1773,7 +1585,7 @@
           '<div class="osub">Seluruh sheet disalin apa adanya ke satu berkas JSON di Drive, tiap hari sekitar jam 2 pagi. '+
           (d.jml||0)+' berkas tersimpan, '+d.simpan+' terbaru dipertahankan.</div>'+
           '<div class="osub">Yang diselamatkan tidak ada di Trello: Inquiry, arsip order terkirim, bukti transfer, catatan diskon, dan log order dihapus.</div>'+
-          (d.trigger?'':'<div class="onote" style="color:#d97a7a">Trigger harian belum terpasang — tekan tombol di bawah sekali untuk memasangnya.</div>')+
+          (d.trigger?'':'<div class="onote" style="color:#d97a7a">Cadangan harian belum jalan. Nyalakan dari TDL, menu Setelan.</div>')+
           (function(){
             // Cadangan yang tidak pernah dibuka bukan cadangan. Isi berkas terbaru
             // dibaca ulang di server, hasilnya ditampilkan di sini.
@@ -1788,28 +1600,14 @@
           })()+
         '</div></div>'+
         '<div style="display:flex;gap:7px;flex-wrap:wrap;align-items:center;margin-bottom:11px">'+
-          '<button class="cbtn" style="border-color:#16a34a;color:#16a34a" onclick="cadanganSekarang(this)">Cadangkan sekarang</button>'+
           '<a class="cbtn" style="text-decoration:none" href="'+esc(d.folder)+'" target="_blank">Buka folder Drive</a>'+
           '<button class="cbtn" onclick="loadCadangan()">↻ Muat ulang</button>'+
-          '<span id="cdMsg" style="color:#888;font-size:11px"></span>'+
+          '<span style="color:#888;font-size:11px">Cadangan baru dibuat dari TDL, menu Setelan</span>'+
         '</div>'+
         baris+
       '</div>';
     labelTables();
   }
-  function cadanganSekarang(btn){
-    var m=document.getElementById('cdMsg');
-    var t=btn.textContent; btn.disabled=true; btn.textContent='Menyalin…';
-    m.textContent='';
-    jsonp(WEB_APP_URL+'?page=admin&action=cadanganBuat&key='+encodeURIComponent(ADMIN_KEY),
-      function(res){
-        btn.disabled=false; btn.textContent=t;
-        if(!res||!res.ok){ m.textContent=(res&&res.error)||'Gagal.'; return; }
-        m.textContent='Tersimpan: '+res.jmlSheet+' sheet, '+res.jmlBaris+' baris.';
-        setTimeout(loadCadangan, 600);
-      });
-  }
-
   // ── Diskon ke customer (calon marketing expense) ──
   function loadDiskon(){
     var el=document.getElementById('dkBody'); if(!el) return;
@@ -1856,31 +1654,24 @@
     labelTables();
   }
 
-  // ── Discord: satu webhook untuk semua pemberitahuan ──
+  // ── Discord: cuma laporan. Yang mengatur Timo dan Ucil, di TDL menu Setelan ──
   function loadDiscord(){
     var el=document.getElementById('dcBody'); if(!el) return;
-    el.innerHTML='<div class="loading">Memuat pengaturan…</div>';
-    jsonp(WEB_APP_URL+'?page=admin&action=discordCfg&key='+encodeURIComponent(ADMIN_KEY),
-      function(res){
-        if(!res||!res.ok){ el.innerHTML='<div class="error">'+esc((res&&res.error)||'Gagal.')+'</div>'; return; }
-        renderDiscord(res);
-        muatBot();
-        muatJembatan();
-      });
+    el.innerHTML='<div id="dcBot"></div><div id="dcTrello"></div>';
+    muatBot();
+    muatJembatan();
   }
 
   // ── Bot: channel per customer (yang dipakai untuk kerja bareng Radja) ──
   function muatBot(){
-    var el=document.getElementById('dcBot');
-    if(!el){ var b=document.createElement('div'); b.id='dcBot';
-      var host=document.getElementById('dcBody'); host.insertBefore(b, host.firstChild); el=b; }
+    var el=document.getElementById('dcBot'); if(!el) return;
     el.innerHTML='<div class="loading">Mengecek bot…</div>';
     jsonp(WEB_APP_URL+'?page=admin&action=discordBot&key='+encodeURIComponent(ADMIN_KEY),
       function(b){
         if(!b||!b.ok){ el.innerHTML='<div class="error">'+esc((b&&b.error)||'Gagal.')+'</div>'; return; }
         renderBot(b);
         // kategori yang dibutuhkan jembatan ikut dilaporkan di kartunya sendiri
-        JBT.kategori = b.jembatan || [];
+        JBT.kategori = b.jembatan || []; JBT.cek = b.cek || null;
         if(document.getElementById('dcTrello')) renderJembatan();
       });
   }
@@ -1934,7 +1725,7 @@
       return '<div style="font-size:12px;margin:3px 0;color:'+(k.ada?'#9fe3bb':'#d97a7a')+'">'+
         (k.ada?'✓':'✕')+' '+esc(k.nama)+
         '<span style="color:#777"> — '+
-        (k.peran==='pricing'?'channel baru masuk sini':'tujuan setelah harga deal')+'</span></div>';
+        (k.peran==='pricing'?'channel baru masuk sini':'sesudah harganya masuk')+'</span></div>';
     }).join('');
 
     el.innerHTML=
@@ -1953,12 +1744,8 @@
       '</div>';
   }
   /* ── Jembatan Trello -> Discord ──
-
-     Bagian ini mengubah struktur server Discord orang lain: membuat channel,
-     memindahkannya antar kategori. Jadi tombol pertamanya "Lihat dulu", bukan
-     "Jalankan" - hasilnya bisa dibaca utuh sebelum ada satu pun yang tersentuh.
-     Tombol jalankan baru muncul setelah pratinjaunya dilihat. */
-  var JBT = { hasil: null, sudahLihat: false, kategori: [] };
+     Jalan sendiri tiap 15 menit (sinkronBerkunci_). Di sini cuma keadaannya. */
+  var JBT = { kategori: [], cek: null };
 
   /* Enam kategori yang dibutuhkan jembatan, dicek satu per satu. Kalau ada yang
      hilang, lebih baik ketahuan di sini daripada nanti waktu ada order yang mau
@@ -1974,27 +1761,21 @@
       '<div class="jbtkat">'+k.map(function(x){
         return '<span style="color:'+(x.ada?'#9fe3bb':'#d97a7a')+'">'+(x.ada?'✓':'✕')+' '+
           esc(x.nama || x.awalan)+'</span>';
-      }).join('')+'</div>';
+      }).join('')+'</div>'+
+      ((JBT.cek||{}).penuh||[]).map(function(p){
+        return '<div class="onote" style="color:#d97a7a;margin-top:6px"><b>'+esc(p.n)+'</b>: '+esc(p.x)+'</div>'; }).join('');
   }
 
   function muatJembatan(){
-    var el=document.getElementById('dcTrello');
-    if(!el){
-      el=document.createElement('div'); el.id='dcTrello';
-      var host=document.getElementById('dcBody');
-      var bot=document.getElementById('dcBot');
-      if(bot && bot.nextSibling) host.insertBefore(el, bot.nextSibling); else host.appendChild(el);
-    }
     renderJembatan();
     jsonp(WEB_APP_URL+'?page=admin&action=dcTrelloTrigger&key='+encodeURIComponent(ADMIN_KEY)+
           '&_='+Date.now(),
-      function(res){ JBT.trigger = !!(res && res.aktif); JBT.terakhir = res && res.terakhir;
+      function(res){ JBT.trigger = !!(res && res.aktif); JBT.terakhir = res && res.akhir;
         JBT.ingat = !!(res && (res.trigger || []).indexOf('pengingatDeadline') > -1); renderJembatan(); });
     jsonp(WEB_APP_URL+'?page=admin&action=dcRoles&key='+encodeURIComponent(ADMIN_KEY)+
           '&_='+Date.now(),
       function(res){
         if(res && res.ok){ JBT.roles=res.roles||[]; JBT.anggota=res.anggota||[];
-          JBT.anggotaCatatan=res.anggotaCatatan||'';
           JBT.rDesain=res.desainer||''; JBT.rTim=res.tim||''; JBT.rPricer=res.pricer||'';
           JBT.rProdC=res.prodCustom||''; JBT.rProdM=res.prodMass||''; }
         renderJembatan();
@@ -2002,92 +1783,42 @@
   }
 
   var JBT_PETA = [
-    ['Design Preview Done, ON REVIEW CUSTOMER, On Review', 'WAITING FOR APPROVAL'],
-    ['TIMO, Design Request, On Going Design, REQ DEADLINE,\nDeadLine Final, Ready To Brief, Process to Production,\nProduction Done (QC), Hold', 'CUSTOM ORDER / WHOLE SALE ON GOING'],
-    ['Shipped, Packing and Shipping, Done <bulan>', 'CUSTOM ORDER / WHOLE SALE DONE'],
-    ['Administration - Cancel', 'CANCEL'],
-    ['TEMPLATE', '(dilewati)']
+    ['TIMO, REQ DEADLINE, Design Request, On Going Design,\nDesign Preview Done, DeadLine Final, Ready To Brief,\nProcess to Production, ON REVIEW CUSTOMER, Production Done (QC)', 'CUSTOM ORDER / WHOLE SALE ON GOING'],
+    ['Shipped', 'CUSTOM ORDER / WHOLE SALE DONE'],
+    ['Kartu berlabel PRICING', 'PRICING WITH RADJA LEATHER'],
+    ['Hold, Cancel, arsip Done, TEMPLATE', '(tidak diikuti, channelnya tetap)']
   ];
 
-  /* Role dipilih dari daftar, bukan diketik id-nya. Id role itu 19 angka yang
-     tidak bisa dinilai benar-salahnya dengan mata, dan kalau keliru gejalanya
-     cuma "mention tidak muncul" - tanpa keterangan apa pun. */
-  /* Yang dipanggil boleh role atau orang. Orang disimpan sebagai "u:<id>" -
-     server membedakan tulisannya, jadi pilihan dari kelompok mana harus ikut
-     tersimpan, bukan cuma id-nya. */
   function jbtRole(){
     var r = JBT.roles, a = JBT.anggota || [];
     if(!r) return '';
-    if(!r.length && !a.length) return '<div class="ofoot" style="margin-top:9px;color:#d97a7a">'+
-      'Tidak ada role yang bisa dipakai. Buat dulu di Server Settings → Roles.</div>';
-    function opsi(pilih){
-      var s='<option value="">— tanpa mention —</option>';
-      if(r.length) s+='<optgroup label="Role">'+r.map(function(x){
-        return '<option value="'+esc(x.id)+'"'+(String(pilih)===String(x.id)?' selected':'')+'>'+
-          esc(x.nama)+'</option>'; }).join('')+'</optgroup>';
-      if(a.length) s+='<optgroup label="Orang">'+a.map(function(x){
-        var v='u:'+x.id;
-        return '<option value="'+esc(v)+'"'+(String(pilih)===v?' selected':'')+'>'+
-          esc(x.nama)+(x.user && x.user!==x.nama?' ('+esc(x.user)+')':'')+'</option>'; }).join('')+'</optgroup>';
-      return s;
+    function nama(v){
+      if(!v) return '<span style="color:#8a8a80">Tidak ada</span>';
+      var x = r.filter(function(y){ return String(y.id)===String(v); })[0] || a.filter(function(y){ return 'u:'+y.id===String(v); })[0];
+      return x ? esc(x.nama) : '<span style="color:#d97a7a">Sudah dihapus di Discord</span>';
     }
-    return '<div class="ofoot" style="margin-top:11px">Siapa yang dipanggil</div>'+
-      '<div class="mpgrid" style="margin-top:6px">'+
-        '<label class="mpmap"><span>→ Pricing → pricer</span>'+
-          '<select id="jbtRPricer" onchange="jbtSimpanRole()">'+opsi(JBT.rPricer)+'</select></label>'+
-        '<label class="mpmap"><span>Design Request · revisi · desain baru → desainer</span>'+
-          '<select id="jbtRDesain" onchange="jbtSimpanRole()">'+opsi(JBT.rDesain)+'</select></label>'+
-        '<label class="mpmap"><span>Design Preview Done · pricing ulang → admin Revolt</span>'+
-          '<select id="jbtRTim" onchange="jbtSimpanRole()">'+opsi(JBT.rTim)+'</select></label>'+
-        '<label class="mpmap"><span>Ready To Brief (custom) → minta jadwal</span>'+
-          '<select id="jbtRProdC" onchange="jbtSimpanRole()">'+opsi(JBT.rProdC)+'</select></label>'+
-        '<label class="mpmap"><span>Ready To Brief (wholesale) → minta jadwal</span>'+
-          '<select id="jbtRProdM" onchange="jbtSimpanRole()">'+opsi(JBT.rProdM)+'</select></label>'+
-      '</div>'+
-      (JBT.anggotaCatatan?'<div class="ofoot" style="margin-top:5px;color:#b5762e">'+esc(JBT.anggotaCatatan)+'</div>':'')+
-      '<div id="jbtRoleMsg" style="font-size:11.5px;margin-top:5px"></div>';
-  }
-
-  function jbtSimpanRole(){
-    var d=(document.getElementById('jbtRDesain')||{}).value||'';
-    var t=(document.getElementById('jbtRTim')||{}).value||'';
-    var p=(document.getElementById('jbtRPricer')||{}).value||'';
-    var pc=(document.getElementById('jbtRProdC')||{}).value||'';
-    var pm=(document.getElementById('jbtRProdM')||{}).value||'';
-    var m=document.getElementById('jbtRoleMsg');
-    if(m) m.innerHTML='<span style="color:#8a8a80">menyimpan…</span>';
-    jsonp(WEB_APP_URL+'?page=admin&action=dcRoleSave&desainer='+encodeURIComponent(d)+
-          '&tim='+encodeURIComponent(t)+'&pricer='+encodeURIComponent(p)+
-          '&prodCustom='+encodeURIComponent(pc)+'&prodMass='+encodeURIComponent(pm)+
-          '&key='+encodeURIComponent(ADMIN_KEY)+'&_='+Date.now(),
-      function(res){
-        if(!res || !res.ok){ if(m) m.innerHTML='<span style="color:#d97a7a">Gagal simpan.</span>'; return; }
-        JBT.rDesain=res.desainer||''; JBT.rTim=res.tim||''; JBT.rPricer=res.pricer||'';
-        JBT.rProdC=res.prodCustom||''; JBT.rProdM=res.prodMass||'';
-        if(m) m.innerHTML='<span style="color:#16a34a">✓ tersimpan</span>';
-      });
+    return '<table class="mini" style="margin-top:11px"><thead><tr><th>Kapan</th><th style="width:44%">Yang dipanggil</th></tr></thead><tbody>'+
+      [['Minta harga', JBT.rPricer], ['Minta desain', JBT.rDesain], ['Cek preview dan harga ulang', JBT.rTim],
+       ['Jadwal produksi custom', JBT.rProdC], ['Jadwal produksi massal', JBT.rProdM]].map(function(x){
+        return '<tr><td>'+x[0]+'</td><td><b>'+nama(x[1])+'</b></td></tr>'; }).join('')+
+      '</tbody></table>';
   }
 
   /* Trigger jalan tanpa layar. Yang ditampilkan: kapan terakhir, berapa yang
      diurus, dan apa yang gagal - termasuk kartu dobel, yang tidak pernah
      menghasilkan error apa pun di Discord. */
   function jbtTerakhir(){
-    var t=JBT.terakhir; if(!t||!t.t) return '';
-    var w=new Date(t.t), jam=('0'+w.getHours()).slice(-2)+':'+('0'+w.getMinutes()).slice(-2);
-    var masalah=(t.gagal||[]).map(esc).concat((t.dobel||[]).map(function(d){
-      return 'Kartu dobel '+esc(d.order)+': dipantau di '+esc(d.dipantau)+', salinan di '+(d.lain||[]).map(esc).join(', '); }))
-      .concat((t.judulAsing||[]).map(function(j){
-        return 'Judul tidak dikenali '+esc(j.order)+': <i>'+esc(j.judul)+'</i> — dilewati. '+
-               'Awali dengan CUSTOM, REPAIR, MOCKUP, PROTOTYPE, atau MASS.'; }));
-    return '<div class="osub" style="margin-top:3px">Terakhir jalan '+jam+' \u00b7 '+(t.aksi||0)+' aksi'+
-      (t.desainBaru?' \u00b7 '+t.desainBaru+' desain baru':'')+
-      (masalah.length?' \u00b7 <span style="color:#d97a7a">'+masalah.length+' masalah</span>':'')+'</div>'+
-      (masalah.length?'<div class="onote" style="color:#d97a7a;margin-top:4px">'+masalah.join('<br>')+'</div>':'');
+    var t=JBT.terakhir; if(!t) return '';
+    var m=t.masalah||[];
+    return '<div class="osub" style="margin-top:3px">Terakhir jalan '+esc(t.tgl)+' '+esc(t.jam)+' \u00b7 '+(t.n||0)+' channel berubah'+
+      (t.desain?' \u00b7 '+t.desain+' desain baru':'')+
+      (m.length?' \u00b7 <span style="color:#d97a7a">'+m.length+' masalah</span>':'')+'</div>'+
+      (m.length?'<div class="onote" style="color:#d97a7a;margin-top:4px">'+m.map(function(x){
+        return (x.o?'<b>'+esc(x.o)+'</b>: ':'')+esc(x.x); }).join('<br>')+'</div>':'');
   }
 
   function renderJembatan(){
     var el=document.getElementById('dcTrello'); if(!el) return;
-    var r=JBT.hasil;
 
     var peta='<table class="mini" style="margin-top:9px"><thead><tr>'+
         '<th>List Trello</th><th style="width:44%">Kategori Discord</th></tr></thead><tbody>'+
@@ -2096,77 +1827,23 @@
           '<td><b>'+esc(x[1])+'</b></td></tr>'; }).join('')+
       '</tbody></table>';
 
-    var hasil='';
-    if(r && !r.ok){
-      hasil='<div class="onote" style="color:#d97a7a;margin-top:9px">'+esc(r.error||'Gagal.')+'</div>';
-    } else if(r){
-      var a=r.aksi||[];
-      hasil='<div class="mphit">'+
-          (r.uji ? 'Pratinjau: ' : 'Selesai: ')+
-          '<b>'+a.length+'</b> channel '+(r.uji?'akan diubah':'diubah')+
-          ' \u00b7 '+r.dicek+' order dicek \u00b7 '+r.lewat+' sudah benar'+
-          ((r.gagal||[]).length?' <span style="color:#d97a7a">\u00b7 '+r.gagal.length+' gagal</span>':'')+
-        '</div>'+
-        (a.length
-          ? '<div class="table-scroll"><table class="mini"><thead><tr>'+
-              '<th>Order</th><th>Channel</th><th>List Trello</th><th>Kategori tujuan</th><th></th>'+
-            '</tr></thead><tbody>'+a.map(function(x){
-              return '<tr><td>'+esc(x.order)+'</td><td><code>'+esc(x.nama)+'</code></td>'+
-                '<td style="font-size:11px">'+esc(x.list)+
-                  (x.revisi?' <span class="badge" style="background:#dc2626">'+esc(x.revisi)+'</span>':'')+
-                  (x.pricing?' <span class="badge" style="background:#3b82f6">'+esc(x.pricing)+'</span>':'')+'</td>'+
-                '<td><b>'+esc(x.ke)+'</b></td>'+
-                '<td>'+(x.jenis==='buat'
-                  ? '<span class="badge" style="background:#16a34a">baru</span>'
-                  : '<span class="badge" style="background:#b5762e">pindah</span>')+'</td></tr>';
-            }).join('')+'</tbody></table></div>'
-          : '<div class="loading">Semua channel sudah di kategori yang benar.</div>')+
-        ((r.dobel||[]).length
-          ? '<div class="onote" style="color:#d97a7a;margin-top:8px"><b>Kartu dobel di Trello</b> \u2014 '+
-              'jembatan cuma mengikuti kartu yang tercatat di Schedule; salinannya tidak terbaca. '+
-              'Geser kartu, jangan Copy, lalu arsipkan salinannya:<br>'+
-              r.dobel.map(function(d){ return esc(d.order)+': dipantau di <b>'+esc(d.dipantau)+'</b>, salinan di '+
-                d.lain.map(esc).join(', '); }).join('<br>')+'</div>'
-          : '')+
-        ((r.kembar||[]).length
-          ? '<div class="onote" style="color:#b5762e;margin-top:8px"><b>Channel kembar</b> \u2014 order punya '+
-              'channel sendiri padahal channel inquiry-nya masih ada. Tidak dihapus otomatis:<br>'+
-              r.kembar.map(function(k){ return esc(k.order)+': <code>'+esc(k.channelOrder)+'</code> dan <code>'+
-                esc(k.channelInquiry)+'</code> ('+esc(k.inquiry)+', '+esc(k.kategoriInquiry)+')'; }).join('<br>')+'</div>'
-          : '')+
-        ((r.vendorLain||[]).length
-          ? '<div class="ofoot" style="margin-top:8px">Tidak lewat Discord (vendor selain Radja): '+
-              r.vendorLain.map(function(v){ return '<b>'+esc(v.order)+'</b> ('+esc(v.vendor)+')'; }).join(' · ')+'</div>'
-          : '')+
-        ((r.desainBaru||[]).length
-          ? '<div class="ofoot" style="margin-top:8px">Desain baru '+(r.uji?'yang akan dikirim':'terkirim')+': '+
-              r.desainBaru.map(function(d){
-                return '<b>'+esc(d.order)+'</b> ('+d.jumlah+' berkas, '+esc(d.list)+')'; }).join(' \u00b7 ')+'</div>'
-          : '')+
-        ((r.gagal||[]).length
-          ? '<div class="onote" style="color:#d97a7a;margin-top:8px">'+
-              r.gagal.map(function(g){ return esc(g); }).join('<br>')+'</div>'
-          : '');
-    }
-
     el.innerHTML=
       '<div class="ocard" style="max-width:660px;margin-top:14px">'+
         '<div class="ohead" style="margin-bottom:6px"><div><b>Jembatan Trello \u2192 Discord</b>'+
           (JBT.trigger
             ? ' <span class="badge" style="background:#16a34a">otomatis tiap 15 menit</span>'
-            : ' <span class="badge" style="background:#8a8a80">manual</span>')+
+            : ' <span class="badge" style="background:#cc3333">mati</span>')+
           jbtTerakhir()+
           '<div class="osub">Kartu pindah list di Trello \u2192 channel ordernya pindah kategori '+
           'di Discord, dan perpindahannya diumumkan di dalam channel itu.</div></div></div>'+
-        '<div class="ofoot" style="margin:8px 0 0">Board punya 27 list, Discord 12 kategori. '+
-          'Banyak list menuju satu kategori \u2014 dari sisi Discord yang perlu dibedakan cuma '+
-          'empat keadaan.</div>'+
+        '<div class="ofoot" style="margin:8px 0 0">Banyak list menuju satu kategori. '+
+          'Dari sisi Discord yang dibedakan cuma sedang jalan dan selesai.</div>'+
         peta+
         jbtKategori()+
         jbtRole()+
         '<div class="ofoot" style="margin-top:8px">Channel baru cuma dibuat untuk order yang masih '+
           'jalan. Yang sudah terkirim tidak dibuatkan channel baru, tapi channel yang sudah ada '+
-          'tetap ikut pindah ke DONE. <b>Hold</b> ikut ON GOING \u2014 tidak ada kategori Hold di Discord.</div>'+
+          'tetap ikut pindah ke DONE. Kategori DONE yang sudah 50 channel diberi nama ARSIP, lalu dibuat yang baru.</div>'+
         '<div class="ofoot" style="margin-top:6px"><b>Pricing ulang</b>: pasang label berisi kata '+
           '<b>PRICING</b> di kartu Trello \u2192 channel pindah ke PRICING WITH RADJA LEATHER dan admin Revolt '+
           'dipanggil untuk menjelaskan alasannya. Cabut labelnya \u2192 channel kembali. Jangan geser channel '+
@@ -2177,25 +1854,11 @@
             : '<span class="badge" style="background:#8a8a80">mati</span>')+
           '<div class="osub">H-2 dan H-1 sebelum due date kartu, ke channel ordernya, memanggil tim produksi '+
           'sekaligus minta foto progress terbaru. Cuma untuk kartu yang sedang di Process to Production.</div></div>'+
-        '<div class="ukbaris" style="margin-top:6px">'+
-          '<button class="cbtn" onclick="jbtIngat(this,1)">Lihat yang jatuh tempo</button>'+
-          '<button class="cbtn" onclick="jbtIngatTrigger(this,'+(JBT.ingat?'0':'1')+')">'+
-            (JBT.ingat?'Matikan pengingat':'Nyalakan pengingat')+'</button>'+
-          '<span id="jbtIngatMsg" style="font-size:11.5px"></span>'+
-        '</div>'+
         '<div class="ukbaris" style="margin-top:10px">'+
-          '<button class="cbtn" onclick="jbtJalan(this,1)">Lihat dulu</button>'+
           '<button class="cbtn" title="Siapa bisa melihat kategori apa, dan channel mana yang lepas dari kategorinya" '+
             'onclick="jbtIzin(this)">Cek izin</button>'+
-          (JBT.sudahLihat
-            ? '<button class="cbtn" style="border-color:#16a34a;color:#16a34a" '+
-              'onclick="jbtJalan(this,0)">Jalankan sekarang</button>'
-            : '')+
-          (JBT.trigger ? ''
-            : '<button class="cbtn" onclick="jbtTrigger(this)">Nyalakan otomatis</button>')+
-          '<span id="jbtMsg" style="font-size:11.5px"></span>'+
+          '<span style="color:#888;font-size:11px">Diatur dan dijalankan dari TDL, menu Setelan</span>'+
         '</div>'+
-        hasil+
         '<div id="jbtIzinBox"></div>'+
       '</div>';
   }
@@ -2243,148 +1906,6 @@
             '→ Sync Now. Pastikan role <b>Revolt HUB</b> selalu boleh lihat — '+
             'tanpa itu jembatan berhenti di kategori tersebut.</div>';
       });
-  }
-
-  function jbtJalan(btn, uji){
-    if(!uji && !confirm('Jalankan sekarang?\n\nChannel akan dibuat dan dipindahkan di server Discord, '+
-                        'dan pesan dikirim ke dalamnya. Pastikan pratinjaunya sudah dibaca.')) return;
-    var t=btn.textContent; btn.disabled=true; btn.textContent=uji?'Memeriksa\u2026':'Menjalankan\u2026';
-    document.getElementById('jbtMsg').innerHTML='';
-    jsonp(WEB_APP_URL+'?page=admin&action=dcTrelloSync&uji='+(uji?'1':'0')+
-          '&key='+encodeURIComponent(ADMIN_KEY)+'&_='+Date.now(),
-      function(res){
-        btn.disabled=false; btn.textContent=t;
-        JBT.hasil=res;
-        if(uji && res && res.ok) JBT.sudahLihat=true;
-        renderJembatan();
-      });
-  }
-
-  function jbtIngat(btn, uji){
-    var t=btn.textContent; btn.disabled=true; btn.textContent='Memeriksa\u2026';
-    jsonp(WEB_APP_URL+'?page=admin&action=dcIngat&uji='+(uji?'1':'0')+
-          '&key='+encodeURIComponent(ADMIN_KEY)+'&_='+Date.now(),
-      function(res){
-        btn.disabled=false; btn.textContent=t;
-        var m=document.getElementById('jbtIngatMsg'); if(!m) return;
-        if(!res || !res.ok){ m.innerHTML='<span style="color:#d97a7a">'+esc((res&&res.error)||'Gagal.')+'</span>'; return; }
-        var k=res.kirim||[];
-        m.innerHTML = k.length
-          ? '<span style="color:#e0912f">'+k.map(function(x){
-              return 'H-'+x.sisa+' '+esc(x.order)+' ('+esc(x.deadline)+')'; }).join(' \u00b7 ')+'</span>'
-          : '<span style="color:#8a8a80">Hari ini tidak ada yang H-2 atau H-1.</span>';
-      });
-  }
-  function jbtIngatTrigger(btn, pasang){
-    var t=btn.textContent; btn.disabled=true; btn.textContent='Menyimpan\u2026';
-    jsonp(WEB_APP_URL+'?page=admin&action=dcIngatTrigger&pasang='+pasang+
-          '&key='+encodeURIComponent(ADMIN_KEY)+'&_='+Date.now(),
-      function(res){
-        btn.disabled=false; btn.textContent=t;
-        if(!res || !res.ok){
-          var m=document.getElementById('jbtIngatMsg');
-          if(m) m.innerHTML='<span style="color:#d97a7a">'+esc((res&&res.error)||'Gagal.')+'</span>';
-          return;
-        }
-        JBT.ingat = !!res.aktif; renderJembatan();
-      });
-  }
-
-  function jbtTrigger(btn){
-    var t=btn.textContent; btn.disabled=true; btn.textContent='Memasang\u2026';
-    jsonp(WEB_APP_URL+'?page=admin&action=dcTrelloTrigger&pasang=1'+
-          '&key='+encodeURIComponent(ADMIN_KEY)+'&_='+Date.now(),
-      function(res){
-        btn.disabled=false; btn.textContent=t;
-        if(!res || !res.ok){
-          document.getElementById('jbtMsg').innerHTML=
-            '<span style="color:#d97a7a">'+esc((res&&res.error)||'Gagal.')+'</span>';
-          return;
-        }
-        JBT.trigger=true; renderJembatan();
-      });
-  }
-
-  function renderDiscord(c){
-    window.__DC=c;
-    var el=document.getElementById('dcBody');
-    var status = c.aktif
-      ? '<span class="badge" style="background:#16a34a">tersambung</span> <span style="color:#888;font-size:11px">'+esc(c.petunjuk)+'</span>'
-      : '<span class="badge" style="background:#cc3333">belum tersambung</span>';
-
-    el.innerHTML=
-      '<div class="ocard" style="max-width:620px">'+
-        '<div class="ohead" style="margin-bottom:10px"><div><b>Webhook — notifikasi (opsional)</b> '+status+
-          '<div class="osub">Terpisah dari bot di atas. Ini cuma mengirim kabar ke satu channel tetap. '+
-          'Boleh dibiarkan kosong kalau yang dipakai hanya channel per customer.</div></div></div>'+
-
-        '<div class="pf" style="background:#171712;border:1px solid #33332a;border-radius:8px;padding:10px 12px">'+
-          '<label style="display:flex;gap:8px;align-items:center;text-transform:none;letter-spacing:0;'+
-            'font-size:13px;color:#ddd;font-weight:400;margin:0">'+
-            '<input type="checkbox" id="dcVendor" style="width:auto"'+(c.vendor?' checked':'')+' onchange="renderDcEvents()">'+
-            '<b>Channel ini dipakai bareng Radja</b></label>'+
-          '<div class="osub">Kalau dicentang, nama pembeli, nominal, dan bukti transfer tidak pernah ikut terkirim. '+
-          'Radja cuma dapat apa yang harus diproduksi. Matikan hanya kalau channelnya khusus tim Revolt.</div></div>'+
-
-        '<div class="pf"><label>Webhook URL</label>'+
-          '<input id="dcUrl" placeholder="https://discord.com/api/webhooks/…" autocomplete="off">'+
-          '<div class="osub">Discord → klik kanan channel → <b>Edit Channel</b> → <b>Integrations</b> → <b>Webhooks</b> → '+
-          '<b>New Webhook</b> → <b>Copy Webhook URL</b>. Kosongkan kalau tidak mau diganti; isi <b>-</b> untuk memutus.</div></div>'+
-
-        '<div class="pf"><label>ID Role yang di-mention (opsional)</label>'+
-          '<input id="dcRole" value="'+esc(c.role||'')+'" placeholder="mis. 1234567890123456" autocomplete="off">'+
-          '<div class="osub">Dipakai untuk kejadian penting (bukti transfer, inquiry) supaya ada yang ke-tag. '+
-          'Ambil di Discord: <b>Server Settings → Roles</b> → klik kanan role → <b>Copy Role ID</b> '+
-          '(nyalakan dulu Developer Mode di Settings → Advanced). Kosongkan kalau tidak perlu.</div></div>'+
-
-        '<div class="pf"><label>Kejadian yang dikirim</label><div id="dcEvents"></div></div>'+
-
-        '<div style="display:flex;gap:7px;flex-wrap:wrap;align-items:center;margin-top:12px">'+
-          '<button class="cbtn" style="border-color:#16a34a;color:#16a34a" onclick="saveDiscord()">Simpan</button>'+
-          '<button class="cbtn" onclick="testDiscordKirim()"'+(c.aktif?'':' disabled')+'>Kirim tes</button>'+
-          '<span id="dcMsg" style="color:#888;font-size:11px"></span>'+
-        '</div>'+
-
-      '</div>';
-    renderDcEvents();
-  }
-  // Kejadian internal (uang / data pembeli) tidak berlaku di channel bareng vendor
-  function renderDcEvents(){
-    var box=document.getElementById('dcEvents'); if(!box||!window.__DC) return;
-    var vendor=document.getElementById('dcVendor').checked;
-    var dulu={}; box.querySelectorAll('.dcev').forEach(function(x){ dulu[x.value]=x.checked; });
-    box.innerHTML=window.__DC.events.map(function(e){
-      var mati = vendor && e.internal;
-      var on = (dulu[e.key]===undefined) ? e.on : dulu[e.key];
-      return '<label style="display:flex;gap:8px;align-items:center;font-size:13px;text-transform:none;'+
-        'letter-spacing:0;font-weight:400;margin-bottom:5px;color:'+(mati?'#6b6b62':'#ddd')+'">'+
-        '<input type="checkbox" class="dcev" value="'+esc(e.key)+'" style="width:auto"'+
-          (on?' checked':'')+(mati?' disabled':'')+'>'+
-        esc(e.label)+
-        (mati?' <span style="color:#c47f00;font-size:11px">— internal, tidak dikirim ke Radja</span>':'')+
-        '</label>';
-    }).join('');
-  }
-  function saveDiscord(){
-    var m=document.getElementById('dcMsg'); m.textContent='Menyimpan…';
-    var ev=[].slice.call(document.querySelectorAll('.dcev:checked')).map(function(x){ return x.value; }).join(',');
-    var url=(document.getElementById('dcUrl').value||'').trim();
-    var role=(document.getElementById('dcRole').value||'').trim();
-    var vendor=document.getElementById('dcVendor').checked?'1':'0';
-    jsonp(WEB_APP_URL+'?page=admin&action=discordSave&key='+encodeURIComponent(ADMIN_KEY)+
-          '&url='+encodeURIComponent(url)+'&role='+encodeURIComponent(role)+
-          '&vendor='+vendor+'&ev='+encodeURIComponent(ev),
-      function(res){
-        if(!res||!res.ok){ m.textContent=(res&&res.error)||'Gagal.'; return; }
-        m.textContent='Tersimpan.';
-        renderDiscord(res);
-        document.getElementById('dcMsg').textContent='Tersimpan.';
-      });
-  }
-  function testDiscordKirim(){
-    var m=document.getElementById('dcMsg'); m.textContent='Mengirim…';
-    jsonp(WEB_APP_URL+'?page=admin&action=discordTest&key='+encodeURIComponent(ADMIN_KEY),
-      function(res){ m.textContent=(res&&res.ok)?'Terkirim — cek channelnya.':((res&&res.error)||'Gagal.'); });
   }
 
   // ── PAGE 1: Operasional ──
