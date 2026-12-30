@@ -319,6 +319,14 @@
     /* ── Content schedule ── */
     .kt-atas { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; }
     .kt-bulan { font-size: 18px; font-weight: 700; min-width: 190px; }
+  .tdPin{max-width:420px;border-top:1px solid #2a2a22;padding:14px 0}
+  .tdPin label{display:flex;justify-content:space-between;gap:12px;margin-bottom:8px}
+  .tdPin label span{color:#8a8a80;font-size:12px}
+  .tdPin div{display:flex;gap:8px}
+  .tdPin input{flex:1;min-width:0;min-height:44px;padding:0 12px;font-size:16px;background:#1c1c17;color:#ececec;border:1px solid #444;border-radius:8px}
+  .tdPin .cbtn{min-height:44px;padding:0 16px;white-space:nowrap}
+  .tdPin p{margin:6px 0 0;font-size:13px;min-height:1.4em;color:#b9b9ae}
+  .tdPin p.galat{color:#ff8a8f}
     .kt-nav { background: #1c1c17; border: 1px solid #2a2a22; color: #ddd; border-radius: 8px;
       padding: 6px 12px; cursor: pointer; font-size: 14px; font-family: inherit; }
     .kt-nav:hover { border-color: #e0912f; color: #e0912f; }
@@ -430,6 +438,8 @@
   // Key TIDAK ditanam (biar aman di-host publik): dari ?key= URL, atau sesi, atau minta sekali.
   var ADMIN_KEY = (new URLSearchParams(location.search)).get('key') || sessionStorage.getItem('rvlt_admin_key') || tanyaKunci_();
   if (ADMIN_KEY) sessionStorage.setItem('rvlt_admin_key', ADMIN_KEY);
+  // Sisa salinan data TDL dari waktu app-nya masih dibuka di dalam hub.
+  try { Object.keys(localStorage).forEach(function(k){ if (k.indexOf('tdl-hub-')===0) localStorage.removeItem(k); }); } catch (e) {}
   /* Tombol ↻ di pojok kanan atas dulu cuma memanggil loadData(): menarik ulang
      angka dashboard, tapi TIDAK memuat ulang halamannya. Jadi versi hub yang
      baru terbit tidak pernah sampai lewat tombol itu, berapa kali pun ditekan -
@@ -666,7 +676,7 @@
     var bel=(d.inquiries||[]).filter(function(q){ return inqGrup(q.status)==='aktif'; }).length;
     var bd=document.getElementById('inqBadge');
     if(bd && bel){ bd.textContent=bel; bd.style.display=''; }
-    lencanaTdl();
+    if(TD.d) lencanaTdl(); muatTdl();
   }
 
   // Sub-tab Administrasi
@@ -1000,30 +1010,65 @@
       (TK.galat?'<br>Belum bisa disegarkan: '+esc(TK.galat):'')+'</div>'+isi;
   }
 
-  // ── PAGE 8: TDL Revolt ──
-  /* App-nya sendiri ada di tdl/ dan dipakai Dimas, Ucil, dan Timo dari HP dengan PIN.
-     Di sini app yang sama ditampilkan dalam bingkai; ia mengambil admin key dari
-     sessionStorage tab ini, jadi kuncinya tidak ikut di alamat. Itu cuma jalan
-     kalau hub dibuka dari alamat yang sama dengan app-nya (GitHub Pages). */
+  // ── PAGE 8: TDL ──
+  /* Cuma laporan. Tugasnya diisi di app TDL dengan PIN masing-masing. Yang bisa
+     diubah dari hub cuma PIN, karena PIN menentukan siapa yang bisa masuk. */
   var TDL_ALAMAT = 'https://nrnholding.github.io/revolt-web/tdl/';
-  function bukaTdl(){
-    var el = document.getElementById('tdlBody'); if (!el || el.firstChild) return;
-    if (/\/admin\.html$/.test(location.pathname)) {
-      el.innerHTML = '<iframe src="tdl/?hub" title="TDL Revolt" style="display:block;width:100%;height:calc(100vh - 150px);min-height:560px;border:1px solid #2a2a22;border-radius:12px;background:#000"></iframe>' +
-        '<p style="margin-top:10px;font-size:12px;color:#8a8a80">Alamat untuk HP: <a style="color:#e0912f" href="'+TDL_ALAMAT+'" target="_blank" rel="noopener">'+TDL_ALAMAT+'</a>. Masuknya pakai PIN, dipasang di menu PIN di atas.</p>';
-    } else {
-      el.innerHTML = '<div class="loading">TDL cuma tampil di hub yang ini: <a style="color:#e0912f" href="https://nrnholding.github.io/revolt-web/admin.html" target="_blank" rel="noopener">nrnholding.github.io/revolt-web</a></div>';
-    }
+  var TD = { d:null, bagian:'laporan', galat:'', muat:false, waktu:0, pin:{} };
+  function muatTdl(){
+    if(TD.muat || Date.now()-TD.waktu < 3000) return;
+    TD.muat=true;
+    jsonp(WEB_APP_URL+'?page=admin&action=tdlLaporan&key='+encodeURIComponent(ADMIN_KEY), function(res){
+      TD.muat=false; TD.waktu=Date.now();
+      if(res && res.ok){ TD.d=res; TD.galat=''; } else TD.galat=(res&&res.error)||'Server tidak menjawab.';
+      lencanaTdl();
+      // Jangan menggambar ulang waktu PIN sedang diketik.
+      if(TD.bagian!=='pin' || !document.querySelector('#tdlBody form')) gambarTdl();
+    });
   }
+  function bukaTdl(){ gambarTdl(); muatTdl(); }
+  function tdTab(k){ TD.bagian=k; gambarTdl(); }
   // Lencana: yang terlambat ditambah yang jatuh hari ini dan belum selesai.
   function lencanaTdl(){
-    jsonp(WEB_APP_URL+'?page=admin&action=tdlRingkas&key='+encodeURIComponent(ADMIN_KEY), function(r){
-      var b = document.getElementById('tdlBadge'); if (!b || !r || !r.ok) return;
-      var n = r.telat + r.hariIni;
-      b.textContent = n; b.style.display = n ? '' : 'none';
-      b.style.background = r.telat ? '#ca1d27' : '';
-      b.title = r.telat + ' terlambat, ' + r.hariIni + ' hari ini, ' + r.cek + ' belum dicek' + (r.timo ? ', ' + r.timo + ' untuk Timo' : '');
-    });
+    var b=document.getElementById('tdlBadge'), d=TD.d; if(!b || !d) return;
+    var n=d.telat.length+d.hariIni.length;
+    b.textContent=n; b.style.display=n?'':'none'; b.style.background=d.telat.length?'#ca1d27':'';
+    b.title=d.telat.length+' terlambat, '+d.hariIni.length+' hari ini, '+d.cek.length+' belum dicek';
+  }
+  function gambarTdl(){
+    var el=document.getElementById('tdlBody'), d=TD.d; if(!el) return;
+    if(!d){ el.innerHTML='<div class="loading">'+(TD.galat?esc(TD.galat)+' <button class="cbtn" onclick="bukaTdl()">Coba lagi</button>':'Memuat laporan TDL…')+'</div>'; return; }
+    var isi, daftar=function(a, kapan, kosong){ return tkTabel_(['Tugas','Untuk',kapan], a.map(function(x){ return [x.n, x.o, tkTgl_(x.tgl)]; }), kosong); };
+    if(TD.bagian==='pin'){
+      isi='<p style="margin:12px 0 16px;font-size:13px;color:#b9b9ae">PIN untuk masuk ke TDL. Kalau diganti, HP yang memakai PIN lama otomatis keluar.</p>'+d.pin.map(function(p){ var k=TD.pin[p.o]||{};
+        return '<form class="tdPin" data-o="'+esc(p.o)+'" onsubmit="tdPasang(event,this)"><label for="tdPin-'+esc(p.o)+'"><b>'+esc(p.n)+'</b><span>'+(p.ada?'Sudah terpasang':'Belum terpasang')+'</span></label>'+
+          '<div><input id="tdPin-'+esc(p.o)+'" type="password" inputmode="numeric" maxlength="6" autocomplete="new-password" placeholder="PIN baru, 6 angka"><button class="cbtn"'+(k.jalan?' disabled':'')+'>'+(p.ada?'Ganti PIN':'Pasang PIN')+'</button></div>'+
+          '<p role="status"'+(k.galat?' class="galat"':'')+'>'+esc(k.t||'')+'</p></form>'; }).join('');
+    } else {
+      isi='<div class="section-title">Per orang</div>'+tkTabel_(['Nama','Selesai bulan ini','Belum selesai hari ini','Terlambat','Belum dicek'], d.orang.map(function(o){ return [o.n, o.ok+' dari '+o.jml, String(o.hariIni), String(o.telat), String(o.cek)]; }), '')+
+        '<div class="section-title">Terlambat ('+d.telat.length+')</div>'+daftar(d.telat,'Jadwal','Tidak ada yang terlambat.')+
+        '<div class="section-title">Hari ini, belum selesai ('+d.hariIni.length+')</div>'+daftar(d.hariIni,'Jadwal','Tugas hari ini sudah selesai semua.')+
+        '<div class="section-title">Selesai, belum dicek ('+d.cek.length+')</div>'+daftar(d.cek,'Selesai','Semua sudah dicek.');
+    }
+    el.innerHTML='<div class="subtabs">'+[['laporan','Laporan'],['pin','PIN']].map(function(t){
+        return '<button class="stab'+(TD.bagian===t[0]?' active':'')+'" onclick="tdTab(\''+t[0]+'\')">'+t[1]+'</button>'; }).join('')+'</div>'+
+      '<div style="color:#888;font-size:11px;margin:2px 0 8px">'+(TD.bagian==='pin'?'Alamat TDL untuk HP: ':'Diisi dari TDL: ')+'<a class="link" href="'+TDL_ALAMAT+'" target="_blank" rel="noopener">'+TDL_ALAMAT+'</a>'+
+      (TD.galat?'<br>Belum bisa disegarkan: '+esc(TD.galat):'')+'</div>'+isi;
+  }
+  // Satu-satunya yang ditulis dari hub.
+  function tdPasang(ev, f){
+    ev.preventDefault();
+    var o=f.getAttribute('data-o'), i=f.querySelector('input'), pin=i.value, b=f.querySelector('button'), s=f.querySelector('p');
+    var kabar=function(t, galat){ TD.pin[o]={ t:t, galat:galat }; s.textContent=t; s.className=galat?'galat':''; };
+    if(!/^[0-9]{6}$/.test(pin)){ kabar('PIN-nya 6 angka.', 1); i.focus(); return; }
+    b.disabled=true; kabar('Menyimpan…');
+    fetch(WEB_APP_URL, { method:'POST', body:new URLSearchParams({ action:'tdl', key:ADMIN_KEY, payload:JSON.stringify({ a:'pin', orang:o, pin:pin }) }) })
+      .then(function(r){ return r.json(); }, function(){ return null; }).catch(function(){ return null; }).then(function(r){
+        b.disabled=false;
+        if(!r || !r.ok){ kabar(r ? r.error||'Belum tersimpan.' : 'Tidak tersambung, PIN belum tentu tersimpan. Coba lagi.', 1); return; }
+        i.value=''; TD.d.pin.forEach(function(x){ if(x.o===o) x.ada=true; });
+        f.querySelector('label span').textContent='Sudah terpasang'; b.textContent='Ganti PIN'; kabar('PIN tersimpan. Beri tahu orangnya langsung.');
+      });
   }
 
   // ── PAGE 6: Content schedule ──

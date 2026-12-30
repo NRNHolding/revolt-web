@@ -8,10 +8,7 @@
 'use strict';
 {
 const API='https://script.google.com/macros/s/AKfycbytT2sBQnWArb78bUDAGW1yHn1iW5yXGlTw_nZ6fSt6ak54OUOIUcJ2ZgoR6n4z3KKP/exec';
-/* Dibuka dari tab TDL di hub: memakai kunci hub yang sudah ada di tab browser
-   itu. Kuncinya dibaca dari sessionStorage, tidak pernah lewat alamat. */
-const HUB=new URLSearchParams(location.search).has('hub');
-const P=HUB?'tdl-hub-':'tdl-';
+const P='tdl-';
 
 const $=i=>document.getElementById(i);
 const e=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -141,7 +138,7 @@ const inqBaru=()=>inquiry().filter(q=>q.st==='New').sort(urutInq);
 const urutInq=(a,b)=>(b.tgl+b.id)<(a.tgl+a.id)?-1:1;
 
 /* ── keadaan ── */
-let D=null,S=null,ANTRE=[],TOKEN=HUB?null:gudang.baca('masuk');
+let D=null,S=null,ANTRE=[],TOKEN=gudang.baca('masuk');
 let V={tab:'hari',hari:kini(),bln:kini().slice(0,7)},M=null,batal=null,wRoti,GALAT_MASUK='',SEDANG_MASUK=false;
 let DS=null,wStok=0,vStok=0;                      // stok dari server, kapan terakhir diambil, dan urutan perubahannya
 let AK=null,wAks=0,GALAT_AKS='';                       // aksesoris dan tautan yang sudah dikirim
@@ -150,11 +147,10 @@ let KIRIM=0;                                      // permintaan yang belum dijaw
 let SIBUK=false,LAGI=false,PUTUS=0,wSinkron,SESI=0,SAMPAI='',PASANG=null;
 let KT=null,wKerja=0;                                 // order yang baru dikirim
 let UG=null,wUang=0,vUang=0,GALAT_UANG='';           // uang order, cuma di memori app
-const TERKIRIM=new Set(),FOTO=new Map(),PIN_INFO={},DRAF={},JEJAK={},GERAK={},TULISAN={},KDRAF={},QDRAF={},TDRAF={},UDRAF={},LDRAF={},KJ={},VD={},FOTOK=new Map();
+const TERKIRIM=new Set(),FOTO=new Map(),DRAF={},JEJAK={},GERAK={},TULISAN={},KDRAF={},QDRAF={},TDRAF={},UDRAF={},LDRAF={},KJ={},VD={},FOTOK=new Map();
 let CHIP=null;                                     // pilihan isi cepat brief, diatur di Setelan
 const ST={};let vSt=0;                              // setelan per bagian, dan urutan perubahannya
-const kunciHub=()=>{try{return sessionStorage.getItem('rvlt_admin_key')||''}catch{return ''}};
-const adaKunci=()=>HUB?!!kunciHub():!!TOKEN;
+const adaKunci=()=>!!TOKEN;
 const atur=()=>!!S.atur;
 const nm=o=>S.orang[o]?.n||'';
 const simpanAntre=()=>{if(!gudang.tulis('antre-'+D.saya,ANTRE.length?ANTRE:null))kabar('Memori HP penuh. Jangan tutup app sebelum terkirim')};
@@ -251,7 +247,6 @@ function terapkan(x){
 async function api(p){
   const nulis=p.a!=='muat';if(nulis)KIRIM++;
   const b=new URLSearchParams({action:'tdl',payload:JSON.stringify(TOKEN?{...p,t:TOKEN}:p)});
-  if(HUB)b.set('key',kunciHub());
   const c=new AbortController(),w=setTimeout(()=>c.abort(),60000);
   try{
     const r=JSON.parse(await (await fetch(API,{method:'POST',body:b,signal:c.signal})).text());
@@ -292,7 +287,7 @@ async function sinkron(){
       if(op.some(x=>x.v?.l))Object.values(JEJAK).forEach(x=>x.w=0);
       const g=(r.hasil||[]).find(h=>h.error||h.info);if(g)kabar(g.error?'Tidak tersimpan. '+g.error:g.info,0,1);
     }
-  }else if(r?.keluar){keluarkan(HUB?'Kunci hub tidak diterima. Muat ulang hub-nya.':'PIN sudah diganti atau sesinya habis. Masukkan PIN lagi.');return}
+  }else if(r?.keluar){keluarkan('PIN sudah diganti atau sesinya habis. Masukkan PIN lagi.');return}
   else PUTUS=Math.min(PUTUS+1,5);
   if(D&&(berubah||pertama)){susun();segarkan()}
   else if(!D)gambar();
@@ -311,7 +306,7 @@ async function sinkron(){
 }
 function keluarkan(pesan){
   SESI++;clearTimeout(wSinkron);clearTimeout(wRoti);$('roti').innerHTML='';
-  if(!HUB){TOKEN=null;gudang.tulis('masuk',null)}
+  TOKEN=null;gudang.tulis('masuk',null);
   gudang.tulis('data',null);gudang.tulis('stok',null);gudang.tulis('rapat',null);gudang.tulis('toko',null);DS=TK=UG=KT=AK=null;wStok=wToko=wUang=wKerja=wAks=0;FOTOK.clear();LEMBAR.lupa();PRATINJAU.clear();
   D=S=M=null;ANTRE=[];FOTO.clear();[DRAF,JEJAK,GERAK,TULISAN,KDRAF,QDRAF,TDRAF,UDRAF,LDRAF,KJ,VD,RAPAT,ST].forEach(x=>Object.keys(x).forEach(k=>delete x[k]));GALAT_MASUK=pesan||'';PUTUS=0;V.tab='hari';
   gambarDlg();gambar();gambarAntre();
@@ -676,7 +671,7 @@ function dlgAksBaru(){
    Cuma Timo dan Ucil, dibuka dari tombol nama. Tiap bagian diambil sendiri waktu
    dibuka: membaca keadaan Discord perlu beberapa detik. */
 const STAB={discord:'Discord',chip:'Pilihan brief',cadangan:'Cadangan'};
-const bolehSetelan=()=>!HUB&&(S.saya==='hub'||S.saya==='ucil');
+const bolehSetelan=()=>S.saya==='hub'||S.saya==='ucil';
 const PANGGIL={pricer:['Minta harga','Waktu inquiry baru perlu harga'],desainer:['Minta desain','Waktu masuk Design Request, ada revisi, atau ada desain baru'],tim:['Cek preview dan harga ulang','Waktu desain selesai, atau harganya perlu dihitung ulang'],prodCustom:['Jadwal produksi custom','Waktu brief siap, dan waktu deadline dekat'],prodMass:['Jadwal produksi massal','Waktu brief siap, dan waktu deadline dekat']};
 const stIsi=b=>ST[b]?.r;
 const namaPanggil=v=>v?stIsi('discord').pilihan.find(p=>p.v===v)?.n||'Sudah dihapus di Discord':'Tidak ada yang dipanggil';
@@ -867,7 +862,7 @@ hari(){
     ${tagih.length?`<section><div class="kep"><h2>Order perlu diupdate (${tagih.length})</h2></div><ul class="daftar">${tagih.slice(0,3).map(o=>barisOrder(o,1)).join('')}</ul>${lagiDi(tagih.length-3,'Order')}</section>`:''}
     ${pk.length?`<section><div class="kep"><h2>Konten perlu diposting (${pk.length})</h2></div><ul class="daftar">${pk.slice(0,3).map(barisKonten).join('')}</ul>${lagiDi(pk.length-3,'Konten')}</section>`:''}
     <section><div class="kep"><h2>Berikutnya</h2></div>${daftar(nanti,'Belum ada tugas terjadwal.',1)}</section></div></div>
-    ${HUB||terpasang()?'':'<p class="kaki">Pasang di layar utama HP supaya gampang dibuka. Caranya ada di tombol namamu, kanan atas.</p>'}`;
+    ${terpasang()?'':'<p class="kaki">Pasang di layar utama HP supaya gampang dibuka. Caranya ada di tombol namamu, kanan atas.</p>'}`;
 },
 order(){
   const a=order(),t=perluLog().length;
@@ -1027,15 +1022,8 @@ setelan(){
     r&&(k==='discord'?r.siap&&utamaBtn('stJalan','Jalankan sekarang'):k==='chip'?utamaBtn('stChipBaru','Tambah pilihan'):utamaBtn('stCadang',V.stSibuk?'Menyalin…':'Cadangkan sekarang')))
     +`<div class="saring" role="group" aria-label="Isi setelan">${Object.entries(STAB).map(([v,t])=>`<button data-a="st" data-v="${v}" aria-pressed="${v===k}">${t}</button>`).join('')}</div>`;
   return r?{discord:layarStDiscord,chip:layarStChip,cadangan:layarStCadangan}[k](r):`<p class="kosong" style="margin-block:28px">${e(ST[k]?.galat||'Mengambil setelan…')}</p>`;
-},
-pin(){
-  const app=location.origin+location.pathname;
-  $('pita').innerHTML=pitaJudul('PIN','Untuk masuk ke app dari HP masing-masing');
-  return `<div class="pin"><div><p>Alamat app untuk HP</p><p style="color:var(--ink);font-weight:600;overflow-wrap:anywhere">${e(app)}</p><button class="taut" data-a="salinAlamat">Salin alamat</button></div>
-    ${Object.keys(S.pin||{}).map(o=>`<form data-pin="${e(o)}"><label for="pin-${e(o)}">PIN ${e(nm(o))}, 6 angka</label><div><input id="pin-${e(o)}" type="password" inputmode="numeric" maxlength="6" autocomplete="new-password"><button class="tb utama">${S.pin[o]?'Ganti':'Pasang'}</button></div>
-      <p class="${PIN_INFO[o]?.galat?'galat':''}" role="status">${e(PIN_INFO[o]?.t||(S.pin[o]?'Sudah terpasang.':'Belum terpasang, jadi belum bisa masuk.'))}</p></form>`).join('')}
-    <p>Beri tahu PIN langsung ke orangnya. Kalau PIN diganti, HP yang memakai PIN lama otomatis keluar.</p></div>`;
-}};
+}
+};
 const perluCek=()=>kejadian(plus(kini(),-120),plus(kini(),60),1).filter(o=>o.d.s&&!o.d.cek&&bolehCek(o.t)).reverse();
 function hitung(){
   const [y,m]=V.bln.split('-').map(Number),semua=kejadian(V.bln+'-01',`${V.bln}-${akhirBln(y,m-1)}`).filter(o=>!o.d.lewat),n=kini();
@@ -1049,8 +1037,7 @@ function gambar(){
   gambarBaru();
   if(!S){
     $('nav').innerHTML=$('siapa').innerHTML='';
-    if(HUB&&!kunciHub()){$('pita').innerHTML=pitaJudul('TDL','Halaman ini dibuka dari dalam hub');$('app').innerHTML='<p class="kosong" style="margin-block:28px">Buka Revolt Hub, masuk ke Admin Dashboard, lalu pilih tab TDL.</p>';return}
-    if(HUB||TOKEN){$('pita').innerHTML=pitaJudul('Memuat',GALAT_MASUK||(PUTUS?'Belum tersambung, dicoba lagi sebentar lagi':'Mengambil daftar tugas'));$('app').innerHTML='';return}
+    if(TOKEN){$('pita').innerHTML=pitaJudul('Memuat',GALAT_MASUK||(PUTUS?'Belum tersambung, dicoba lagi sebentar lagi':'Mengambil daftar tugas'));$('app').innerHTML='';return}
     $('pita').innerHTML=pitaJudul('Masuk','Daftar tugas toko');
     $('app').innerHTML=`<form class="masuk" id="f-masuk"><label for="f-pin">PIN 6 angka<input id="f-pin" type="password" inputmode="numeric" maxlength="6" autocomplete="current-password" ${SEDANG_MASUK?'disabled':''}></label>
       ${GALAT_MASUK?`<p class="galat" role="alert">${e(GALAT_MASUK)}</p>`:''}<button class="tb utama" ${SEDANG_MASUK?'disabled':''}>${SEDANG_MASUK?'Memeriksa…':'Masuk'}</button>
@@ -1059,8 +1046,8 @@ function gambar(){
   }
   if(V.orang&&!orangTampak().includes(V.orang))V.orang='';
   const f=document.activeElement,sel=f?.dataset?.a&&!f.closest('dialog')&&`[data-a="${f.dataset.a}"]${f.dataset.v?`[data-v="${CSS.escape(f.dataset.v)}"]`:''}`;
-  $('nav').innerHTML=[['hari','Hari ini'],['order','Order'],['stok','Toko'],['konten','Konten'],['rapat','Meeting'],['kalender','Tugas'],...(HUB?[['pin','PIN']]:[])].map(([k,t])=>`<button data-a="tab" data-v="${k}" ${({tugas:'kalender',rekap:'kalender',inquiry:'order',uang:'order',vendor:'order',pesanan:'stok',katalog:'stok',promo:'stok',ongkir:'stok'}[V.tab]||V.tab)===k?'aria-current="page"':''}>${t}</button>`).join('');
-  $('siapa').innerHTML=HUB?'':`<button data-a="akun" ${V.tab==='setelan'?'aria-current="page"':''}>${e(nm(S.saya))} <small>${e(S.orang[S.saya]?.j)}</small></button>`;
+  $('nav').innerHTML=[['hari','Hari ini'],['order','Order'],['stok','Toko'],['konten','Konten'],['rapat','Meeting'],['kalender','Tugas']].map(([k,t])=>`<button data-a="tab" data-v="${k}" ${({tugas:'kalender',rekap:'kalender',inquiry:'order',uang:'order',vendor:'order',pesanan:'stok',katalog:'stok',promo:'stok',ongkir:'stok'}[V.tab]||V.tab)===k?'aria-current="page"':''}>${t}</button>`).join('');
+  $('siapa').innerHTML=`<button data-a="akun" ${V.tab==='setelan'?'aria-current="page"':''}>${e(nm(S.saya))} <small>${e(S.orang[S.saya]?.j)}</small></button>`;
   $('app').innerHTML=LAYAR[V.tab]();
   ({stok:isiStok,pesanan:isiPesanan,katalog:()=>{isiCustom();isiAks()},ongkir:isiKota,uang:isiUang,setelan:isiChip})[V.tab]?.();
   if(sel)document.querySelector(sel)?.focus({preventScroll:true});
@@ -2422,7 +2409,6 @@ const AKSI={
   hapus(){if(!M.yakin){M.yakin=1;return gambarDlg()}const k=M.id,salinan=salin(cari(k));M=null;ubah('Tugas dihentikan',[{j:'henti',k}],[{j:'lanjut',k,salinan}])},
   salin(){const r=hitung(),[y,m]=V.bln.split('-').map(Number);
     tempel([`*Rekap TDL ${V.orang?nm(V.orang):'Revolt'}, ${BLN[m-1]} ${y}*`,`Selesai ${r.ok} dari ${r.semua.length} tugas`,...(r.orang.length>1?r.orang.map(x=>`${nm(x.o)}: ${x.ok}/${x.n}${x.telat?`, ${x.telat} terlambat`:''}`):[]),'',...r.per.map(x=>`${x.t.n}${r.orang.length>1?` (${nm(untuk(x.t))})`:''}: ${x.ok}/${x.a.length} (${x.ket})`)].join('\n'),'Rekap tersalin, tinggal tempel di WhatsApp')},
-  salinAlamat(){tempel(location.origin+location.pathname,'Alamat tersalin')},
   tutup(){simpanCatat();simpanHasil();simpanDraf();M=null;gambarDlg()},
   batal(){const f=batal;batal=null;$('roti').innerHTML='';f?.()}
 };
@@ -2440,14 +2426,6 @@ async function masuk(pin){
   if(r?.ok&&r.t){TOKEN=r.t;gudang.tulis('masuk',TOKEN);SESI++;V={tab:'hari',hari:kini(),bln:kini().slice(0,7)};gambar();sinkron();return}
   GALAT_MASUK=r?r.error:'Tidak tersambung. Cek internetnya, lalu coba lagi.';gambar();$('f-pin').focus();
 }
-async function pasangPin(o,masukan){
-  const pin=masukan.value;PIN_INFO[o]={t:'Menyimpan…'};
-  const tombol=masukan.form.querySelector('button');tombol.disabled=true;
-  const r=await api({a:'pin',orang:o,pin});
-  PIN_INFO[o]=r?.ok?{t:'PIN tersimpan.'}:{t:r?r.error:'Tidak tersambung, belum tersimpan.',galat:1};
-  if(r?.ok&&D?.pin){D.pin[o]=true;D.rev='';susun()}
-  if(V.tab==='pin'&&S){document.activeElement?.blur();gambar()}
-}
 
 document.addEventListener('click',ev=>{
   const b=ev.target.closest('[data-a]');
@@ -2457,7 +2435,6 @@ document.addEventListener('click',ev=>{
 document.addEventListener('submit',ev=>{
   ev.preventDefault();
   if(ev.target.id==='f-masuk')masuk($('f-pin').value);
-  else if(ev.target.dataset.pin)pasangPin(ev.target.dataset.pin,ev.target.querySelector('input'));
 });
 $('app').addEventListener('input',ev=>{if(ev.target.id==='cari-stok'){V.cari=ev.target.value;isiStok()}if(ev.target.id==='cari-pesanan'){V.cp=ev.target.value;isiPesanan()}if(ev.target.id==='cari-kota'){V.ck=ev.target.value;isiKota()}if(ev.target.id==='cari-custom'){V.cc=ev.target.value;isiCustom()}if(ev.target.id==='kel-custom'){V.ckel=ev.target.value;isiCustom()}if(ev.target.id==='cari-aks'){V.ca=ev.target.value;isiAks()}if(ev.target.id==='kat-aks'){V.ka=ev.target.value;isiAks()}if(ev.target.id==='bag-chip'){V.chip=ev.target.value;isiChip()}if(ev.target.id==='cari-uang'){V.cu=ev.target.value;isiUang()}if(ev.target.id==='f-pin'&&ev.target.value.length===6)masuk(ev.target.value)});
 /* Kabar tutupnya bisa datang terlambat, sesudah jendela berikutnya terbuka. */
