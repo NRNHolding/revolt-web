@@ -146,6 +146,7 @@ let V={tab:'hari',hari:kini(),bln:kini().slice(0,7)},M=null,batal=null,wRoti,GAL
 let DS=null,wStok=0,vStok=0;                      // stok dari server, kapan terakhir diambil, dan urutan perubahannya
 let AK=null,wAks=0,GALAT_AKS='';                       // aksesoris dan tautan yang sudah dikirim
 let TK=null,wToko=0,vToko=0,GALAT_TOKO='';           // isi web toko, caranya sama dengan stok
+let KIRIM=0;                                      // permintaan yang belum dijawab server
 let SIBUK=false,LAGI=false,PUTUS=0,wSinkron,SESI=0,SAMPAI='',PASANG=null;
 let KT=null,wKerja=0;                                 // order yang baru dikirim
 let UG=null,wUang=0,vUang=0,GALAT_UANG='';           // uang order, cuma di memori app
@@ -248,6 +249,7 @@ function terapkan(x){
 
 /* ── hubungan ke server ── */
 async function api(p){
+  const nulis=p.a!=='muat';if(nulis)KIRIM++;
   const b=new URLSearchParams({action:'tdl',payload:JSON.stringify(TOKEN?{...p,t:TOKEN}:p)});
   if(HUB)b.set('key',kunciHub());
   const c=new AbortController(),w=setTimeout(()=>c.abort(),60000);
@@ -255,7 +257,7 @@ async function api(p){
     const r=JSON.parse(await (await fetch(API,{method:'POST',body:b,signal:c.signal})).text());
     if(r.ms){const s=r.ms-Date.now();beda=Math.abs(s)>12e4?s:0}
     return r;
-  }catch{return null}finally{clearTimeout(w)}
+  }catch{return null}finally{clearTimeout(w);if(nulis)KIRIM--}
 }
 /* Yang masih bisa dibatalkan ditahan sebentar; foto dikirim sendiri-sendiri. */
 function siap(){
@@ -1044,6 +1046,7 @@ function hitung(){
 }
 
 function gambar(){
+  gambarBaru();
   if(!S){
     $('nav').innerHTML=$('siapa').innerHTML='';
     if(HUB&&!kunciHub()){$('pita').innerHTML=pitaJudul('TDL','Halaman ini dibuka dari dalam hub');$('app').innerHTML='<p class="kosong" style="margin-block:28px">Buka Revolt Hub, masuk ke Admin Dashboard, lalu pilih tab TDL.</p>';return}
@@ -2400,6 +2403,7 @@ const AKSI={
     kabar(r?.ok?r.baru||r.gabung?`${r.baru} pilihan baru, ${r.gabung} dilengkapi`:'Sudah sama dengan katalog':r?.error||'Tidak tersambung. Coba lagi.',0,!r?.ok)},
   async stCadang(){if(V.stSibuk)return;V.stSibuk=1;gambar();const r=await api({a:'setelanTulis',j:'cadang'});V.stSibuk=0;if(!S)return;if(r?.ok)pakaiSt(r);gambar();kabar(r?.ok?'Cadangan tersimpan':r?.error||'Belum ada jawaban. Lihat lagi sebentar lagi.',0,!r?.ok)},
   akun(){M={j:'akun'};gambarDlg()},
+  perbarui,
   keluar(){if(ANTRE.length&&!M.yakin){M.yakin=1;return gambarDlg()}keluarkan()},
   async pasang(){const p=PASANG;PASANG=null;if(p){p.prompt();await p.userChoice.catch(()=>{})}gambarDlg()},
   baru(){const h=V.hari<kini()?kini():V.hari;M={j:'tugas',d:{untuk:V.orang||(atur()?'':S.saya),n:'',ket:'',t:V.tab==='tugas'?'minggu':'sekali',tgl:h,hari:[dow(h)],mulai:h,tb:tgl(h).getDate()}};gambarDlg();$('f-nama').focus()},
@@ -2523,7 +2527,50 @@ document.addEventListener('visibilitychange',()=>{
 addEventListener('online',()=>{PUTUS=0;sinkron()});
 LEBAR.addEventListener('change',()=>{if(S&&V.tab==='konten')gambar()});
 addEventListener('beforeinstallprompt',ev=>{ev.preventDefault();PASANG=ev});
-if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+
+/* ── versi baru ──
+   sw.js mengambilnya di belakang. Kalau TDL baru dibuka dan belum disentuh,
+   langsung dipasang. Selain itu muncul tombol Perbarui, supaya yang sedang
+   ditulis tidak hilang. */
+let VERSI='',BARU='',DISENTUH=false,wCek=0;         // BARU: '' | 'ada' | 'yakin' | 'jalan'
+const sesi=(k,v)=>{try{return v===undefined?sessionStorage.getItem(P+k):sessionStorage.setItem(P+k,v)}catch{return null}};
+const drafAda=()=>[['order',DRAF,x=>x.x?.trim()],['isi kartu',TULISAN],['konten',KDRAF],['inquiry',QDRAF],['toko',TDRAF],['uang',UDRAF],['lembar order',LDRAF]]
+  .filter(([,d,f])=>Object.values(d).some(f||(()=>1))).map(x=>x[0]);
+function gambarBaru(){
+  const d=BARU==='yakin'?drafAda():[];if(BARU==='yakin'&&!d.length)BARU='ada';
+  const h=!BARU?'':`<div class="isi"><p>${BARU==='jalan'?'Memperbarui…':BARU==='yakin'?`Isian ${d.join(', ').replace(/, ([^,]*)$/,' dan $1')} belum disimpan dan akan hilang.`:'Versi baru sudah siap.'}</p>${
+    BARU==='jalan'?'':`<button class="tb utama" data-a="perbarui">${BARU==='yakin'?'Tetap perbarui':'Perbarui'}</button>`}</div>`;
+  if($('baru').innerHTML!==h)$('baru').innerHTML=h;
+}
+async function perbarui(){
+  if(BARU==='jalan')return;
+  const yakin=BARU==='yakin',tanya=()=>!yakin&&drafAda().length&&(BARU='yakin',gambarBaru(),true);
+  if(tanya())return;
+  simpanCatat();BARU='jalan';gambarBaru();
+  while(KIRIM)await new Promise(r=>setTimeout(r,200));   // yang sedang disimpan ditunggu selesai
+  if(M){BARU='ada';return gambarBaru()}                  // sementara menunggu, jendela lain dibuka
+  if(tanya())return;                                     // gagal tersimpan, jadi isiannya masih di sini
+  sesi('baru',V.tab);sesi('baru-w',Date.now());location.reload();
+}
+if('serviceWorker' in navigator){
+  const sw=navigator.serviceWorker,daftar=()=>{if(daftar.sudah)return;daftar.sudah=1;sw.register('sw.js').catch(()=>{})};
+  const cek=()=>{wCek=Date.now();sw.controller?.postMessage('cek')};
+  sw.addEventListener('message',ev=>{
+    const v=ev.data?.versi;if(!v)return;
+    if(!VERSI){VERSI=v;return daftar()}
+    if(BARU==='jalan')return;
+    if(v===VERSI){BARU='';return gambarBaru()}
+    if(!BARU)BARU='ada';
+    if(performance.now()<15e3&&!DISENTUH&&!M&&!KIRIM&&Date.now()-(sesi('baru-w')||0)>6e5)return perbarui();
+    gambarBaru();
+  });
+  for(const j of ['pointerdown','keydown'])addEventListener(j,()=>{DISENTUH=true},{capture:true,once:true});
+  sw.addEventListener('controllerchange',cek);
+  cek();setTimeout(daftar,sw.controller?3000:0);
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden&&Date.now()-wCek>6e4)cek()});
+  setInterval(()=>{if(!document.hidden)cek()},9e5);
+}
+{const t=sesi('baru');if(t!==null){try{sessionStorage.removeItem(P+'baru')}catch{}if(['order','stok','konten','rapat','kalender'].includes(t))V.tab=t;setTimeout(()=>kabar('TDL sudah versi terbaru'),0)}}
 
 if(adaKunci()){const d=gudang.baca('data');if(d?.tugas&&d.isian){D=d;DS=gudang.baca('stok');if(!Array.isArray(DS?.item))DS=null;TK=gudang.baca('toko');if(!Array.isArray(TK?.produk))TK=null;const l=gudang.baca('rapat');if(l?.orang)RAPAT[l.m]={r:l,w:0};ANTRE=gudang.baca('antre-'+D.saya)||[];susun()}}
 gambar();

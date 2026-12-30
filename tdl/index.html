@@ -109,6 +109,11 @@ section+section{margin-top:28px}
 .lewat .cek{border-style:dashed;border-color:var(--redup)}
 .lewat .buka b,.ok .buka b{font-weight:500;color:var(--redup)}
 .titik i.lewat{opacity:.35}
+#baru{position:sticky;top:0;z-index:6;background:#fff;color:#000;border-bottom:1px solid #000}
+#baru:empty{display:none}
+#baru .isi{display:flex;align-items:center;justify-content:space-between;gap:16px;padding-block:8px}
+#baru p{margin:0;font-weight:600;font-size:15px;min-height:44px;display:flex;align-items:center}
+#baru .tb.utama{background:#000;color:#fff;flex:none}
 #antre{background:var(--merah);color:#fff;font-size:15px}
 #antre:empty{display:none}
 #antre p{padding-block:10px}
@@ -455,6 +460,7 @@ a.tb{display:inline-flex;align-items:center;justify-content:center;text-decorati
 </style>
 </head>
 <body>
+<div id="baru" role="status"></div>
 <header>
   <img src="aset/simbol.png" alt="">
   <div class="isi">
