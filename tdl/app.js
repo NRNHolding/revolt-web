@@ -105,6 +105,7 @@ const ingatan=(r,k)=>(S.ingat||[]).filter(i=>i.r===r&&i.k===k);
 function tunggu(i){
   if(i.baca)return false;
   if(i.r==='k'){const k=cariKonten(i.k);return !!k&&k.status!=='Terposting'&&!(k.o===i.u&&k.w>=i.tgl+' '+i.jam)}
+  if(i.r==='s'){const d=cariSetor(i.k);return !!d&&(i.u===PEMILIH?perluPilih(d):belumPosS(d).length>0)}
   if(i.r==='q'){const q=cariInq(i.k);return !!q&&inqAktif(q)&&!(q.o===i.u&&q.w>=i.tgl+' '+i.jam)}
   if(i.r==='w'){const p=cariPesanan(i.k);return !!p&&pesananAktif(p)&&!(p.o===i.u&&p.w>=i.tgl+' '+i.jam)}
   if(i.r==='p')return !i.s;
@@ -125,6 +126,21 @@ const kontenLewat=k=>k.status!=='Terposting'&&k.tgl<kini();
 const urutKonten=(a,b)=>a.tgl+(a.jam||'99')<b.tgl+(b.jam||'99')?-1:1;
 const perluKonten=()=>konten().filter(k=>k.status!=='Terposting'&&k.tgl<=kini()&&k.tgl>=plus(kini(),-14)).sort(urutKonten);
 const LEBAR=matchMedia('(min-width:900px)');
+
+/* ── setoran konten (kembarannya di TdlKonten.gs) ──
+   Dimas menyetor foto dan video, Ucil memilih untuk story atau feed, lalu Dimas
+   memposting yang dipilih. f.l = sudah dilihat Ucil, f.s / f.f = dipilih,
+   f.ps / f.pf = kapan diposting. */
+const PEMILIH='ucil',PEMOSTING='dimas',TUJUAN={s:'Story',f:'Feed'};
+const setoran=()=>S.setoran||[];
+const cariSetor=id=>setoran().find(d=>d.id===id);
+const pilihanS=d=>d.file.flatMap(f=>['s','f'].filter(t=>f[t]).map(t=>[f,t]));
+const belumPosS=d=>pilihanS(d).filter(([f,t])=>!f['p'+t]);
+const perluPilih=d=>d.file.some(f=>!f.l);
+const giliranS=d=>perluPilih(d)?PEMILIH:belumPosS(d).length?PEMOSTING:'';
+/* Yang menunggu orang ini. Timo melihat semua yang masih menunggu. */
+const perluSetor=()=>setoran().filter(d=>S.saya===PEMILIH?perluPilih(d):S.saya===PEMOSTING?belumPosS(d).length:giliranS(d)).sort(urutSetor);
+const urutSetor=(a,b)=>a.tgl+a.jam<b.tgl+b.jam?1:-1;
 
 /* ── inquiry (kembarannya di TdlInquiry.gs) ──
    Daftarnya ikut D. Kontak, HPP, dan briefnya baru diambil waktu dibuka, cuma ada
@@ -214,6 +230,18 @@ function terapkan(x){
     if(i>=0)Object.assign(a[i],v);else if(b)a.push({id:x.k,...v});
     return;
   }
+  if(/^setor/.test(x.j)){
+    const d=cariSetor(x.k),v=x.v,w=`${fTgl.format(x.w)} ${fJam.format(x.w).replace(':','.')}`;if(!d)return;
+    if(x.j==='setorPilih'){
+      for(const f of d.file){const z=v.p[f.i];if(!z)continue;f.l=1;
+        for(const t of ['s','f'])if(z[t])f[t]=1;else if(!f['p'+t])delete f[t];
+        if(z.x&&(f.s||f.f))f.x=z.x;else delete f.x}
+      d.c=v.c;d.pl=w;return}
+    const f=d.file.find(f=>f.i===v.i);if(!f)return;
+    if(x.j==='setorPos'){if(v.ya===false)delete f['p'+v.t];else f['p'+v.t]||=w}
+    else{d.file=d.file.filter(z=>z!==f);if(!d.file.length)S.setoran=S.setoran.filter(z=>z!==d)}
+    return;
+  }
   if(x.j==='ingat'||x.j==='ingatBaca'){
     const a=S.ingat||(S.ingat=[]),i=a.find(i=>i.id===x.k),w=fTgl.format(x.w),j=fJam.format(x.w).replace(':','.');
     if(x.j==='ingatBaca'){if(i)i.baca=x.v===false?'':`${w} ${j}`}
@@ -244,10 +272,10 @@ function terapkan(x){
 }
 
 /* ── hubungan ke server ── */
-async function api(p){
+async function api(p,batas=6e4){
   const nulis=p.a!=='muat';if(nulis)KIRIM++;
   const b=new URLSearchParams({action:'tdl',payload:JSON.stringify(TOKEN?{...p,t:TOKEN}:p)});
-  const c=new AbortController(),w=setTimeout(()=>c.abort(),60000);
+  const c=new AbortController(),w=setTimeout(()=>c.abort(),batas);
   try{
     const r=JSON.parse(await (await fetch(API,{method:'POST',body:b,signal:c.signal})).text());
     if(r.ms){const s=r.ms-Date.now();beda=Math.abs(s)>12e4?s:0}
@@ -291,6 +319,7 @@ async function sinkron(){
   else PUTUS=Math.min(PUTUS+1,5);
   if(D&&(berubah||pertama)){susun();segarkan()}
   else if(!D)gambar();
+  if(D)tampilRilis(!pertama);
   if(putusTadi!==PUTUS||op.length)gambarAntre();
   if(V.tab==='stok'&&S)muatStok();
   if((TABTOKO.includes(V.tab)||M?.j==='produk')&&S)muatToko();
@@ -307,8 +336,8 @@ async function sinkron(){
 function keluarkan(pesan){
   SESI++;clearTimeout(wSinkron);clearTimeout(wRoti);$('roti').innerHTML='';
   TOKEN=null;gudang.tulis('masuk',null);
-  gudang.tulis('data',null);gudang.tulis('stok',null);gudang.tulis('rapat',null);gudang.tulis('toko',null);DS=TK=UG=KT=AK=null;wStok=wToko=wUang=wKerja=wAks=0;FOTOK.clear();LEMBAR.lupa();PRATINJAU.clear();
-  D=S=M=null;ANTRE=[];FOTO.clear();[DRAF,JEJAK,GERAK,TULISAN,KDRAF,QDRAF,TDRAF,UDRAF,LDRAF,KJ,VD,RAPAT,ST].forEach(x=>Object.keys(x).forEach(k=>delete x[k]));GALAT_MASUK=pesan||'';PUTUS=0;V.tab='hari';
+  gudang.tulis('data',null);gudang.tulis('stok',null);gudang.tulis('rapat',null);gudang.tulis('toko',null);DS=TK=UG=KT=AK=UNGGAH=null;wStok=wToko=wUang=wKerja=wAks=0;FOTOK.clear();LEMBAR.lupa();PRATINJAU.clear();
+  D=S=M=null;RILIS_CEK=false;ANTRE=[];FOTO.clear();[DRAF,JEJAK,GERAK,TULISAN,KDRAF,QDRAF,TDRAF,UDRAF,LDRAF,KJ,VD,RAPAT,ST].forEach(x=>Object.keys(x).forEach(k=>delete x[k]));GALAT_MASUK=pesan||'';PUTUS=0;V.tab='hari';
   gambarDlg();gambar();gambarAntre();
 }
 const acak=()=>[...crypto.getRandomValues(new Uint8Array(8))].map(b=>(b%36).toString(36)).join('');
@@ -385,6 +414,18 @@ const jamTeks=k=>k.jam?` jam ${k.jam.replace(':','.')}`:'';
 const statusKonten=k=>`${k.status}${kontenLewat(k)?`, lewat ${selisih(kini(),k.tgl)} hari`:''}`;
 const kelasKonten=k=>k.status==='Terposting'?'ok':kontenLewat(k)?'telat':'';
 const barisKonten=k=>`<li class="${kelasKonten(k)}">${tglKotak(k.tgl)}<button class="buka" data-a="konten" data-v="${e(k.id)}"><b class="potong">${e(k.ide)}</b><span>${e(k.jenis)}${jamTeks(k)}</span><span class="st sk">${batangKonten(k.status)}${statusKonten(k)}</span>${ingatBaris(ingatan('k',k.id))}</button></li>`;
+
+const waktuS=w=>`${w.slice(0,10)===kini()?'hari ini':pendek(w.slice(0,10))} ${w.slice(11)}`;
+const namaSetor=d=>d.j||`Setoran ${panjang(d.tgl)}`;
+const stSetor=d=>{
+  const b=d.file.filter(f=>!f.l).length,n=pilihanS(d).length,p=belumPosS(d).length;
+  return [b&&(d.pl?`${b} file baru belum dipilih`:`Menunggu ${S.saya===PEMILIH?'kamu':nm(PEMILIH)} memilih`),p&&(p===n?`${n} dipilih, belum diposting`:`${p} dari ${n} pilihan belum diposting`)].filter(Boolean).join('. ')||(n?`${n} pilihan sudah diposting`:'Tidak ada yang dipilih');
+};
+/* Nama filenya terlihat kalau gambarnya belum dibuat Drive. */
+const petakS=(f,w=400,x='',kelas='')=>`<span class="ps${f.v?' vid':''}${kelas}"><span>${e(f.n)}</span><img src="${e(w<=400&&PRATINJAU.get(f.i)||mini(f.g,w))}" data-g="${e(f.g)}" data-i="${e(f.i)}" alt="" loading="lazy">${x}</span>`;
+const barisSetor=d=>`<li class="${giliranS(d)?'':'ok'}">${petakS(d.file[0],200,'',' mini')}<button class="buka" data-a="setor" data-v="${e(d.id)}"><b class="potong">${e(namaSetor(d))}</b><span>${d.file.length} file dari ${d.o===S.saya?'kamu':e(nm(d.o))}, ${waktuS(d.tgl+' '+d.jam)}</span><span class="st">${e(stSetor(d))}</span>${ingatBaris(ingatan('s',d.id))}</button>${!bolehCatat()&&giliranS(d)?`<button class="tb" data-a="ingatSetor" data-v="${e(d.id)}" aria-label="Ingatkan soal ${e(namaSetor(d))}">Ingatkan</button>`:''}</li>`;
+const bagianKonten=()=>{const n=S.setoran?perluSetor().length:0;
+  return `<div class="bagian" role="group" aria-label="Bagian Konten">${[['konten','Jadwal'],['setoran','Setoran'+(n?` (${n})`:'')]].map(([k,t])=>`<button data-a="tab" data-v="${k}" aria-pressed="${V.tab===k}">${t}</button>`).join('')}</div>`};
 
 const isiInq=q=>[q.p,q.q&&(/^[0-9]+$/.test(q.q)?`${q.q} pcs`:q.q)].filter(Boolean).join(', ')||'Produknya belum diisi';
 const umurInq=q=>{if(!q.tgl)return '';const n=selisih(kini(),q.tgl);return n<=0?'Masuk hari ini':n===1?'Masuk kemarin':n<60?`Masuk ${n} hari lalu`:`Masuk ${pendek(q.tgl)} ${q.tgl.slice(0,4)}`};
@@ -843,7 +884,7 @@ hari(){
   const n=kini(),h=V.hari,sn=senin(h),mg=kejadian(sn,plus(sn,6)),ini=mg.filter(o=>o.h===h);
   const telat=kejadian(plus(n,-120),plus(n,-1)).filter(o=>belum(o)&&o.h!==h);
   const nanti=kejadian(plus(n,1),plus(n,45)).filter(o=>belum(o)&&o.h!==h).slice(0,6);
-  const cek=atur()?perluCek():[],tagih=perluLog(),pk=perluKonten(),qb=inqBaru(),wb=pesananBaru(),ing=[...new Map((S.ingat||[]).filter(i=>i.u===S.saya&&tunggu(i)).map(i=>[i.r+i.k,i])).values()].reverse();
+  const cek=atur()?perluCek():[],tagih=perluLog(),pk=perluKonten(),ps=bolehCatat()?perluSetor():[],qb=inqBaru(),wb=pesananBaru(),ing=[...new Map((S.ingat||[]).filter(i=>i.u===S.saya&&tunggu(i)).map(i=>[i.r+i.k,i])).values()].reverse();
   const hitungan=ini.filter(o=>!o.d.lewat),sisa=ini.filter(belum).length;
   $('pita').innerHTML=pitaJudul(`<span>${HARI[dow(h)]}</span> ${tgl(h).getDate()} ${BLN[tgl(h).getMonth()]}`,
     (hitungan.length?(sisa?`${sisa} dari ${hitungan.length} tugas belum selesai`:`${hitungan.length} tugas, semua selesai`):'Tidak ada tugas terjadwal')+(telat.length?`, ${telat.length} terlambat`:''),geserBtn('minggu','Minggu',sn===senin(n)),utamaBtn('baru','Tambah tugas'))+saringOrang()+
@@ -852,8 +893,9 @@ hari(){
   const mt=rapatKini(),jr=selisih(mt,n),bh=jr<=1?bahasan(mt).filter(b=>b.m===mt).length:0,ln=jr<=1?lanjutan(mt).length:0;
   return `<div class="kolom"><div>
     ${jr<=1?`<section><ul class="daftar"><li><button class="buka" data-a="tab" data-v="rapat"><b>Meeting ${jr?'besok':'hari ini'} jam 13.00</b><span>${bh?`${bh} bahasan baru`:'Belum ada bahasan baru'}${ln?`, ${ln} lanjutan minggu lalu`:''}</span></button></li></ul></section>`:''}
-    ${ing.length?`<section><div class="kep"><h2>Kamu diingatkan (${ing.length})</h2></div><ul class="daftar diingat">${ing.map(i=>{const o=i.r==='o'?cariOrder(i.k):i.r==='k'?cariKonten(i.k):i.r==='q'?cariInq(i.k):'wp'.includes(i.r)?null:satu(i.k),[a,n]=i.r==='w'?['pesanan',`Pesanan web ${i.k}`]:i.r==='p'?['produk',`Katalog web ${i.n}`]:i.r==='o'?['order',`Order ${o.n||o.id}`]:i.r==='q'?['inq',`Inquiry ${o.n||o.id}`]:i.r==='k'?['konten',`Konten ${o.ide}`]:['detail',o.t.n];
-      return `<li><button class="buka" data-a="${a}" data-v="${e(i.k)}"><b class="potong">${e(n)}</b><span class="st">${e(nm(i.o))}, ${waktuIngat(i)}${'oqwp'.includes(i.r)?'':`. Jadwal ${pendek(i.r==='k'?o.tgl:o.h)}`}</span>${i.x?`<span>${e(i.x)}</span>`:''}</button><button class="tb" data-a="ingatBaca" data-v="${e(i.id)}" aria-label="Sudah baca pengingat dari ${e(nm(i.o))}">Sudah baca</button></li>`}).join('')}</ul></section>`:''}
+    ${ing.length?`<section><div class="kep"><h2>Kamu diingatkan (${ing.length})</h2></div><ul class="daftar diingat">${ing.map(i=>{const o=i.r==='o'?cariOrder(i.k):i.r==='k'?cariKonten(i.k):i.r==='s'?cariSetor(i.k):i.r==='q'?cariInq(i.k):'wp'.includes(i.r)?null:satu(i.k),[a,n]=i.r==='w'?['pesanan',`Pesanan web ${i.k}`]:i.r==='p'?['produk',`Katalog web ${i.n}`]:i.r==='o'?['order',`Order ${o.n||o.id}`]:i.r==='q'?['inq',`Inquiry ${o.n||o.id}`]:i.r==='k'?['konten',`Konten ${o.ide}`]:i.r==='s'?['setor',`Setoran konten ${namaSetor(o)}`]:['detail',o.t.n];
+      return `<li><button class="buka" data-a="${a}" data-v="${e(i.k)}"><b class="potong">${e(n)}</b><span class="st">${e(nm(i.o))}, ${waktuIngat(i)}${'oqwps'.includes(i.r)?'':`. Jadwal ${pendek(i.r==='k'?o.tgl:o.h)}`}</span>${i.x?`<span>${e(i.x)}</span>`:''}</button><button class="tb" data-a="ingatBaca" data-v="${e(i.id)}" aria-label="Sudah baca pengingat dari ${e(nm(i.o))}">Sudah baca</button></li>`}).join('')}</ul></section>`:''}
+    ${ps.length?`<section><div class="kep"><h2>${S.saya===PEMILIH?`Konten belum kamu pilih (${ps.length})`:`Pilihan ${nm(PEMILIH)}, tinggal diposting (${ps.reduce((n,d)=>n+belumPosS(d).length,0)})`}</h2></div><ul class="daftar">${ps.slice(0,3).map(barisSetor).join('')}</ul>${lagiDi(ps.length-3,'Konten, bagian Setoran')}</section>`:''}
     ${telat.length?`<section><div class="kep"><h2>Terlambat</h2></div>${daftar(telat)}</section>`:''}
     <section><div class="kep"><h2>${h===n?'Hari ini':panjang(h)}</h2></div>${daftar(ini.filter(o=>!cek.some(c=>c.k===o.k)),ini.length?'Semua sudah selesai, tinggal kamu cek.':'Tidak ada tugas di hari ini.')}</section></div>
     <div>${atur()?`<section><div class="kep"><h2>Perlu kamu cek${cek.length?` (${cek.length})`:''}</h2>${cek.length>1?'<button class="tb tipis" data-a="cekSemua">Cek semua</button>':''}</div>${cek.length?`<ul class="daftar">${cek.map(o=>`<li><button class="buka" data-a="detail" data-v="${e(o.k)}"><b>${e(o.t.n)}</b><span>${e(status(o))}</span></button><button class="tb" data-a="cek" data-v="${e(o.k)}" aria-label="Cek: ${e(o.t.n)}">Cek</button></li>`).join('')}</ul>`:'<p class="kosong">Semua yang selesai sudah dicek.</p>'}</section>`:''}
@@ -949,7 +991,7 @@ konten(){
   const n=kini(),[awal,akhir]=kontenBatas(),b=V.kbln||n.slice(0,7),[y,m]=b.split('-').map(Number),f=V.kf||'';
   const semua=konten().sort(urutKonten),bln=semua.filter(k=>k.tgl.slice(0,7)===b),pos=bln.filter(k=>k.status==='Terposting').length,lw=bln.filter(kontenLewat).length;
   $('pita').innerHTML=pitaJudul(`<span>Konten</span> ${BLN[m-1]}`,!S.konten?'Jadwalnya belum terbaca':bln.length?`${pos} dari ${bln.length} sudah terposting${lw?`, ${lw} lewat jadwal`:''}`:'Belum ada yang dijadwalkan',
-    geserBtn('kbulan','Bulan',b===n.slice(0,7),b<=awal.slice(0,7),b>=akhir.slice(0,7)),bolehCatat()&&utamaBtn('kontenBaru','Tambah konten'))+
+    geserBtn('kbulan','Bulan',b===n.slice(0,7),b<=awal.slice(0,7),b>=akhir.slice(0,7)),bolehCatat()&&utamaBtn('kontenBaru','Tambah konten'))+bagianKonten()+
     `<div class="saring" role="group" aria-label="Saring status">${['',...KSTATUS].map(s=>`<button data-a="kf" data-v="${s}" aria-pressed="${f===s}">${s?batangKonten(s)+s:'Semua'}</button>`).join('')}</div>`;
   const lama=b===awal.slice(0,7)?'<p class="kaki">Konten yang lebih lama ada di Revolt Hub, tab Konten.</p>':'',lolos=k=>!f||k.status===f;
   if(!S.konten)return '<p class="kosong" style="margin-block:28px">Dicoba lagi otomatis sebentar lagi.</p>';
@@ -960,6 +1002,15 @@ konten(){
   }
   const a=bln.filter(lolos),per=[['Lewat jadwal',a.filter(kontenLewat)],['Terjadwal',a.filter(k=>k.status!=='Terposting'&&k.tgl>=n)],['Sudah terposting',a.filter(k=>k.status==='Terposting').reverse()]].filter(x=>x[1].length);
   return `<div class="kolom k1">${per.map(([j,x])=>`<section style="margin:0"><div class="kep"><h2>${j} (${x.length})</h2></div><ul class="daftar">${x.map(barisKonten).join('')}</ul></section>`).join('')||`<p class="kosong">${f?`Tidak ada yang statusnya ${f.toLowerCase()}.`:'Belum ada konten di bulan ini.'}</p>`}</div>${lama}`;
+},
+setoran(){
+  const a=[...setoran()].sort(urutSetor),b=a.filter(perluPilih),c=a.filter(d=>!perluPilih(d)&&belumPosS(d).length),n=a.reduce((s,d)=>s+belumPosS(d).length,0);
+  $('pita').innerHTML=pitaJudul('Setoran <span>konten</span>',!S.setoran?'Setorannya belum terbaca':[b.length&&`${b.length} menunggu ${S.saya===PEMILIH?'kamu':nm(PEMILIH)} memilih`,n&&`${n} pilihan belum diposting`].filter(Boolean).join(', ')||'Tidak ada yang menunggu',
+    S.setoran&&bolehCatat()&&utamaBtn('setorBaru',UNGGAH?'Lihat unggahan':'Setor file'))+bagianKonten();
+  if(!S.setoran)return '<p class="kosong" style="margin-block:28px">Dicoba lagi otomatis sebentar lagi.</p>';
+  const per=[[`Belum dipilih ${nm(PEMILIH)}`,b],['Belum diposting',c],['Selesai',a.filter(d=>!giliranS(d))]].filter(x=>x[1].length);
+  return per.length?`<div class="kolom k-order">${per.map(([j,x])=>`<section><div class="kep"><h2>${j} (${x.length})</h2></div><ul class="daftar">${x.map(barisSetor).join('')}</ul></section>`).join('')}</div><p class="kaki">Yang sudah selesai tampil 30 hari. Semua filenya tetap ada di REVOLT HUB, folder Konten.</p>`
+    :`<p class="kosong" style="margin-block:28px">${nm(PEMOSTING)} menyetor foto dan video di sini. ${nm(PEMILIH)} memilih mana untuk story dan feed, lalu ${nm(PEMOSTING)} mempostingnya.</p>`;
 },
 rapat(){
   const m=rapatTampil(),d=RAPAT[m],r=d?.r&&!d.r.kosong?d.r:null,buka=rapatBuka(m),L=lanjutan(m),B=bahasan(m).filter(b=>b.m===m),a=plus(m,-7),z=plus(m,-1);
@@ -1046,7 +1097,7 @@ function gambar(){
   }
   if(V.orang&&!orangTampak().includes(V.orang))V.orang='';
   const f=document.activeElement,sel=f?.dataset?.a&&!f.closest('dialog')&&`[data-a="${f.dataset.a}"]${f.dataset.v?`[data-v="${CSS.escape(f.dataset.v)}"]`:''}`;
-  $('nav').innerHTML=[['hari','Hari ini'],['order','Order'],['stok','Toko'],['konten','Konten'],['rapat','Meeting'],['kalender','Tugas']].map(([k,t])=>`<button data-a="tab" data-v="${k}" ${({tugas:'kalender',rekap:'kalender',inquiry:'order',uang:'order',vendor:'order',pesanan:'stok',katalog:'stok',promo:'stok',ongkir:'stok'}[V.tab]||V.tab)===k?'aria-current="page"':''}>${t}</button>`).join('');
+  $('nav').innerHTML=[['hari','Hari ini'],['order','Order'],['stok','Toko'],['konten','Konten'],['rapat','Meeting'],['kalender','Tugas']].map(([k,t])=>`<button data-a="tab" data-v="${k}" ${({tugas:'kalender',rekap:'kalender',inquiry:'order',uang:'order',vendor:'order',pesanan:'stok',katalog:'stok',promo:'stok',ongkir:'stok',setoran:'konten'}[V.tab]||V.tab)===k?'aria-current="page"':''}>${t}</button>`).join('');
   $('siapa').innerHTML=`<button data-a="akun" ${V.tab==='setelan'?'aria-current="page"':''}>${e(nm(S.saya))} <small>${e(S.orang[S.saya]?.j)}</small></button>`;
   $('app').innerHTML=LAYAR[V.tab]();
   ({stok:isiStok,pesanan:isiPesanan,katalog:()=>{isiCustom();isiAks()},ongkir:isiKota,uang:isiUang,setelan:isiChip})[V.tab]?.();
@@ -1055,7 +1106,7 @@ function gambar(){
 }
 function gambarAntre(){
   const n=ANTRE.length;
-  $('antre').innerHTML=S&&PUTUS?`<p class="isi">${n?`${n} isian belum terkirim. Tersimpan di sini, dikirim otomatis begitu tersambung.`:`Belum tersambung. Yang tampil data terakhir${SAMPAI?' jam '+SAMPAI:''}.`}</p>`:'';
+  $('antre').innerHTML=(S&&UNGGAH?`<p class="isi u"><button data-a="setorBaru">${kabarU()}</button>${UNGGAH.aktif?' TDL jangan ditutup dulu.':''}</p>`:'')+(S&&PUTUS?`<p class="isi">${n?`${n} isian belum terkirim. Tersimpan di sini, dikirim otomatis begitu tersambung.`:`Belum tersambung. Yang tampil data terakhir${SAMPAI?' jam '+SAMPAI:''}.`}</p>`:'');
 }
 
 /* ── jendela: detail satu tugas, formulir tugas, akun ── */
@@ -1069,7 +1120,7 @@ async function muatFoto(o){
   if(S&&M?.k===o.k)segarkan();
 }
 /* Tugas yang dikerjakan di halaman lain punya pintunya sendiri. */
-const pintuTugas=t=>({opname:'<div class="aksi"><button class="tb" data-a="bukaOpname">Buka stok yang belum dihitung</button></div>',konten:'<div class="aksi"><button class="tb" data-a="bukaKonten">Buka jadwal konten</button></div>'}[t.id]||'');
+const pintuTugas=t=>({opname:'<div class="aksi"><button class="tb" data-a="bukaOpname">Buka stok yang belum dihitung</button></div>',konten:'<div class="aksi"><button class="tb" data-a="bukaKonten">Buka setoran konten</button></div>'}[t.id]||'');
 /* Perpindahan step yang sudah tercatat di hub, ditampilkan bersama catatan kita. */
 async function muatJejak(o){
   const k=o.id+'|'+o.st,ada=JEJAK[k];if(ada&&skr()-ada.w<6e4)return;
@@ -1133,7 +1184,7 @@ function dlgKartu(o){
 const salinKonten=k=>Object.fromEntries(KISI.map(f=>[f,k[f]||'']));
 const adaLink=v=>/^https?:\/\/\S+$/i.test(v.trim());
 const hurufKonten=v=>`${angka(v.length)} dari 2.200 huruf`;
-const simpanDraf=()=>{if(!M?.kotor)return;if(M.j==='konten')KDRAF[M.k||'baru']={d:M.d,asli:M.asli};else if(M.j==='kerja'&&M.form==='isi')LDRAF[kunciK(M)]=M;else if(M.j==='vendor')LDRAF['v|'+M.k]={d:M.d};else if(M.j==='uang'&&UJUDUL[M.form])UDRAF[kunciU(M)]={d:M.d,asli:M.asli,rv:M.rv};else if(M.j==='inqBaru'||M.j==='inq'&&M.form)QDRAF[kunciQ(M)]={d:M.d,asli:M.asli,h:M.h,foto:M.foto,u:M.u};
+const simpanDraf=()=>{if(!M?.kotor)return;if(M.j==='konten')KDRAF[M.k||'baru']={d:M.d,asli:M.asli};else if(M.j==='setor')KDRAF[M.k]={d:M.d};else if(M.j==='setorBaru')KDRAF.setorBaru=M;else if(M.j==='kerja'&&M.form==='isi')LDRAF[kunciK(M)]=M;else if(M.j==='vendor')LDRAF['v|'+M.k]={d:M.d};else if(M.j==='uang'&&UJUDUL[M.form])UDRAF[kunciU(M)]={d:M.d,asli:M.asli,rv:M.rv};else if(M.j==='inqBaru'||M.j==='inq'&&M.form)QDRAF[kunciQ(M)]={d:M.d,asli:M.asli,h:M.h,foto:M.foto,u:M.u};
   else if(JTOKO.includes(M.j))TDRAF[kunciT(M)]={d:M.d,asli:M.asli,rv:M.rv,u:M.u}};
 function bukaJendelaKonten(k,tg){
   const q=KDRAF[k||'baru'],n=kini(),b=V.kbln||n.slice(0,7),d=k?salinKonten(cariKonten(k)):{tgl:tg||(b===n.slice(0,7)?n:b+'-01'),jam:'',jenis:'',status:'Ide',ide:'',caption:'',link:''};
@@ -1164,6 +1215,130 @@ function dlgKonten(k){
     ${M.galat?`<p class="galat" role="alert">${e(M.galat)}</p>`:''}
     <div class="aksi"><button class="tb utama" data-a="simpanKonten">Simpan</button>${ingatK}${k?`<button class="tb tipis" data-a="hapusKonten">${M.yakin?'Yakin, hapus':'Hapus'}</button>`:''}</div>
     ${k?daftarIngat(ingatan('k',k.id)):''}</div>`;
+}
+/* ── jendela setoran konten ── */
+const ukurS=u=>u<1048576?`${Math.max(1,Math.round(u/1024))} KB`:`${(u/1048576).toFixed(u<1e7?1:0).replace('.',',')} MB`;
+const tujuanS=f=>['s','f'].filter(t=>f[t]).map(t=>TUJUAN[t]).join(' dan ');
+const isiPilih=d=>({c:d.c||'',p:Object.fromEntries(d.file.map(f=>[f.i,{s:f.s||0,f:f.f||0,x:f.x||''}]))});
+function siapkanSetor(d){
+  if(!M.kotor){M.d=isiPilih(d);return}
+  const p=isiPilih(d).p;for(const f of d.file)M.d.p[f.i]||=p[f.i];               // file yang baru masuk selagi memilih
+}
+const kepalaS=(j,k)=>`<header><div><h2 id="dj">${j}</h2><p>${k}</p></div>${tutupBtn}</header>`;
+const ubinS=(a,ket)=>`<ul class="ubin tiga">${a.map(f=>{const k=ket?.(f)||'';return `<li><button data-a="lihatS" data-v="${e(f.i)}" aria-label="Lihat ${e(f.n)}${k?', '+e(k):''}">${petakS(f,400,k?`<b>${e(k)}</b>`:'')}</button></li>`}).join('')}</ul>`;
+function dlgSetor(d){
+  if(M.lihat&&d.file.some(f=>f.i===M.lihat))return dlgFileS(d);
+  M.lihat='';
+  const kep=kepalaS(e(namaSetor(d)),`${d.file.length} file dari ${d.o===S.saya?'kamu':e(nm(d.o))}, ${waktuS(d.tgl+' '+d.jam)}. ${e(stSetor(d))}`),galat=M.galat?`<p class="galat" role="alert">${e(M.galat)}</p>`:'';
+  if(S.saya===PEMILIH){
+    const p=M.d.p,n=d.file.reduce((s,f)=>s+!!p[f.i].s+!!p[f.i].f,0),kirim=perluPilih(d)||M.kotor;
+    return `<div class="dl">${kep}
+      ${M.draf?'<p class="draf">Pilihan ini belum dikirim. <button class="taut" data-a="buangSetor">Buang pilihan ini</button></p>':''}
+      <p>Ketuk fotonya, lalu pilih untuk story atau feed. Yang tidak dipakai lewati saja.</p>
+      ${ubinS(d.file,f=>{const z=p[f.i],t=tujuanS(z);return t&&t+(z.x.trim()?', ada catatan':'')})}
+      <label for="f-sc">Catatan untuk semua<textarea id="f-sc" data-f="c" maxlength="500" placeholder="Boleh kosong. Misalnya yang untuk feed jadikan satu carousel">${e(M.d.c)}</textarea></label>${galat}
+      <div class="aksi" id="s-kirim" ${kirim?'':'hidden'}><button class="tb utama" data-a="kirimS">${d.pl&&!perluPilih(d)?'Simpan perubahan':n?`Kirim ${n} pilihan ke ${nm(PEMOSTING)}`:'Selesai, tidak ada yang dipakai'}</button></div>${kirim?'':`<small id="s-sudah">Terkirim ke ${nm(PEMOSTING)} ${waktuS(d.pl)}. Masih bisa diubah.</small>`}
+      ${daftarIngat(ingatan('s',d.id))}</div>`;
+  }
+  const isiDia=S.saya===PEMOSTING,sisa=d.file.filter(f=>!f.s&&!f.f),baru=perluPilih(d);
+  const satuS=([f,t])=>`<li class="${f['p'+t]?'ok':''}"><button data-a="lihatS" data-v="${e(f.i)}" aria-label="Lihat ${e(f.n)}">${petakS(f,400)}</button><div>${f.x?`<p>${e(f.x)}</p>`:'<p class="nihil">Tanpa catatan</p>'}
+      ${f['p'+t]?`<small>Sudah diposting ${waktuS(f['p'+t])}</small>`:''}
+      ${isiDia?`<div class="aksi">${f['p'+t]?`<button class="taut" data-a="batalPosS" data-v="${e(f.i)}|${t}">Batalkan</button>`:`<button class="tb utama" data-a="posS" data-v="${e(f.i)}|${t}">Sudah diposting</button><a class="tb tipis" href="https://drive.google.com/uc?export=download&amp;id=${encodeURIComponent(f.g)}" target="_blank" rel="noopener noreferrer">Ambil file</a>`}</div>`:''}</div></li>`;
+  return `<div class="dl">${kep}
+    ${d.c?`<div class="lb">Catatan ${e(nm(PEMILIH))}<p class="isi-kartu">${e(d.c)}</p></div>`:''}
+    ${['s','f'].map(t=>[t,pilihanS(d).filter(x=>x[1]===t).sort((a,b)=>!!a[0]['p'+t]-!!b[0]['p'+t])]).filter(x=>x[1].length).map(([t,a])=>`<div class="lb">Untuk ${TUJUAN[t].toLowerCase()} (${a.length})<ul class="pilS">${a.map(satuS).join('')}</ul></div>`).join('')}
+    ${sisa.length?`<div class="lb">${d.pl?baru?'Belum dipilih dan tidak dipilih':'Tidak dipilih':'Isinya'} (${sisa.length})${ubinS(sisa)}</div>`:''}${galat}
+    ${!bolehCatat()&&giliranS(d)?`<div class="aksi"><button class="tb utama" data-a="ingatSetor" data-v="${e(d.id)}">Ingatkan ${e(nm(giliranS(d)))}</button></div>`:''}
+    ${daftarIngat(ingatan('s',d.id))}</div>`;
+}
+/* Satu file, besar. Ucil memilih dan menulis catatannya di sini. */
+function dlgFileS(d){
+  const i=d.file.findIndex(f=>f.i===M.lihat),f=d.file[i],z=M.d.p[f.i],pilih=S.saya===PEMILIH,akhir=i===d.file.length-1;
+  return `<div class="dl">${kepalaS(`File ${i+1} dari ${d.file.length}`,`${e(f.n)}, ${ukurS(f.u)}`)}
+    ${f.v?`<div class="besar"><iframe src="https://drive.google.com/file/d/${encodeURIComponent(f.g)}/preview" title="Video ${e(f.n)}" allow="autoplay; fullscreen" allowfullscreen></iframe></div><a class="taut" href="https://drive.google.com/file/d/${encodeURIComponent(f.g)}/view" target="_blank" rel="noopener noreferrer">Tidak mau putar? Buka di Drive</a>`:`<div class="besar">${petakS(f,1600)}</div>`}
+    ${pilih?`<div class="lb">Pakai untuk<div class="cip">${['s','f'].map(t=>`<button data-a="pilihS" data-v="${t}" aria-pressed="${!!z[t]}" ${f['p'+t]?'disabled':''}>${TUJUAN[t]}${f['p'+t]?', sudah diposting':''}</button>`).join('')}</div></div>
+      ${z.s||z.f?`<label for="f-sx">Catatan untuk ${e(nm(PEMOSTING))}<textarea id="f-sx" data-sx="${e(f.i)}" maxlength="500" placeholder="Misalnya tambah teks: Dibuat dari selembar kulit">${e(z.x)}</textarea></label>`:''}`
+    :f.s||f.f?`<div class="lb">Dipilih untuk ${tujuanS(f).toLowerCase()}<p class="isi-kartu">${e(f.x||'Tanpa catatan')}</p></div>`:''}
+    <div class="aksi"><button class="tb tipis" data-a="geserS" data-v="-1" ${i?'':'disabled'}>Sebelumnya</button><button class="tb utama" data-a="geserS" data-v="1">${akhir?'Selesai melihat':'Berikutnya'}</button></div>
+    <div class="kiri-kanan"><button class="taut" data-a="geserS" data-v="0">Kembali ke semua file</button>${d.o===S.saya&&!f.s&&!f.f?`<button class="taut" data-a="hapusS">${M.yakin===f.i?'Yakin, hapus':'Hapus file ini'}</button>`:''}</div></div>`;
+}
+/* ── mengunggah setoran ──
+   Dikirim per potong, dua file bersamaan. Jalan terus selama TDL terbuka, juga
+   kalau jendelanya ditutup. Yang sudah masuk tidak hilang kalau sisanya gagal. */
+let UNGGAH=null;                                     // {k,j,a:[{i,f,n,m,u,v,p,st,galat}],aktif}
+const SETOR_FILE=30,SETOR_BYTE=500*1048576,SEKALI=8*1048576;
+const TIPE={jpg:'image/jpeg',jpeg:'image/jpeg',png:'image/png',webp:'image/webp',heic:'image/heic',heif:'image/heif',mp4:'video/mp4',mov:'video/quicktime',m4v:'video/x-m4v',webm:'video/webm','3gp':'video/3gpp'};
+const tipeS=f=>/^(image|video)\/(?!svg)/.test(f.type)?f.type.split(';')[0].toLowerCase():TIPE[f.name.split('.').pop().toLowerCase()]||'';
+const majuU=()=>{const a=UNGGAH.a,n=a.reduce((s,x)=>s+x.u,0);return Math.min(99,Math.floor(a.reduce((s,x)=>s+(x.st==='jadi'?x.u:x.p),0)/n*100))};
+const kabarU=()=>{const a=UNGGAH.a,j=a.filter(x=>x.st==='jadi').length,g=a.filter(x=>x.st==='gagal').length;
+  return UNGGAH.aktif?`Mengunggah ${a.length} file, ${j} sudah masuk (${majuU()}%)`:`${j} dari ${a.length} file masuk, ${g} gagal`};
+function dlgSetorBaru(){
+  if(UNGGAH){const a=UNGGAH.a,g=a.filter(x=>x.st==='gagal');
+    return `<div class="dl">${kepalaS('Setor file',e(kabarU()))}<progress max="100" value="${majuU()}" aria-label="Kemajuan unggahan"></progress>
+      ${UNGGAH.aktif?'<p>Jendela ini boleh ditutup, tapi TDL-nya jangan dulu.</p>':''}
+      <ul class="riw">${a.map(x=>`<li><div>${e(x.n)}${x.galat?`<small>${e(x.galat)}</small>`:''}</div><span>${{jadi:'Masuk',gagal:'Gagal',jalan:`${Math.floor(x.p/x.u*100)}%`}[x.st]||'Menunggu'}</span></li>`).join('')}</ul>
+      ${UNGGAH.aktif?'':`<div class="aksi"><button class="tb utama" data-a="ulangU">Coba lagi ${g.length} file</button><button class="tb tipis" data-a="buangU">Lewati yang gagal</button></div>`}</div>`}
+  const a=M.file,n=a.length;
+  return `<div class="dl">${kepalaS('Setor file',`Foto dan video untuk dipilih ${e(nm(PEMILIH))}.`)}
+    ${n?`<ul class="ubin tiga">${a.map(x=>`<li><span class="ps${x.v?' vid':''}" data-pi="${x.i}"><span>${e(x.n)}</span>${PRATINJAU.has(x.i)?`<img src="${e(PRATINJAU.get(x.i))}" alt="">`:''}</span><button class="taut" data-a="lepasS" data-v="${x.i}" aria-label="Lepas ${e(x.n)}">Lepas</button></li>`).join('')}</ul>`:''}
+    <div class="foto"><input type="file" id="f-setor" accept="image/*,video/*" multiple><label for="f-setor" class="tb ${n?'tipis':'utama'}">${n?'Tambah lagi':'Pilih foto atau video'}</label></div>
+    <label for="f-sj">Tentang apa<input id="f-sj" data-f="j" maxlength="100" autocomplete="off" placeholder="Boleh kosong. Misalnya proses jahit tote bag" value="${e(M.d.j)}"></label>
+    ${M.galat?`<p class="galat" role="alert">${e(M.galat)}</p>`:''}
+    ${n?`<div class="aksi"><button class="tb utama" data-a="mulaiS">Setor ${n} file (${ukurS(a.reduce((s,x)=>s+x.u,0))})</button></div>`:'<small>Paling banyak 30 file sekali setor, 500 MB per file. Masuk ke REVOLT HUB, folder Konten.</small>'}</div>`;
+}
+async function tambahS(berkas){
+  const m=M,baru=[];let bukan=0,besar=0;m.galat='';
+  for(const f of berkas){
+    const t=tipeS(f);if(!t){bukan++;continue}if(!f.size||f.size>SETOR_BYTE){besar++;continue}
+    if(m.file.some(x=>x.n===f.name&&x.u===f.size))continue;
+    if(m.file.length>=SETOR_FILE){m.galat=`Paling banyak ${SETOR_FILE} file sekali setor. Sisanya setor lagi sesudah ini.`;break}
+    const x={i:'f'+skr().toString(36)+acak(),f,n:f.name,m:t,u:f.size,v:t.startsWith('video'),p:0,st:''};m.file.push(x);baru.push(x);
+  }
+  if(!m.galat)m.galat=[bukan&&`${bukan} file bukan foto atau video.`,besar&&`${besar} file lebih dari 500 MB.`].filter(Boolean).join(' ');
+  m.kotor=!!m.file.length||!!m.d.j.trim();if(M===m)gambarDlg();
+  for(const x of baru)if(!x.v)try{                                              // satu-satu, supaya HP tidak berat
+    PRATINJAU.set(x.i,await kecilkan(x.f,480,.7));
+    const w=$('dlg').querySelector(`[data-pi="${x.i}"]`);if(w&&!w.querySelector('img'))w.insertAdjacentHTML('beforeend',`<img src="${e(PRATINJAU.get(x.i))}" alt="">`);
+  }catch{}
+}
+const potongS=b=>new Promise((r,x)=>{const f=new FileReader();f.onload=()=>r(f.result.slice(f.result.indexOf(',')+1).replace(/\+/g,'-').replace(/\//g,'_'));f.onerror=x;f.readAsDataURL(b)});
+/* Hasilnya kalimat galat, atau '' kalau sudah masuk. */
+async function unggahSatu(U,x){
+  const isi={k:U.k,j:U.j,f:{i:x.i,n:x.n,m:x.m,u:x.u}},hidup=()=>UNGGAH===U;let dari=0,besar=4*1048576,putus=0,r=null;
+  if(x.ulang)r=await api({a:'setorPosisi',...isi})??undefined;
+  for(;;){
+    if(!hidup())return 'Dibatalkan.';
+    if(r?.keluar){keluarkan('PIN sudah diganti atau sesinya habis. Masukkan PIN lagi.');return 'Dibatalkan.'}
+    if(r?.jadi)return '';
+    if(r?.tetap)return r.error;
+    if(r&&!r.ok||r===undefined){
+      if(++putus>8)return r?.error||'Sinyalnya putus.';
+      await new Promise(z=>setTimeout(z,Math.min(30,2**putus)*1e3));if(!hidup())return 'Dibatalkan.';
+      r=await api({a:'setorPosisi',...isi})??undefined;continue;
+    }
+    if(r){if(r.lanjut>dari)putus=0;else if(++putus>8)return 'Drive terus menolak file ini.';dari=r.lanjut;x.p=dari;gambarUnggah()}
+    const w=Date.now();let b;
+    try{b=await potongS(x.f.slice(dari,x.u<=SEKALI?x.u:dari+besar))}catch{return 'File-nya tidak terbaca lagi. Pilih ulang dari HP.'}
+    r=await api({a:'setorFile',...isi,dari,isi:b},24e4)??undefined;
+    if(r?.ok){const t=Date.now()-w;besar=t<8e3?Math.min(SEKALI,besar*2):t>3e4?Math.max(524288,besar/2):besar}
+  }
+}
+function gambarUnggah(){gambarAntre();if(M?.j==='setorBaru')gambarDlg()}
+async function jalanUnggah(){
+  const U=UNGGAH;U.aktif=true;let lampu;gambar();gambarUnggah();
+  try{lampu=await navigator.wakeLock?.request('screen')}catch{}
+  const kerja=async()=>{for(let x;UNGGAH===U&&(x=U.a.find(x=>!x.st));){
+    x.st='jalan';x.galat='';gambarUnggah();const g=await unggahSatu(U,x);if(UNGGAH!==U)return;
+    x.st=g?'gagal':'jadi';x.galat=g;x.p=g?0:x.u;x.ulang=1;gambarUnggah()}};
+  await Promise.all([kerja(),kerja()]);
+  try{lampu?.release()}catch{}
+  if(UNGGAH!==U)return;
+  U.aktif=false;
+  if(U.a.every(x=>x.st==='jadi'))selesaiU();else{gambar();gambarUnggah();sinkron()}
+}
+function selesaiU(){
+  const n=UNGGAH.a.filter(x=>x.st==='jadi').length;UNGGAH=null;if(M?.j==='setorBaru')M=null;
+  semuanya();gambarAntre();if(n)kabar(`${n} file masuk. ${S.saya===PEMILIH?'Tinggal kamu pilih':`${nm(PEMILIH)} sudah bisa memilih`}`);sinkron();
 }
 /* ── jendela inquiry ──
    Semua yang disimpan di sini langsung ke server, jadi hasilnya pasti sebelum
@@ -1413,6 +1588,7 @@ function tentang(){
   if(M.r==='p'){const p=cariProduk(M.k);return p&&{judul:`Katalog web ${p.n}`,ket:p.st==='sembunyi'?PSTATUS.sembunyi:diWeb(p),wa:`${p.n} di katalog web tolong dicek. Sekarang ${p.st==='sembunyi'?'disembunyikan':diWeb(p)}.`}}
   if(M.r==='k'){const k=cariKonten(M.k),t=k&&(k.ide.length>80?k.ide.slice(0,80).trim()+'…':k.ide);
     return k&&{judul:`Konten ${pendek(k.tgl)}`,ket:`${t} ${k.jenis}, ${statusKonten(k).toLowerCase()}`,wa:`konten ${panjang(k.tgl)}${jamTeks(k)} (${k.jenis}, ${t}) tolong diupdate. Statusnya masih ${statusKonten(k).toLowerCase()}.`}}
+  if(M.r==='s'){const d=cariSetor(M.k);return d&&giliranS(d)&&{judul:`Setoran konten ${namaSetor(d)}`,ket:stSetor(d),wa:`setoran konten ${namaSetor(d)} tolong ${giliranS(d)===PEMILIH?'dipilih mana yang untuk story dan feed':'diposting yang sudah dipilih'}. ${stSetor(d)}.`}}
   const o=M.r==='o'?cariOrder(M.k):satu(M.k);if(!o)return null;
   return M.r==='o'?{judul:`Order ${o.n||o.id}`,ket:`${isiOrder(o)}. ${posisi(o)}. ${dueOrder(o)}`,wa:`order ${o.id} (${o.n||'-'}, ${o.p}) tolong diupdate. ${posisi(o)}, ${dueOrder(o).toLowerCase()}.`}
     :{judul:o.t.n,ket:`${panjang(o.h)}${status(o,1)?'. '+status(o,1):''}`,wa:`${o.t.n} (${panjang(o.h)}) ${o.d.s?'tolong dilihat lagi':'belum selesai'}.`};
@@ -1903,6 +2079,11 @@ function gambarDlg(){
     const k=M.k&&cariKonten(M.k); if(M.k&&!k){M=null;return gambarDlg()}
     if(k&&!M.kotor){M.d=salinKonten(k);M.asli={...M.d}}
     const atas=d.scrollTop;d.innerHTML=dlgKonten(k);d.scrollTop=atas;
+  }else if(M.j==='setor'){
+    const k=cariSetor(M.k); if(!k){M=null;return gambarDlg()}
+    siapkanSetor(k);const atas=d.scrollTop;d.innerHTML=dlgSetor(k);d.scrollTop=atas;
+  }else if(M.j==='setorBaru'){
+    const atas=d.scrollTop;d.innerHTML=dlgSetorBaru();d.scrollTop=atas;
   }else if(M.j==='inq'){
     const q=cariInq(M.k)||M.isi?.q; if(!q){M=null;return gambarDlg()}
     const atas=d.scrollTop;d.innerHTML=M.form&&M.isi?dlgInqForm(M.isi):dlgInq(q);d.scrollTop=atas;
@@ -1937,7 +2118,7 @@ function gambarDlg(){
     const t=tentang(); if(!t){M=null;return gambarDlg()}
     const f=M.d;
     d.innerHTML=`<div class="dl"><header><div><h2 id="dj">Ingatkan ${e(nm(f.u))}</h2><p>${e(t.judul)}. ${e(t.ket)}</p></div>${tutupBtn}</header>
-      ${M.r!=='t'&&bawahan().length>1?`<div class="lb">Siapa<div class="cip">${bawahan().map(o=>`<button data-a="siapaIngat" data-v="${o}" aria-pressed="${f.u===o}">${e(nm(o))}</button>`).join('')}</div></div>`:''}
+      ${!'ts'.includes(M.r)&&bawahan().length>1?`<div class="lb">Siapa<div class="cip">${bawahan().map(o=>`<button data-a="siapaIngat" data-v="${o}" aria-pressed="${f.u===o}">${e(nm(o))}</button>`).join('')}</div></div>`:''}
       <label for="f-ingat">Pesan<textarea id="f-ingat" data-f="x" maxlength="300" placeholder="Boleh dikosongkan">${e(f.x)}</textarea></label>
       <div class="aksi"><button class="tb utama" data-a="kirimIngat">Ingatkan di TDL</button><button class="tb" data-a="kirimIngat" data-v="wa">Sekalian WhatsApp</button></div>
       <small>${e(nm(f.u))} melihatnya di paling atas waktu membuka TDL. HP-nya tidak berbunyi, jadi kalau mendesak pakai WhatsApp.</small>
@@ -1964,11 +2145,13 @@ function gambarDlg(){
       <label for="f-nilai">Catatan<textarea id="f-nilai" data-f="x" maxlength="1500" placeholder="Yang sudah baik, dan yang perlu diperbaiki">${e(M.d.x)}</textarea></label>
       <small>Terbaca ${[M.e,...Object.keys(S.orang).filter(o=>atasan(o,M.e))].map(nm).map(e).join(', ').replace(/, ([^,]*)$/,' dan $1')}.</small>
       <div class="aksi"><button class="tb utama" data-a="simpanNilai">Simpan evaluasi</button></div></div>`;
+  }else if(M.j==='rilis'){
+    d.innerHTML=dlgRilis();
   }else if(M.j==='akun'){
     d.innerHTML=`<div class="dl"><header><div><h2 id="dj">${e(nm(S.saya))}</h2><p>${ANTRE.length?`${ANTRE.length} isian belum terkirim`:SAMPAI?`Tersimpan semua, terakhir dicek jam ${SAMPAI}`:'Data terakhir di HP ini'}</p></div>${tutupBtn}</header>
       ${terpasang()?'':`<div class="lb">Pasang di layar utama${PASANG?'<button class="tb utama" data-a="pasang">Pasang di HP ini</button>':'<small>Android: buka di Chrome, tekan titik tiga, pilih Tambahkan ke layar utama.<br>iPhone: buka di Safari, tekan tombol Bagikan, pilih Tambah ke Layar Utama.</small>'}</div>`}
       ${M.yakin?`<p class="galat">${ANTRE.length} isian belum terkirim. Isiannya tetap di HP ini dan terkirim waktu kamu masuk lagi.</p>`:''}
-      <div class="aksi">${bolehSetelan()?'<button class="tb" data-a="setelan">Setelan</button>':''}<button class="tb" data-a="keluar">${M.yakin?'Tetap keluar':'Keluar'}</button></div></div>`;
+      <div class="aksi">${bolehSetelan()?'<button class="tb" data-a="setelan">Setelan</button>':''}<button class="tb" data-a="rilis">Yang baru</button><button class="tb" data-a="keluar">${M.yakin?'Tetap keluar':'Keluar'}</button></div></div>`;
   }else{
     const f=M.d,t=f.t;
     d.innerHTML=`<div class="dl"><header><h2 id="dj">${M.id?'Ubah tugas':'Tambah tugas'}</h2>${tutupBtn}</header>
@@ -1991,7 +2174,7 @@ const fokusT=q=>{gambarDlg();$('dlg').querySelector(q)?.focus({preventScroll:tru
 function segarkan(){
   const f=document.activeElement,ketik=f&&/^(INPUT|TEXTAREA|SELECT)$/.test(f.tagName);
   if(!(ketik&&f.closest('main')))gambar();else if(f.matches('.cari')){isiStok();isiPesanan();isiCustom();isiAks();isiKota();isiUang();isiChip()}
-  if(M&&!(ketik&&f.closest('dialog'))&&!['tugas','bahasBaru','nilai'].includes(M.j))gambarDlg();
+  if(M&&!(ketik&&f.closest('dialog'))&&!['tugas','bahasBaru','nilai','setorBaru'].includes(M.j))gambarDlg();
 }
 function kabar(t,f,lama){
   clearTimeout(wRoti);batal=f;$('roti').innerHTML=`<span>${e(t)}</span>${f?'<button data-a="batal">Batalkan</button>':'<i></i>'}`;
@@ -2043,7 +2226,28 @@ const AKSI={
   bukaOpname(){simpanCatat();M=null;gambarDlg();V.sf='belum';V.cari='';AKSI.tab('stok')},
   kf(v){V.kf=v;gambar()},
   kbulan(v){const [y,m]=(V.kbln||kini()).split('-').map(Number),b=iso(new Date(y,m-1+ +v,1)).slice(0,7),[a,z]=kontenBatas();if(!+v)V.kbln='';else if(b>=a.slice(0,7)&&b<=z.slice(0,7))V.kbln=b;gambar()},
-  bukaKonten(){simpanCatat();M=null;gambarDlg();V.kf=V.kbln='';AKSI.tab('konten')},
+  setor(k){const d=cariSetor(k);if(!d)return;const q=KDRAF[k];M=q?{j:'setor',k,d:salin(q.d),kotor:true,draf:true}:{j:'setor',k};gambarDlg();$('dlg').scrollTop=0},
+  lihatS(i){M.lihat=i;M.yakin='';gambarDlg();$('dlg').scrollTop=0},
+  geserS(v){
+    const a=cariSetor(M.k).file,i=a.findIndex(f=>f.i===M.lihat)+ +v,lama=M.lihat;M.yakin='';
+    M.lihat=+v&&a[i]?a[i].i:'';gambarDlg();
+    if(M.lihat)$('dlg').scrollTop=0;else $('dlg').querySelector(`[data-a=lihatS][data-v="${lama}"]`)?.focus()},
+  pilihS(t){const z=M.d.p[M.lihat];z[t]=z[t]?0:1;M.kotor=true;fokusT(`[data-a=pilihS][data-v=${t}]`)},
+  buangSetor(){delete KDRAF[M.k];AKSI.setor(M.k)},
+  kirimS(){
+    const k=M.k,d=M.d,n=Object.values(d.p).reduce((s,z)=>s+!!z.s+!!z.f,0);delete KDRAF[k];M=null;
+    ubah(n?`${n} pilihan terkirim ke ${nm(PEMOSTING)}`:'Selesai, tidak ada yang dipakai',[{j:'setorPilih',k,v:{c:d.c.trim(),p:Object.fromEntries(Object.entries(d.p).map(([i,z])=>[i,{s:+!!z.s,f:+!!z.f,x:z.x.trim()}]))}}])},
+  posS(v){const [i,t]=v.split('|');ubah(`Tercatat sudah diposting di ${TUJUAN[t].toLowerCase()}`,[{j:'setorPos',k:M.k,v:{i,t,ya:true}}])},
+  batalPosS(v){const [i,t]=v.split('|');ubah('Kembali jadi belum diposting',[{j:'setorPos',k:M.k,v:{i,t,ya:false}}])},
+  hapusS(){const {k,lihat:i}=M;if(M.yakin!==i){M.yakin=i;return gambarDlg()}
+    M.lihat=M.yakin='';if(M.d)delete M.d.p[i];ubah('File dihapus',[{j:'setorHapus',k,v:{i}}])},
+  ingatSetor(k){simpanDraf();const d=cariSetor(k);if(!d)return;M={j:'ingat',r:'s',k,d:{u:giliranS(d),x:''}};gambarDlg();$('dlg').scrollTop=0},
+  setorBaru(){M=KDRAF.setorBaru||{j:'setorBaru',d:{j:''},file:[],galat:''};delete KDRAF.setorBaru;gambarDlg();$('dlg').scrollTop=0},
+  lepasS(i){M.file=M.file.filter(x=>x.i!==i);PRATINJAU.delete(i);M.galat='';M.kotor=!!M.file.length||!!M.d.j.trim();gambarDlg()},
+  mulaiS(){UNGGAH={k:'s'+skr().toString(36)+acak(),j:M.d.j.trim(),a:M.file,aktif:true};M={j:'setorBaru',d:{j:''},file:[],galat:''};jalanUnggah()},
+  ulangU(){UNGGAH.a.forEach(x=>{if(x.st==='gagal')x.st=''});jalanUnggah()},
+  buangU(){selesaiU()},
+  bukaKonten(){simpanCatat();M=null;gambarDlg();AKSI.tab('setoran')},
   konten(k){if(cariKonten(k))bukaJendelaKonten(k)},
   kontenBaru(tg){bukaJendelaKonten('',tg)},
   buangDraf(){const {k}=M;delete KDRAF[k||'baru'];bukaJendelaKonten(k)},
@@ -2390,8 +2594,10 @@ const AKSI={
     kabar(r?.ok?r.baru||r.gabung?`${r.baru} pilihan baru, ${r.gabung} dilengkapi`:'Sudah sama dengan katalog':r?.error||'Tidak tersambung. Coba lagi.',0,!r?.ok)},
   async stCadang(){if(V.stSibuk)return;V.stSibuk=1;gambar();const r=await api({a:'setelanTulis',j:'cadang'});V.stSibuk=0;if(!S)return;if(r?.ok)pakaiSt(r);gambar();kabar(r?.ok?'Cadangan tersimpan':r?.error||'Belum ada jawaban. Lihat lagi sebentar lagi.',0,!r?.ok)},
   akun(){M={j:'akun'};gambarDlg()},
+  rilis(){M={j:'rilis',a:rilisKu().slice(0,3)};gambarDlg();$('dlg').scrollTop=0},
+  cobaRilis(t){M=null;gambarDlg();AKSI.tab(t)},
   perbarui,
-  keluar(){if(ANTRE.length&&!M.yakin){M.yakin=1;return gambarDlg()}keluarkan()},
+  keluar(){if(UNGGAH?.aktif)return kabar('Tunggu unggahannya selesai dulu');if(ANTRE.length&&!M.yakin){M.yakin=1;return gambarDlg()}keluarkan()},
   async pasang(){const p=PASANG;PASANG=null;if(p){p.prompt();await p.userChoice.catch(()=>{})}gambarDlg()},
   baru(){const h=V.hari<kini()?kini():V.hari;M={j:'tugas',d:{untuk:V.orang||(atur()?'':S.saya),n:'',ket:'',t:V.tab==='tugas'?'minggu':'sekali',tgl:h,hari:[dow(h)],mulai:h,tb:tgl(h).getDate()}};gambarDlg();$('f-nama').focus()},
   ubah(id){simpanCatat();const t=cari(id),p=polaKini(t),n=kini();M={j:'tugas',id,d:{untuk:untuk(t),n:t.n,ket:t.ket||'',t:p.t,tgl:p.t==='sekali'?p.tgl:n,hari:p.hari||[dow(n)],mulai:p.mulai||n,tb:p.t==='bulan'?p.tgl:tgl(n).getDate()}};gambarDlg()},
@@ -2447,6 +2653,7 @@ $('dlg').addEventListener('input',ev=>{
   if(i.id==='f-cat')M.cat=i.value;
   else if(i.id==='f-aq'||i.id==='f-ak'){M[i.id==='f-aq'?'q':'qk']=i.value;$('grid-a').innerHTML=gridA()}
   else if(i.dataset.q){M.d.n[i.dataset.q]=i.value;$('t-stok').textContent=tombolStok()}
+  else if(i.dataset.sx){M.d.p[i.dataset.sx].x=i.value;M.kotor=true}
   else if(i.dataset.dl)M.dl[i.dataset.dl]=i.value;
   else if(i.dataset.z){const [a,n]=slotK(M.pilih);a[n][i.dataset.z]=i.type==='range'?+i.value:i.value;M.kotor=true;if(i.type==='range')lukisPotong()}
   else if(i.dataset.kt){M.t[i.dataset.kt]=i.value;i.rows=barisIsi(i.value);TULISAN[M.k]={h:M.isi.h,t:M.t}}
@@ -2457,6 +2664,7 @@ $('dlg').addEventListener('input',ev=>{
     if(i.dataset.u)M.d[i.dataset.u]=i.value;else{const [a,n,f]=i.dataset.lu.split('.');M.d[a][n][f]=i.value}kotorT()}
   else if(i.dataset.l){const [a,n,f]=i.dataset.l.split('.');M.d[a][n][f]=i.value;kotorT()}
   else if(i.dataset.f){M.d[i.dataset.f]=i.value;M.kotor=true;if(JTOKO.includes(M.j)||M.j==='uang'||M.j==='kerja')kotorT();
+    if(i.id==='f-sc'){$('s-kirim').hidden=false;if($('s-sudah'))$('s-sudah').hidden=true}
     if(i.id==='f-kap'){$('n-kap').textContent=hurufKonten(i.value);$('b-kap').hidden=!i.value.trim()}
     if(i.id==='f-klink'){const b=$('b-link');b.hidden=!adaLink(i.value);b.href=b.hidden?'#':i.value.trim()}}
 });
@@ -2470,6 +2678,7 @@ $('dlg').addEventListener('change',async ev=>{
   if(i.dataset.c&&i.dataset.c!=='n'){M.c=i.dataset.c==='k'?{k:i.value}:i.dataset.c==='v'?{k:M.c.k,v:i.value}:{...M.c,[i.dataset.c]:i.value};M.cInfo='';gambarDlg();$(i.id)?.focus({preventScroll:true})}
   if(i.id==='f-uum'||i.id==='f-upl'){const f=i.id==='f-uum'?'tdp':'tln';if(i.value==='ada'&&!M.d[f])M.d[f]=kini();fokusT('#'+i.id)}
   if(i.id==='f-kfoto'&&i.files.length)unggahFotoK(i.files);
+  if(i.id==='f-setor'&&i.files.length)tambahS([...i.files]);
   if(i.id==='f-sw')fokusT('#f-sw');
   if(i.id==='f-pfoto'&&i.files[0]){const m=M,v=m.pilih;try{const s=await kecilkan(i.files[0],1200,.82,'#fff');if(m.pilih===v)pasangK(m,v,s)}catch{m.galat='Foto itu tidak bisa dibaca. Coba JPG atau PNG.';if(M===m)gambarDlg()}}
   if(i.id==='f-djenis'){gantiJenis(i.value);fokusT('#f-djenis')}
@@ -2495,6 +2704,11 @@ async function kecilkan(f,sisi,mutu,latar){
   return c.toDataURL('image/jpeg',mutu);
 }
 
+/* Gambar yang belum dibuat Drive dilepas, jadi nama filenya terlihat. */
+document.addEventListener('error',ev=>{const i=ev.target;if(!i.matches?.('.ps img'))return;
+  if(PRATINJAU.get(i.dataset.i)===i.getAttribute('src')&&i.dataset.g){PRATINJAU.delete(i.dataset.i);i.src=mini(i.dataset.g)}else i.remove()},true);
+addEventListener('beforeunload',ev=>{if(UNGGAH?.aktif)ev.preventDefault()});
+
 let hariBuka=kini();
 document.addEventListener('visibilitychange',()=>{
   if(document.hidden){simpanCatat();simpanHasil();if(ANTRE.length)sinkron();return}
@@ -2505,13 +2719,43 @@ addEventListener('online',()=>{PUTUS=0;sinkron()});
 LEBAR.addEventListener('change',()=>{if(S&&V.tab==='konten')gambar()});
 addEventListener('beforeinstallprompt',ev=>{ev.preventDefault();PASANG=ev});
 
+/* ── yang baru ──
+   Tampil sekali sesudah TDL diperbarui, dan bisa dibuka lagi dari nama di kanan
+   atas. Tiap terbit: tambah satu di paling atas, id-nya tanggal terbit ditambah
+   huruf kalau sehari dua kali. File ini terbuka untuk umum, jadi jangan tulis
+   harga, nama customer, atau kode voucher di sini.
+   isi: [untuk siapa ('' = semua), judul, caranya]. ke: [halaman, tulisan tombol]. */
+const RILIS=[
+  {id:'2026-12-30a',ke:['setoran','Buka setoran konten'],isi:[
+    ['dimas','Setor foto dan video konten','Buka Konten, bagian Setoran, lalu ketuk Setor file. Masuknya ke REVOLT HUB.'],
+    ['dimas','Terlihat mana yang dipilih','Pilihannya muncul di Hari ini, lengkap dengan catatannya. Kalau sudah tayang, ketuk Sudah diposting.'],
+    ['ucil','Pilih konten untuk story atau feed','Setoran baru muncul di Hari ini. Ketuk fotonya, pilih Story atau Feed, lalu tulis catatannya. Tidak harus semua dipilih.'],
+    ['hub','Setoran konten','Buka Konten, bagian Setoran. Terlihat mana yang belum dipilih dan mana yang belum diposting. Kamu bisa mengingatkan.'],
+    ['','Kabar yang baru','Tiap TDL diperbarui, yang baru ditulis di sini. Bisa dibuka lagi dari namamu di kanan atas.']]}];
+const rilisKu=()=>RILIS.map(r=>({...r,isi:r.isi.filter(x=>!x[0]||x[0].split(' ').includes(S.saya))})).filter(r=>r.isi.length);
+let RILIS_CEK=false;                                 // sekali tiap TDL dibuka
+/* lama: HP ini sudah memakai TDL sebelumnya. Yang baru pertama masuk tidak perlu
+   diberi tahu apa yang berubah. */
+function tampilRilis(lama){
+  if(RILIS_CEK||!S?.saya||M)return false;
+  RILIS_CEK=true;
+  const k='rilis-'+S.saya,dulu=gudang.baca(k),id=RILIS[0].id;if(dulu===id)return false;
+  gudang.tulis(k,id);
+  const a=dulu?rilisKu().filter(r=>r.id>dulu).slice(0,3):lama?rilisKu().slice(0,1):[];
+  if(!a.length)return false;
+  M={j:'rilis',a};gambarDlg();return true;
+}
+const dlgRilis=()=>`<div class="dl"><header><div><h2 id="dj">Yang baru di TDL</h2><p>Diperbarui ${panjang(M.a[0].id.slice(0,10))}</p></div>${tutupBtn}</header>
+  ${M.a.map((r,i)=>`${i?`<h3>${panjang(r.id.slice(0,10))}</h3>`:''}<ul class="riw rilis">${r.isi.map(x=>`<li><div><b>${e(x[1])}</b><small>${e(x[2])}</small></div></li>`).join('')}</ul>`).join('')}
+  ${M.a[0].ke?`<div class="aksi"><button class="tb utama" data-a="cobaRilis" data-v="${M.a[0].ke[0]}">${e(M.a[0].ke[1])}</button></div>`:''}</div>`;
+
 /* ── versi baru ──
    sw.js mengambilnya di belakang. Kalau TDL baru dibuka dan belum disentuh,
    langsung dipasang. Selain itu muncul tombol Perbarui, supaya yang sedang
    ditulis tidak hilang. */
 let VERSI='',BARU='',DISENTUH=false,wCek=0;         // BARU: '' | 'ada' | 'yakin' | 'jalan'
 const sesi=(k,v)=>{try{return v===undefined?sessionStorage.getItem(P+k):sessionStorage.setItem(P+k,v)}catch{return null}};
-const drafAda=()=>[['order',DRAF,x=>x.x?.trim()],['isi kartu',TULISAN],['konten',KDRAF],['inquiry',QDRAF],['toko',TDRAF],['uang',UDRAF],['lembar order',LDRAF]]
+const drafAda=()=>[['order',DRAF,x=>x.x?.trim()],['isi kartu',TULISAN],['konten',KDRAF],['unggahan',UNGGAH?.aktif?{u:1}:{}],['inquiry',QDRAF],['toko',TDRAF],['uang',UDRAF],['lembar order',LDRAF]]
   .filter(([,d,f])=>Object.values(d).some(f||(()=>1))).map(x=>x[0]);
 function gambarBaru(){
   const d=BARU==='yakin'?drafAda():[];if(BARU==='yakin'&&!d.length)BARU='ada';
@@ -2523,7 +2767,7 @@ async function perbarui(){
   if(BARU==='jalan')return;
   const yakin=BARU==='yakin',tanya=()=>!yakin&&drafAda().length&&(BARU='yakin',gambarBaru(),true);
   if(tanya())return;
-  simpanCatat();BARU='jalan';gambarBaru();
+  simpanCatat();UNGGAH=null;BARU='jalan';gambarBaru();
   while(KIRIM)await new Promise(r=>setTimeout(r,200));   // yang sedang disimpan ditunggu selesai
   if(M){BARU='ada';return gambarBaru()}                  // sementara menunggu, jendela lain dibuka
   if(tanya())return;                                     // gagal tersimpan, jadi isiannya masih di sini
@@ -2547,9 +2791,10 @@ if('serviceWorker' in navigator){
   document.addEventListener('visibilitychange',()=>{if(!document.hidden&&Date.now()-wCek>6e4)cek()});
   setInterval(()=>{if(!document.hidden)cek()},9e5);
 }
-{const t=sesi('baru');if(t!==null){try{sessionStorage.removeItem(P+'baru')}catch{}if(['order','stok','konten','rapat','kalender'].includes(t))V.tab=t;setTimeout(()=>kabar('TDL sudah versi terbaru'),0)}}
+{const t=sesi('baru');if(t!==null){try{sessionStorage.removeItem(P+'baru')}catch{}if(['order','stok','konten','setoran','rapat','kalender'].includes(t))V.tab=t;setTimeout(()=>M?.j==='rilis'||kabar('TDL sudah versi terbaru'),0)}}
 
 if(adaKunci()){const d=gudang.baca('data');if(d?.tugas&&d.isian){D=d;DS=gudang.baca('stok');if(!Array.isArray(DS?.item))DS=null;TK=gudang.baca('toko');if(!Array.isArray(TK?.produk))TK=null;const l=gudang.baca('rapat');if(l?.orang)RAPAT[l.m]={r:l,w:0};ANTRE=gudang.baca('antre-'+D.saya)||[];susun()}}
 gambar();
+tampilRilis(true);
 sinkron();
 }
